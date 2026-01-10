@@ -4,9 +4,8 @@
     <source media="(prefers-color-scheme: light)" srcset="assets/images/icon-transparent-light.png" width="128">
     <img src="assets/images/icon-transparent-light.png" alt="Alarming" width="128">
   </picture>
-  <br>
-  <strong style="font-size: 2em;">Alarming</strong>
 </p>
+<h1 align="center">Alarming</h1>
 
 An alarm clock app that actually wakes you up. Plays through silent mode and Do Not Disturb, with challenges that force you out of bed before you can dismiss the alarm.
 
