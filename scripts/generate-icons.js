@@ -12,7 +12,7 @@ const sharp = require('sharp');
 const path = require('path');
 const fs = require('fs');
 
-const SOURCE_ICON = path.join(__dirname, '..', 'alarming-updated.png');
+const SOURCE_ICON = path.join(__dirname, '..', 'assets', 'images', 'icon.png');
 const OUTPUT_DIR = path.join(__dirname, '..', 'assets', 'images');
 const IOS_ICON_DIR = path.join(OUTPUT_DIR, 'app-icon.icon');
 
@@ -126,6 +126,74 @@ async function generateIcons() {
     .png({ compressionLevel: 9 })
     .toFile(path.join(OUTPUT_DIR, 'adaptive-icon.png'));
   console.log('  -> adaptive-icon.png');
+
+  // Step 4b: Generate transparent icons for README (light mode - black on transparent)
+  console.log('\nGenerating transparent README icons...');
+
+  // Light mode: black artwork on transparent (use adaptive-icon logic but with 5% padding)
+  const readmeResized = await sharp(trimmed.data)
+    .resize(scaledWidth, scaledHeight, { fit: 'inside' })
+    .grayscale()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  // Create black on transparent: use grayscale as alpha, fill with black
+  const lightTransparentData = Buffer.alloc(readmeResized.info.width * readmeResized.info.height * 4);
+  for (let i = 0; i < readmeResized.data.length; i++) {
+    const grayValue = readmeResized.data[i];
+    const pixelIndex = i * 4;
+    lightTransparentData[pixelIndex] = 0;       // R - black
+    lightTransparentData[pixelIndex + 1] = 0;   // G - black
+    lightTransparentData[pixelIndex + 2] = 0;   // B - black
+    lightTransparentData[pixelIndex + 3] = 255 - grayValue; // A - inverted (black=opaque, white=transparent)
+  }
+
+  await sharp(lightTransparentData, {
+    raw: {
+      width: readmeResized.info.width,
+      height: readmeResized.info.height,
+      channels: 4
+    }
+  })
+    .extend({
+      top: Math.floor((targetSize - scaledHeight) / 2),
+      bottom: Math.ceil((targetSize - scaledHeight) / 2),
+      left: Math.floor((targetSize - scaledWidth) / 2),
+      right: Math.ceil((targetSize - scaledWidth) / 2),
+      background: { r: 0, g: 0, b: 0, alpha: 0 }
+    })
+    .png({ compressionLevel: 9 })
+    .toFile(path.join(OUTPUT_DIR, 'icon-transparent-light.png'));
+  console.log('  -> icon-transparent-light.png (black on transparent)');
+
+  // Dark mode: white artwork on transparent
+  const darkTransparentData = Buffer.alloc(readmeResized.info.width * readmeResized.info.height * 4);
+  for (let i = 0; i < readmeResized.data.length; i++) {
+    const grayValue = readmeResized.data[i];
+    const pixelIndex = i * 4;
+    darkTransparentData[pixelIndex] = 255;     // R - white
+    darkTransparentData[pixelIndex + 1] = 255; // G - white
+    darkTransparentData[pixelIndex + 2] = 255; // B - white
+    darkTransparentData[pixelIndex + 3] = 255 - grayValue; // A - inverted (black=opaque, white=transparent)
+  }
+
+  await sharp(darkTransparentData, {
+    raw: {
+      width: readmeResized.info.width,
+      height: readmeResized.info.height,
+      channels: 4
+    }
+  })
+    .extend({
+      top: Math.floor((targetSize - scaledHeight) / 2),
+      bottom: Math.ceil((targetSize - scaledHeight) / 2),
+      left: Math.floor((targetSize - scaledWidth) / 2),
+      right: Math.ceil((targetSize - scaledWidth) / 2),
+      background: { r: 0, g: 0, b: 0, alpha: 0 }
+    })
+    .png({ compressionLevel: 9 })
+    .toFile(path.join(OUTPUT_DIR, 'icon-transparent-dark.png'));
+  console.log('  -> icon-transparent-dark.png (white on transparent)');
 
   // Step 5: Generate Android monochrome icon (white on transparent for themed icons)
   console.log('\nGenerating Android monochrome icon...');
@@ -242,6 +310,8 @@ async function generateIcons() {
     'icon.png',
     'adaptive-icon.png',
     'monochrome-icon.png',
+    'icon-transparent-light.png',
+    'icon-transparent-dark.png',
     'favicon.png',
     'splash-icon.png',
     'app-icon.icon/icon.png',
