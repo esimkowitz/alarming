@@ -1,47 +1,52 @@
-import React from 'react';
-import FontAwesome from '@expo/vector-icons/FontAwesome';
-import { Tabs } from 'expo-router';
-
-import Colors from '@/constants/Colors';
-import { useColorScheme } from '@/components/useColorScheme';
-
-function TabBarIcon(props: {
-  name: React.ComponentProps<typeof FontAwesome>['name'];
-  color: string;
-}) {
-  return <FontAwesome size={24} style={{ marginBottom: -3 }} {...props} />;
-}
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { NativeTabs, Icon, Label, VectorIcon } from 'expo-router/unstable-native-tabs';
+import { DynamicColorIOS, Platform } from 'react-native';
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
+  // Define colors for iOS using DynamicColorIOS, fallback to strings for other platforms
+  const defaultLabelColor = Platform.OS === 'ios'
+    ? DynamicColorIOS({ light: '#8e8e93', dark: '#8e8e93' })
+    : '#8e8e93';
+
+  const selectedLabelColor = Platform.OS === 'ios'
+    ? DynamicColorIOS({ light: '#2f95dc', dark: '#fff' })
+    : '#2f95dc';
 
   return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-        headerShown: true,
-      }}>
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Alarms',
-          tabBarIcon: ({ color }) => <TabBarIcon name="bell" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="targets"
-        options={{
-          title: 'Targets',
-          tabBarIcon: ({ color }) => <TabBarIcon name="qrcode" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="settings"
-        options={{
-          title: 'Settings',
-          tabBarIcon: ({ color }) => <TabBarIcon name="cog" color={color} />,
-        }}
-      />
-    </Tabs>
+    <NativeTabs
+      minimizeBehavior="onScrollDown"
+      labelStyle={{
+        default: {
+          color: defaultLabelColor,
+        },
+        selected: {
+          color: selectedLabelColor,
+        },
+      }}
+    >
+      <NativeTabs.Trigger name="alarms">
+        <Icon
+          sf={{ default: 'bell', selected: 'bell.fill' }}
+          androidSrc={<VectorIcon family={MaterialIcons} name="alarm" />}
+        />
+        <Label>Alarms</Label>
+      </NativeTabs.Trigger>
+
+      <NativeTabs.Trigger name="targets">
+        <Icon
+          sf={{ default: 'qrcode', selected: 'qrcode' }}
+          androidSrc={<VectorIcon family={MaterialIcons} name="qr-code" />}
+        />
+        <Label>Targets</Label>
+      </NativeTabs.Trigger>
+
+      <NativeTabs.Trigger name="settings">
+        <Icon
+          sf={{ default: 'gearshape', selected: 'gearshape.fill' }}
+          androidSrc={<VectorIcon family={MaterialIcons} name="settings" />}
+        />
+        <Label>Settings</Label>
+      </NativeTabs.Trigger>
+    </NativeTabs>
   );
 }

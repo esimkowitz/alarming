@@ -3,11 +3,14 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/components/useColorScheme';
 import { initializeDatabase } from '@/lib/db';
+import { isIOS26OrLater } from '@/lib/ios';
 import { useAlarmsStore, useTargetsStore, useSettingsStore } from '@/lib/stores';
 
 export { ErrorBoundary } from 'expo-router';
@@ -57,8 +60,15 @@ export default function RootLayout() {
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
 
+  // iOS 26 header options for modal screens
+  const ios26HeaderOptions = Platform.OS === 'ios' ? {
+    headerTransparent: true,
+    headerBlurEffect: isIOS26OrLater() ? undefined : 'regular' as const,
+  } : {};
+
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen
@@ -66,6 +76,7 @@ function RootLayoutNav() {
           options={{
             title: 'New Alarm',
             presentation: 'card',
+            ...ios26HeaderOptions,
           }}
         />
         <Stack.Screen
@@ -73,6 +84,7 @@ function RootLayoutNav() {
           options={{
             title: 'Edit Alarm',
             presentation: 'card',
+            ...ios26HeaderOptions,
           }}
         />
         <Stack.Screen
