@@ -1,0 +1,138 @@
+# Contributing
+
+## Prerequisites
+
+- **Node.js** 20 or later
+- **pnpm** 10+ (installed via Corepack)
+- **Xcode** 16+ (for iOS development, macOS only)
+- **Android Studio** with Android SDK (for Android development)
+- **Expo Go** app or a development build on your device
+
+## Setup
+
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/your-username/alarming.git
+   cd alarming
+   ```
+
+2. Enable Corepack to use the correct pnpm version:
+
+   ```bash
+   corepack enable
+   ```
+
+3. Install dependencies:
+
+   ```bash
+   pnpm install
+   ```
+
+4. Start the development server:
+
+   ```bash
+   pnpm start
+   ```
+
+   This opens the Expo CLI. From there, press `i` for iOS simulator, `a` for Android emulator, or scan the QR code with Expo Go on your device.
+
+## Running on Devices
+
+### iOS Simulator
+
+```bash
+pnpm ios
+```
+
+### iOS Physical Device
+
+For a development build on a physical iOS device:
+
+1. You need an Apple Developer account
+2. Open the `ios/` folder in Xcode after running `npx expo prebuild`
+3. Configure signing with your team
+4. Build and run to your device
+
+### Android Emulator
+
+```bash
+pnpm android
+```
+
+Make sure you have an emulator set up in Android Studio's AVD Manager.
+
+### Android Physical Device
+
+1. Enable Developer Options and USB Debugging on your device
+2. Connect via USB
+3. Run `pnpm android` — it should detect the device automatically
+
+## Project Structure
+
+```
+app/                    # Expo Router screens
+├── (tabs)/             # Tab navigation (alarms, targets, settings)
+├── alarm/              # Alarm creation and editing
+├── challenge/          # Wake-up challenge screens
+└── ringing/            # Active alarm UI
+
+components/             # Reusable React components
+
+lib/
+├── db/                 # Database schema and initialization
+│   ├── schema.ts       # Drizzle ORM table definitions
+│   └── index.ts        # DB connection setup
+├── stores/             # Zustand state stores
+│   ├── alarms.ts       # Alarm CRUD operations
+│   ├── targets.ts      # Scan target management
+│   ├── settings.ts     # App preferences
+│   └── activeAlarm.ts  # Runtime alarm state
+└── types.ts            # Shared TypeScript types
+
+assets/
+├── sounds/             # Bundled alarm tones
+└── images/             # App icons and splash screens
+```
+
+## Database
+
+The app uses SQLite via expo-sqlite with Drizzle ORM for type-safe queries.
+
+Schema is defined in [lib/db/schema.ts](lib/db/schema.ts):
+
+- `alarms` — alarm configuration (time, sound, challenge settings, etc.)
+- `scan_targets` — registered QR codes and NFC tags
+- `settings` — key-value store for app preferences
+
+The database initializes automatically on app startup in `app/_layout.tsx`.
+
+## State Management
+
+Zustand stores in `lib/stores/` handle all state. Each store syncs with the database:
+
+- **useAlarmStore** — load, create, update, delete alarms
+- **useTargetStore** — manage scan targets
+- **useSettingsStore** — app-wide defaults
+- **useActiveAlarmStore** — tracks the currently ringing alarm
+
+## Adding a New Screen
+
+1. Create a new file in `app/` following Expo Router conventions
+2. The file path becomes the route (e.g., `app/foo/bar.tsx` → `/foo/bar`)
+3. Use `Stack.Screen` options in `_layout.tsx` files to configure headers
+
+## Adding a New Challenge Type
+
+1. Create a new screen in `app/challenge/`
+2. Implement the challenge UI with a 30-second timeout
+3. Add the new type to `ChallengeType` in `lib/types.ts`
+4. Update the ringing screen to route to your challenge
+5. Add configuration options to the alarm editor
+
+## Code Style
+
+- TypeScript strict mode is enabled
+- Use the `@/` path alias for imports from the project root
+- Follow existing patterns in the codebase
+- Run `npx tsc` to check for type errors
