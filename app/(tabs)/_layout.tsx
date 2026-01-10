@@ -1,33 +1,59 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { NativeTabs, Icon, Label, VectorIcon } from 'expo-router/unstable-native-tabs';
-import { DynamicColorIOS, Platform } from 'react-native';
+import { useSyncExternalStore } from 'react';
+import { ImageSourcePropType, PixelRatio, Platform } from 'react-native';
+
+// Preload high-res icons at module level for Android
+const iconSize = Platform.OS === 'android' ? Math.round(24 * PixelRatio.get()) : 24;
+
+let iconsLoaded = false;
+let iconSources: Record<string, ImageSourcePropType | undefined> = {};
+const listeners = new Set<() => void>();
+
+if (Platform.OS === 'android') {
+  Promise.all([
+    MaterialIcons.getImageSource('alarm', iconSize, '#999'),
+    MaterialIcons.getImageSource('qr-code', iconSize, '#999'),
+    MaterialIcons.getImageSource('settings', iconSize, '#999'),
+  ]).then(([alarm, qrCode, settings]) => {
+    iconSources = {
+      alarm: alarm ?? undefined,
+      'qr-code': qrCode ?? undefined,
+      settings: settings ?? undefined,
+    };
+    iconsLoaded = true;
+    listeners.forEach(l => l());
+  });
+}
+
+function useIconsReady() {
+  return useSyncExternalStore(
+    (callback) => {
+      listeners.add(callback);
+      return () => listeners.delete(callback);
+    },
+    () => iconsLoaded || Platform.OS !== 'android',
+    () => true
+  );
+}
 
 export default function TabLayout() {
-  // Define colors for iOS using DynamicColorIOS, fallback to strings for other platforms
-  const defaultLabelColor = Platform.OS === 'ios'
-    ? DynamicColorIOS({ light: '#8e8e93', dark: '#8e8e93' })
-    : '#8e8e93';
+  const ready = useIconsReady();
 
-  const selectedLabelColor = Platform.OS === 'ios'
-    ? DynamicColorIOS({ light: '#2f95dc', dark: '#fff' })
-    : '#2f95dc';
+  // Render with VectorIcon fallback until high-res icons are ready
+  const alarmIcon = ready ? iconSources.alarm : undefined;
+  const qrCodeIcon = ready ? iconSources['qr-code'] : undefined;
+  const settingsIcon = ready ? iconSources.settings : undefined;
 
   return (
     <NativeTabs
       minimizeBehavior="onScrollDown"
-      labelStyle={{
-        default: {
-          color: defaultLabelColor,
-        },
-        selected: {
-          color: selectedLabelColor,
-        },
-      }}
+      tintColor="#2f95dc"
     >
       <NativeTabs.Trigger name="alarms">
         <Icon
           sf={{ default: 'bell', selected: 'bell.fill' }}
-          androidSrc={<VectorIcon family={MaterialIcons} name="alarm" />}
+          androidSrc={alarmIcon ?? <VectorIcon family={MaterialIcons} name="alarm" />}
         />
         <Label>Alarms</Label>
       </NativeTabs.Trigger>
@@ -35,7 +61,7 @@ export default function TabLayout() {
       <NativeTabs.Trigger name="targets">
         <Icon
           sf={{ default: 'qrcode', selected: 'qrcode' }}
-          androidSrc={<VectorIcon family={MaterialIcons} name="qr-code" />}
+          androidSrc={qrCodeIcon ?? <VectorIcon family={MaterialIcons} name="qr-code" />}
         />
         <Label>Targets</Label>
       </NativeTabs.Trigger>
@@ -43,7 +69,7 @@ export default function TabLayout() {
       <NativeTabs.Trigger name="settings">
         <Icon
           sf={{ default: 'gearshape', selected: 'gearshape.fill' }}
-          androidSrc={<VectorIcon family={MaterialIcons} name="settings" />}
+          androidSrc={settingsIcon ?? <VectorIcon family={MaterialIcons} name="settings" />}
         />
         <Label>Settings</Label>
       </NativeTabs.Trigger>
