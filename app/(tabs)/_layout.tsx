@@ -5,12 +5,13 @@ import { ImageSourcePropType, PixelRatio, Platform } from 'react-native';
 
 // Preload high-res icons at module level for Android
 const iconSize = Platform.OS === 'android' ? Math.round(24 * PixelRatio.get()) : 24;
+const isAndroid = Platform.OS === 'android';
 
 let iconsLoaded = false;
 let iconSources: Record<string, ImageSourcePropType | undefined> = {};
 const listeners = new Set<() => void>();
 
-if (Platform.OS === 'android') {
+if (isAndroid) {
   Promise.all([
     MaterialIcons.getImageSource('alarm', iconSize, '#999'),
     MaterialIcons.getImageSource('qr-code', iconSize, '#999'),
@@ -32,7 +33,7 @@ function useIconsReady() {
       listeners.add(callback);
       return () => listeners.delete(callback);
     },
-    () => iconsLoaded || Platform.OS !== 'android',
+    () => iconsLoaded || !isAndroid,
     () => true
   );
 }
@@ -55,7 +56,7 @@ export default function TabLayout() {
           sf={{ default: 'bell', selected: 'bell.fill' }}
           androidSrc={alarmIcon ?? <VectorIcon family={MaterialIcons} name="alarm" />}
         />
-        <Label>Alarms</Label>
+        <Label hidden={isAndroid}>Alarms</Label>
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="targets">
@@ -63,7 +64,7 @@ export default function TabLayout() {
           sf={{ default: 'qrcode', selected: 'qrcode' }}
           androidSrc={qrCodeIcon ?? <VectorIcon family={MaterialIcons} name="qr-code" />}
         />
-        <Label>Targets</Label>
+        <Label hidden={isAndroid}>Targets</Label>
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="settings">
@@ -71,7 +72,7 @@ export default function TabLayout() {
           sf={{ default: 'gearshape', selected: 'gearshape.fill' }}
           androidSrc={settingsIcon ?? <VectorIcon family={MaterialIcons} name="settings" />}
         />
-        <Label>Settings</Label>
+        <Label hidden={isAndroid}>Settings</Label>
       </NativeTabs.Trigger>
     </NativeTabs>
   );
