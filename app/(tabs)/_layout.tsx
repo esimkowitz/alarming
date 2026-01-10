@@ -3,6 +3,9 @@ import { NativeTabs, Icon, Label, VectorIcon } from 'expo-router/unstable-native
 import { useSyncExternalStore } from 'react';
 import { ImageSourcePropType, PixelRatio, Platform } from 'react-native';
 
+// TODO: Re-enable labels on Android when expo-router native tabs stabilizes
+// Labels are hidden due to flicker issue: https://github.com/expo/expo/issues/35116
+
 // Preload high-res icons at module level for Android
 const iconSize = Platform.OS === 'android' ? Math.round(24 * PixelRatio.get()) : 24;
 const isAndroid = Platform.OS === 'android';
