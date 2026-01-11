@@ -2,6 +2,8 @@ import { Stack } from 'expo-router';
 import { Platform } from 'react-native';
 import { isIOS26OrLater } from '@/lib/ios';
 
+const isIOS26 = Platform.OS === 'ios' && isIOS26OrLater();
+
 export default function TargetsLayout() {
   return (
     <Stack>
@@ -11,7 +13,7 @@ export default function TargetsLayout() {
           title: 'Targets',
           headerLargeTitle: true,
           headerTransparent: Platform.OS === 'ios',
-          headerBlurEffect: isIOS26OrLater() ? undefined : 'regular',
+          headerBlurEffect: isIOS26 ? undefined : 'regular',
           headerLargeTitleShadowVisible: false,
         }}
       />

@@ -2,7 +2,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { useNavigation } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import {
   ActionSheetIOS,
   Alert,
@@ -17,14 +17,15 @@ import {
 // Note: ActionSheetIOS is used by handleDelete, Alert is used for QR/NFC "Coming Soon"
 
 import Colors from '@/constants/Colors';
-import { TimePicker, Slider, Select, Switch } from './ui';
-import type { SelectOption } from './ui';
+import { isIOS26OrLater } from '@/lib/ios';
 import { useAlarmsStore } from '@/lib/stores/alarms';
 import { DEFAULT_SETTINGS, type ChallengeConfig, type ChallengeType, type MathDifficulty, type MemoryGridSize } from '@/lib/types';
 import { formatRepeatDays } from '@/lib/utils/time';
 import { RepeatDaysPicker } from './RepeatDaysPicker';
-import { useColorScheme } from './useColorScheme';
+import type { SelectOption } from './ui';
+import { Select, Slider, Switch, TimePicker } from './ui';
 import { useAccentColor } from './useAccentColor';
+import { useColorScheme } from './useColorScheme';
 
 interface AlarmEditorProps {
   mode: 'create' | 'edit';
@@ -80,6 +81,7 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
   const accentColor = useAccentColor();
+  const isIOS26 = Platform.OS === 'ios' && isIOS26OrLater();
 
   const { alarms, createAlarm, updateAlarm, deleteAlarm } = useAlarmsStore();
   const existingAlarm = mode === 'edit' ? alarms.find((a) => a.id === alarmId) : null;
@@ -114,41 +116,30 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
   // Time picker state
   const [showTimePicker, setShowTimePicker] = useState(Platform.OS === 'ios');
 
-  // Set up header buttons
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      headerLeft: () => (
-        <Pressable onPress={handleCancel} hitSlop={8}>
-          <Text style={[styles.headerButton, { color: colors.tint }]}>Cancel</Text>
-        </Pressable>
-      ),
-      headerRight: () => (
-        <Pressable onPress={handleSave} hitSlop={8}>
-          <Text style={[styles.headerButton, styles.headerButtonBold, { color: colors.tint }]}>
-            Save
-          </Text>
-        </Pressable>
-      ),
-    });
-  }, [navigation, colors.tint, hour, minute, label, repeatDays, soundId, volume, snoozeDurationMinutes, maxSnoozes, challengeType, challengeConfig, muteWhileSolving]);
-
-  const handleCancel = () => {
-    router.back();
+  // Use refs to hold current form values so header button callbacks stay stable
+  const formValuesRef = useRef({
+    hour, minute, label, repeatDays, soundId, volume,
+    snoozeDurationMinutes, maxSnoozes, challengeType, challengeConfig, muteWhileSolving,
+  });
+  formValuesRef.current = {
+    hour, minute, label, repeatDays, soundId, volume,
+    snoozeDurationMinutes, maxSnoozes, challengeType, challengeConfig, muteWhileSolving,
   };
 
-  const handleSave = () => {
+  const handleSave = useRef(() => {
+    const v = formValuesRef.current;
     const alarmData = {
-      hour,
-      minute,
-      label: label.trim() || 'Alarm',
-      repeatDays,
-      soundId,
-      volume,
-      snoozeDurationMinutes,
-      maxSnoozes,
-      challengeType,
-      challengeConfig,
-      muteWhileSolving,
+      hour: v.hour,
+      minute: v.minute,
+      label: v.label.trim() || 'Alarm',
+      repeatDays: v.repeatDays,
+      soundId: v.soundId,
+      volume: v.volume,
+      snoozeDurationMinutes: v.snoozeDurationMinutes,
+      maxSnoozes: v.maxSnoozes,
+      challengeType: v.challengeType,
+      challengeConfig: v.challengeConfig,
+      muteWhileSolving: v.muteWhileSolving,
     };
 
     if (mode === 'create') {
@@ -156,9 +147,49 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
     } else if (alarmId) {
       updateAlarm(alarmId, alarmData);
     }
-
     router.back();
-  };
+  }).current;
+
+  const handleCancel = useRef(() => {
+    router.back();
+  }).current;
+
+  // Set up native header buttons
+  useLayoutEffect(() => {
+    if (isIOS26) {
+      // iOS 26: Use native SF Symbol buttons with Liquid Glass effect
+      navigation.setOptions({
+        unstable_headerLeftItems: () => [{
+          type: 'button',
+          icon: { type: 'sfSymbol', name: 'xmark' },
+          onPress: handleCancel,
+        }],
+        unstable_headerRightItems: () => [{
+          type: 'button',
+          icon: { type: 'sfSymbol', name: 'checkmark' },
+          variant: 'prominent',
+          tintColor: accentColor,
+          onPress: handleSave,
+        }],
+      });
+    } else {
+      // Older iOS / Android: Use text buttons
+      navigation.setOptions({
+        headerLeft: () => (
+          <Pressable onPress={handleCancel} hitSlop={8}>
+            <Text style={[styles.headerButtonText, { color: colors.tint }]}>Cancel</Text>
+          </Pressable>
+        ),
+        headerRight: () => (
+          <Pressable onPress={handleSave} hitSlop={8}>
+            <Text style={[styles.headerButtonText, styles.headerButtonTextBold, { color: colors.tint }]}>
+              Save
+            </Text>
+          </Pressable>
+        ),
+      });
+    }
+  }, [navigation, isIOS26, accentColor, colors.tint, handleSave, handleCancel]);
 
   const handleDelete = () => {
     const doDelete = () => {
@@ -197,13 +228,16 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
   const timeDate = new Date();
   timeDate.setHours(hour, minute, 0, 0);
 
+  // iOS 26 uses transparent background for Liquid Glass effect
+  const backgroundColor = isIOS26 ? 'transparent' : colors.background;
+
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
+      style={[styles.container, { backgroundColor }]}
       contentContainerStyle={[
-      styles.contentContainer,
-      Platform.OS === 'ios' ? { paddingTop: headerHeight } : { paddingTop: 16 },
-    ]}
+        styles.contentContainer,
+        Platform.OS === 'ios' ? { paddingTop: headerHeight } : { paddingTop: 16 },
+      ]}
     >
       {/* Time Picker */}
       <View style={styles.section}>
@@ -576,10 +610,30 @@ const styles = StyleSheet.create({
     height: 40,
   },
   headerButton: {
-    fontSize: 17,
-    paddingHorizontal: 8,
+    width: 36,
+    height: 36,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  headerButtonBold: {
+  headerButtonFilled: {
+    width: 36,
+    height: 36,
+    borderRadius: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerButtonGlass: {
+    width: 36,
+    height: 36,
+    borderRadius: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  headerButtonText: {
+    fontSize: 17,
+  },
+  headerButtonTextBold: {
     fontWeight: '600',
   },
 });
