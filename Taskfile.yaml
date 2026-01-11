@@ -18,6 +18,22 @@ tasks:
     cmds:
       - pnpm tsx scripts/generate-sounds.ts
 
+  generate:icons:
+    desc: Generate Android icons and misc assets from Icon Composer source
+    aliases:
+      - icons
+    sources:
+      - assets/images/app-icon.icon/Assets/alarming-icon.png
+      - scripts/generate-icons.js
+    generates:
+      - assets/images/adaptive-icon.png
+      - assets/images/monochrome-icon.png
+      - assets/images/favicon.png
+      - assets/images/splash-icon.png
+      - assets/images/icon-readme.png
+    cmds:
+      - node scripts/generate-icons.js
+
   generate:
     desc: Run all code generation tasks
     deps:

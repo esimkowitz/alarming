@@ -12,6 +12,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "app.alarming",
       "deploymentTarget": "26.0",
+      "icon": "./assets/images/app-icon.icon",
       "infoPlist": {
         "UIBackgroundModes": ["processing", "fetch", "audio"]
       }
@@ -64,7 +65,6 @@
         }
       ],
       "./plugins/withAndroidStyles",
-      "./plugins/withAppIcon",
       "expo-router"
     ],
     "experiments": {
