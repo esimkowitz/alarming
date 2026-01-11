@@ -54,7 +54,7 @@ export function RepeatDaysPicker({ selectedDays, onDaysChange }: RepeatDaysPicke
               style={[
                 styles.dayText,
                 {
-                  color: isSelected ? '#fff' : colors.text,
+                  color: isSelected ? colors.background : colors.text,
                 },
               ]}
             >

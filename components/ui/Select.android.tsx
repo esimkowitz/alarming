@@ -15,6 +15,7 @@ export function Select({ value, onValueChange, options, label }: SelectProps) {
       <View style={styles.dropdownContainer}>
         <Dropdown
           mode="outlined"
+          hideMenuHeader
           value={value}
           onSelect={(selectedValue) => {
             if (selectedValue) {

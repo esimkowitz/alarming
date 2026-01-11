@@ -5,9 +5,6 @@
 export { TimePicker } from './TimePicker';
 export type { TimePickerProps } from './TimePicker';
 
-export { DatePicker } from './DatePicker';
-export type { DatePickerProps } from './DatePicker';
-
 export { Slider } from './Slider';
 export type { SliderProps } from './Slider';
 

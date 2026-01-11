@@ -123,7 +123,6 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
 
   // Time picker state
   const [showTimePicker, setShowTimePicker] = useState(Platform.OS === 'ios');
-
   // Read sound selection from store when returning from sound picker page
   useFocusEffect(
     useCallback(() => {
@@ -165,20 +164,38 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
     muteWhileSolving,
   };
 
-  // Capture initial values at mount for change detection (Android back confirmation)
-  const initialValuesRef = useRef({
-    hour,
-    minute,
-    label,
-    repeatDays,
-    soundId,
-    volume,
-    snoozeDurationMinutes,
-    maxSnoozes,
-    challengeType,
-    challengeConfig,
-    muteWhileSolving,
-  }).current;
+  // Capture initial values for change detection (Android back confirmation)
+  // Use existingAlarm directly to avoid race condition with async store loading
+  const initialValuesRef = useRef<{
+    hour: number;
+    minute: number;
+    label: string;
+    repeatDays: number[];
+    soundId: string;
+    volume: number;
+    snoozeDurationMinutes: number;
+    maxSnoozes: number;
+    challengeType: ChallengeType;
+    challengeConfig: ChallengeConfig;
+    muteWhileSolving: boolean;
+  } | null>(null);
+
+  // Update initial values when existingAlarm loads (only once)
+  if (mode === 'edit' && existingAlarm && !initialValuesRef.current) {
+    initialValuesRef.current = {
+      hour: existingAlarm.hour,
+      minute: existingAlarm.minute,
+      label: existingAlarm.label,
+      repeatDays: existingAlarm.repeatDays,
+      soundId: existingAlarm.soundId,
+      volume: existingAlarm.volume,
+      snoozeDurationMinutes: existingAlarm.snoozeDurationMinutes,
+      maxSnoozes: existingAlarm.maxSnoozes,
+      challengeType: existingAlarm.challengeType,
+      challengeConfig: existingAlarm.challengeConfig,
+      muteWhileSolving: existingAlarm.muteWhileSolving,
+    };
+  }
 
   // Track whether save was triggered (to skip confirmation on save)
   const savedRef = useRef(false);
@@ -188,7 +205,10 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
     if (mode === 'create') return true; // New alarm always prompts on back
 
     const c = formValuesRef.current;
-    const i = initialValuesRef;
+    const i = initialValuesRef.current;
+    // If initial values haven't loaded yet, don't prompt
+    if (!i) return false;
+
     return (
       c.hour !== i.hour ||
       c.minute !== i.minute ||
@@ -202,7 +222,7 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
       JSON.stringify(c.repeatDays) !== JSON.stringify(i.repeatDays) ||
       JSON.stringify(c.challengeConfig) !== JSON.stringify(i.challengeConfig)
     );
-  }, [mode, initialValuesRef]);
+  }, [mode]);
 
   const handleSave = useRef(() => {
     const v = formValuesRef.current;

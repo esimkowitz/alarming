@@ -45,7 +45,7 @@ const output = `// AUTO-GENERATED FILE - DO NOT EDIT
 // Generated from assets/sounds/sounds.yaml
 // Run \`task generate:sounds\` to regenerate
 
-import { AVPlaybackSource } from 'expo-av';
+import { AudioSource } from 'expo-audio';
 
 export interface SoundOption {
   value: string;
@@ -58,7 +58,7 @@ ${sounds.map((s) => `  { value: '${s.id}', label: '${s.label}' },`).join('\n')}
 
 // Static asset map required for Metro bundler
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-export const SOUND_ASSETS: Record<string, AVPlaybackSource> = {
+export const SOUND_ASSETS: Record<string, AudioSource> = {
 ${sounds.map((s) => `  '${s.id}': require('@/assets/sounds/${s.file}'),`).join('\n')}
 };
 `;

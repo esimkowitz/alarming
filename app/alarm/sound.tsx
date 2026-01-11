@@ -1,67 +1,62 @@
-import { MaterialIcons } from '@expo/vector-icons';
-import { Audio } from 'expo-av';
+import { useHeaderHeight } from '@react-navigation/elements';
+import { AudioSource, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Stack } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useAccentColor } from '@/components/useAccentColor';
+import { useColorScheme } from '@/components/useColorScheme';
+import { Icon } from '@/components/ui/Icon';
 import Colors from '@/constants/Colors';
 import { isIOS26OrLater } from '@/lib/ios';
 import { SOUNDS, SOUND_ASSETS } from '@/lib/sounds';
 import { useSoundSelectionStore } from '@/lib/stores/soundSelection';
-import { useColorScheme } from '@/components/useColorScheme';
-import { useAccentColor } from '@/components/useAccentColor';
 
 export default function SoundSelectScreen() {
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
   const accentColor = useAccentColor();
+  const headerHeight = useHeaderHeight();
   const isIOS26 = Platform.OS === 'ios' && isIOS26OrLater();
 
   const { selectedSoundId, setSelectedSoundId } = useSoundSelectionStore();
   const [playingSoundId, setPlayingSoundId] = useState<string | null>(null);
-  const soundRef = useRef<Audio.Sound | null>(null);
+  const [currentSource, setCurrentSource] = useState<AudioSource | null>(null);
 
-  // Cleanup on unmount (stops playback when navigating back)
+  const player = useAudioPlayer(currentSource);
+  const status = useAudioPlayerStatus(player);
+
+  // Detect playback completion
   useEffect(() => {
-    return () => {
-      soundRef.current?.unloadAsync();
-    };
-  }, []);
-
-  async function playSound(soundId: string) {
-    // Stop any existing playback
-    if (soundRef.current) {
-      await soundRef.current.unloadAsync();
-      soundRef.current = null;
+    if (status.didJustFinish) {
+      setPlayingSoundId(null);
     }
+  }, [status.didJustFinish]);
 
+  function playSound(soundId: string) {
     const asset = SOUND_ASSETS[soundId];
     if (!asset) return;
 
-    try {
-      const { sound } = await Audio.Sound.createAsync(asset);
-      soundRef.current = sound;
-      setPlayingSoundId(soundId);
-
-      // Listen for playback completion
-      sound.setOnPlaybackStatusUpdate((status) => {
-        if (status.isLoaded && status.didJustFinish) {
-          setPlayingSoundId(null);
-        }
-      });
-
-      await sound.playAsync();
-    } catch (error) {
-      console.error('Failed to play sound:', error);
-      setPlayingSoundId(null);
+    // If same sound, seek to start and replay
+    if (currentSource === asset) {
+      player.seekTo(0);
+      player.play();
+    } else {
+      setCurrentSource(asset);
     }
+    setPlayingSoundId(soundId);
   }
 
-  async function stopSound() {
-    if (soundRef.current) {
-      await soundRef.current.stopAsync();
-      setPlayingSoundId(null);
+  // Start playback when source changes
+  useEffect(() => {
+    if (currentSource) {
+      player.play();
     }
+  }, [currentSource, player]);
+
+  function stopSound() {
+    player.pause();
+    setPlayingSoundId(null);
   }
 
   function handleSelectSound(soundId: string) {
@@ -76,7 +71,13 @@ export default function SoundSelectScreen() {
     <>
       <Stack.Screen options={{ title: 'Alarm Sound' }} />
       <View style={[styles.container, { backgroundColor }]}>
-        <ScrollView style={styles.scrollView} contentContainerStyle={styles.contentContainer}>
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={[
+            styles.contentContainer,
+            Platform.OS === 'ios' && { paddingTop: headerHeight + 16 },
+          ]}
+        >
           <View style={[styles.listContainer, { backgroundColor: colors.card }]}>
             {SOUNDS.map((sound, index) => {
               const isSelected = selectedSoundId === sound.value;
@@ -88,38 +89,24 @@ export default function SoundSelectScreen() {
                     <View style={[styles.divider, { backgroundColor: colors.separator }]} />
                   )}
                   <Pressable style={styles.row} onPress={() => handleSelectSound(sound.value)}>
-                    <View style={styles.radioContainer}>
-                      <View
-                        style={[
-                          styles.radio,
-                          { borderColor: isSelected ? accentColor : colors.secondaryText },
-                          isSelected && { backgroundColor: accentColor },
-                        ]}
-                      >
-                        {isSelected && <View style={styles.radioInner} />}
-                      </View>
+                    <View style={styles.checkContainer}>
+                      {isSelected && <Icon name="check" size={20} color={accentColor} />}
                     </View>
-                    <Text
-                      style={[
-                        styles.label,
-                        { color: colors.text },
-                        isSelected && { fontWeight: '500' },
-                      ]}
-                    >
-                      {sound.label}
-                    </Text>
-                    {isPlaying && (
-                      <Pressable
-                        style={styles.stopButton}
-                        onPress={(e) => {
-                          e.stopPropagation();
-                          stopSound();
-                        }}
-                        hitSlop={8}
-                      >
-                        <MaterialIcons name="stop" size={22} color={accentColor} />
-                      </Pressable>
-                    )}
+                    <Text style={[styles.label, { color: colors.text }]}>{sound.label}</Text>
+                    <View style={styles.stopButtonContainer}>
+                      {isPlaying && (
+                        <Pressable
+                          style={styles.stopButton}
+                          onPress={(e) => {
+                            e.stopPropagation();
+                            stopSound();
+                          }}
+                          hitSlop={8}
+                        >
+                          <Icon name="stop" size={22} color={accentColor} />
+                        </Pressable>
+                      )}
+                    </View>
                   </Pressable>
                 </View>
               );
@@ -155,38 +142,28 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    marginLeft: 52, // Align with text after radio button
+    marginLeft: 52,
   },
-  radioContainer: {
+  checkContainer: {
     width: 24,
     height: 24,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
   },
-  radio: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 2,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  radioInner: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#fff',
-  },
   label: {
     flex: 1,
     fontSize: 17,
+  },
+  stopButtonContainer: {
+    width: 36,
+    height: 36,
+    marginLeft: 8,
   },
   stopButton: {
     width: 36,
     height: 36,
     justifyContent: 'center',
     alignItems: 'center',
-    marginLeft: 8,
   },
 });

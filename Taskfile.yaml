@@ -4,6 +4,9 @@ vars:
   SOUNDS_YAML: assets/sounds/sounds.yaml
   SOUNDS_GENERATED: lib/sounds.generated.ts
 
+dotenv:
+  - .env
+
 tasks:
   generate:sounds:
     desc: Generate sound mappings from sounds.yaml
@@ -13,7 +16,7 @@ tasks:
     generates:
       - '{{.SOUNDS_GENERATED}}'
     cmds:
-      - npx tsx scripts/generate-sounds.ts
+      - pnpm tsx scripts/generate-sounds.ts
 
   generate:
     desc: Run all code generation tasks
@@ -25,29 +28,29 @@ tasks:
     deps:
       - generate
     cmds:
-      - expo run:ios
+      - pnpm expo run:ios
 
   android:
     desc: Build and run Android app
     deps:
       - generate
     cmds:
-      - expo run:android
+      - pnpm expo run:android
 
   typecheck:
     desc: Run TypeScript type checking
     cmds:
-      - npx tsc
+      - pnpm tsc
 
   lint:
     desc: Run ESLint
     cmds:
-      - npx eslint .
+      - pnpm eslint .
 
   lint:fix:
     desc: Run ESLint with auto-fix
     cmds:
-      - npx eslint . --fix
+      - pnpm eslint . --fix
 
   format:
     desc: Format code with Prettier
@@ -55,9 +58,20 @@ tasks:
       - fmt
       - prettier
     cmds:
-      - npx prettier --write .
+      - pnpm prettier --write .
 
   format:check:
     desc: Check code formatting with Prettier
     cmds:
-      - npx prettier --check .
+      - pnpm prettier --check .
+
+  normalize-sounds:
+    desc: Normalize volume of all sound files using FFmpeg loudnorm
+    cmds:
+      - |
+        for f in assets/sounds/*.wav; do
+          echo "Normalizing $f..."
+          ffmpeg -y -i "$f" -af loudnorm=I=-16:TP=-1.5:LRA=11 -ar 44100 "${f%.wav}_normalized.wav"
+          mv "${f%.wav}_normalized.wav" "$f"
+        done
+      - echo "Done! All sounds normalized to -16 LUFS."
