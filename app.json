@@ -31,29 +31,27 @@
       "package": "app.alarming"
     },
     "plugins": [
+      "./plugins/withAppIcon",
       "expo-router",
       [
         "expo-notifications",
         {
           "sounds": [
-            "./assets/sounds/alarm-clock-beeps.wav",
-            "./assets/sounds/alarm-clock-bell.wav",
-            "./assets/sounds/alarm-clock-classic.wav",
-            "./assets/sounds/alarm-clock-electronic.wav",
-            "./assets/sounds/alarm-clock-gentle.wav",
-            "./assets/sounds/alarm-clock-loop.wav",
-            "./assets/sounds/alarm-clock-short.wav",
-            "./assets/sounds/alarm-clock-sony.wav",
-            "./assets/sounds/alarm-clock-vintage.wav",
-            "./assets/sounds/alarm-tone.wav",
+            "./assets/sounds/beeps.wav",
+            "./assets/sounds/bell.wav",
+            "./assets/sounds/classic.wav",
+            "./assets/sounds/electronic.wav",
+            "./assets/sounds/gentle.wav",
+            "./assets/sounds/loop.wav",
+            "./assets/sounds/short_beep.wav",
+            "./assets/sounds/sony.wav",
+            "./assets/sounds/vintage.wav",
+            "./assets/sounds/alarm_tone.wav",
             "./assets/sounds/bugle.wav",
-            "./assets/sounds/cause-for-alarm.wav",
+            "./assets/sounds/cause_for_alarm.wav",
             "./assets/sounds/cheerful.wav",
-            "./assets/sounds/clock-alarm.wav",
-            "./assets/sounds/digital-alarm-clock.wav",
-            "./assets/sounds/dreamscape.wav",
-            "./assets/sounds/good-morning.wav",
-            "./assets/sounds/man-laughing.wav",
+            "./assets/sounds/good_morning.wav",
+            "./assets/sounds/man_laughing.wav",
             "./assets/sounds/quest.wav"
           ]
         }

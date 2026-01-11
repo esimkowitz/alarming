@@ -5,6 +5,7 @@ export {
   rescheduleAllAlarms,
   getScheduledAlarmNotifications,
   cancelBackupNotification,
+  scheduleSnoozeNotification,
 } from './ios';
 
 // Permissions

@@ -1,13 +1,6 @@
-import {
-  Pressable,
-  StyleSheet,
-  Switch,
-  View,
-  Text,
-  Platform,
-  ActionSheetIOS,
-  Alert,
-} from 'react-native';
+import { Pressable, StyleSheet, View, Text, Platform, ActionSheetIOS, Alert } from 'react-native';
+
+import { Switch } from './ui';
 import { MaterialIcons } from '@expo/vector-icons';
 
 import Colors from '@/constants/Colors';
@@ -110,11 +103,9 @@ export function AlarmListItem({ alarm, onToggle, onPress, onDelete }: AlarmListI
           )}
         </View>
       </View>
-      <Switch
-        value={alarm.enabled}
-        onValueChange={() => onToggle(alarm.id)}
-        accessibilityLabel="Toggle alarm"
-      />
+      <View onStartShouldSetResponder={() => true} onTouchEnd={(e) => e.stopPropagation()}>
+        <Switch value={alarm.enabled} onValueChange={() => onToggle(alarm.id)} />
+      </View>
     </Pressable>
   );
 }

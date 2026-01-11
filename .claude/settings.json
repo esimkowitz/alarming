@@ -1,6 +1,15 @@
 {
   "permissions": {
-    "allow": ["Bash(sips:*)", "Bash(task *)"]
+    "allow": [
+      "Bash(sips:*)",
+      "Bash(task *)",
+      "Write(./.claude/plans/**)",
+      "Bash(pnpm list:*)",
+      "Bash(pnpm ls:*)",
+      "Bash(.claude/scripts/discover-tasks.sh:*)",
+      "Bash(echo:*)",
+      "Bash(git diff:*)"
+    ]
   },
   "hooks": {
     "SessionStart": [

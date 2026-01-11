@@ -220,3 +220,46 @@ export async function cancelBackupNotification(alarmId: string): Promise<void> {
     // Backup may have already fired or not exist
   }
 }
+
+/**
+ * Schedule a snooze notification for an alarm.
+ * @param alarmId - The alarm ID to snooze
+ * @param delayMinutes - Minutes until the snooze notification fires
+ */
+export async function scheduleSnoozeNotification(
+  alarmId: string,
+  delayMinutes: number
+): Promise<string> {
+  if (Platform.OS !== 'ios') {
+    console.warn('scheduleSnoozeNotification: iOS only');
+    return '';
+  }
+
+  const snoozeId = `${alarmId}-snooze`;
+
+  // Cancel any existing snooze for this alarm
+  try {
+    await Notifications.cancelScheduledNotificationAsync(snoozeId);
+  } catch {
+    // May not exist
+  }
+
+  const triggerDate = new Date(Date.now() + delayMinutes * 60 * 1000);
+
+  await Notifications.scheduleNotificationAsync({
+    identifier: snoozeId,
+    content: {
+      title: 'Alarm (Snoozed)',
+      body: `Snoozed alarm is ringing`,
+      sound: true,
+      data: { alarmId, type: 'snooze' },
+      interruptionLevel: 'timeSensitive',
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      date: triggerDate,
+    },
+  });
+
+  return snoozeId;
+}
