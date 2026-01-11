@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/images/icon-transparent.png" width="128" alt="Alarming icon"/>
+  <img src="assets/images/icon-readme.png" width="128" alt="Alarming icon"/>
 </p>
 <h1 align="center">Alarming</h1>
 
