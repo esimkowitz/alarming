@@ -27,7 +27,7 @@ export default function AlarmsLayout() {
                     onPress={() => router.push('/alarm/new')}
                     style={{ width: 36, height: 36, justifyContent: 'center', alignItems: 'center' }}
                   >
-                    <SymbolView name="plus" size={22} tintColor={colors.tint} />
+                    <SymbolView name="plus" size={24} tintColor={colors.tint} />
                   </Pressable>
                 )
               : undefined,
