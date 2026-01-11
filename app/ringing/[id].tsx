@@ -5,7 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAlarmsStore } from '@/lib/stores/alarms';
 import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
 import { playAlarmSound, stopAlarmSound } from '@/lib/audio/player';
-import { scheduleSnoozeNotification } from '@/lib/scheduling';
+import { snoozeAlarm, dismissAlarm } from '@/lib/scheduling';
 import { formatTime } from '@/lib/utils/time';
 import type { Alarm } from '@/lib/types';
 
@@ -61,8 +61,8 @@ export default function RingingScreen() {
     // Stop audio
     await stopAlarmSound();
 
-    // Schedule snooze notification
-    await scheduleSnoozeNotification(alarm.id, alarm.snoozeDurationMinutes);
+    // Schedule snooze with native alarm system
+    await snoozeAlarm(alarm.id, alarm.snoozeDurationMinutes);
 
     // Navigate back to home
     if (router.canGoBack()) {
@@ -84,6 +84,7 @@ export default function RingingScreen() {
 
     // No challenge - dismiss immediately
     await stopAlarmSound();
+    await dismissAlarm(alarm.id);
     storeDismiss();
 
     if (router.canGoBack()) {

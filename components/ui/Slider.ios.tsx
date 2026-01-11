@@ -1,17 +1,19 @@
-import { Slider as ExpoSlider } from '@expo/ui/swift-ui';
+import RNSlider from '@react-native-community/slider';
 
 import type { SliderProps } from './Slider';
 
 export function Slider({ value, onValueChange, min = 0, max = 1, steps, color }: SliderProps) {
-  // Don't pass color unless explicitly provided - let iOS use system tint color
+  // Convert steps count to step increment (expo-ui uses count, community uses increment)
+  const step = steps ? (max - min) / steps : undefined;
+
   return (
-    <ExpoSlider
+    <RNSlider
       value={value}
       onValueChange={onValueChange}
-      min={min}
-      max={max}
-      steps={steps}
-      color={color}
+      minimumValue={min}
+      maximumValue={max}
+      step={step}
+      minimumTrackTintColor={color}
     />
   );
 }

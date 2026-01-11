@@ -3,34 +3,23 @@ import { useFonts } from 'expo-font';
 import { Stack, router } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Platform } from 'react-native';
-import * as Notifications from 'expo-notifications';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/components/useColorScheme';
 import { ThemeWrapper } from '@/components/ThemeWrapper';
 import { initializeDatabase } from '@/lib/db';
 import { useAlarmsStore, useTargetsStore, useSettingsStore } from '@/lib/stores';
+import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
 import { isIOS26OrLater } from '@/lib/ios';
 import {
-  requestNotificationPermissions,
   rescheduleAllAlarms,
-  registerBackgroundFetch,
-  cancelBackupNotification,
+  requestAlarmPermissions,
+  useAlarmEvent,
+  type AlarmFiredEvent,
 } from '@/lib/scheduling';
-
-// Configure how notifications are handled when app is in foreground
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-    shouldShowBanner: true,
-    shouldShowList: true,
-    priority: Notifications.AndroidNotificationPriority.MAX,
-  }),
-});
+import { playAlarmSound } from '@/lib/audio/player';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -59,36 +48,53 @@ export default function RootLayout() {
     setDbReady(true);
   }, [loadAlarms, loadTargets, loadSettings]);
 
-  // Initialize notifications
+  // Initialize alarm system
   useEffect(() => {
     if (!dbReady) return;
 
-    // Request permissions
-    requestNotificationPermissions();
+    async function initializeAlarms() {
+      // Request alarm permissions first
+      const status = await requestAlarmPermissions();
 
-    // Register background fetch for alarm schedule maintenance
-    registerBackgroundFetch();
-
-    // Reschedule all alarms on app launch (handles timezone changes, reinstalls, etc.)
-    const alarms = useAlarmsStore.getState().alarms;
-    rescheduleAllAlarms(alarms);
-
-    // Listen for notification responses (when user taps notification)
-    const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
-      const data = response.notification.request.content.data;
-      const alarmId = data?.alarmId as string | undefined;
-
-      if (alarmId) {
-        // Cancel backup notification since we're handling the alarm
-        cancelBackupNotification(alarmId);
-
-        // Navigate to ringing screen
-        router.push(`/ringing/${alarmId}`);
+      // Only reschedule if authorized
+      if (status === 'authorized') {
+        const alarms = useAlarmsStore.getState().alarms;
+        await rescheduleAllAlarms(alarms);
       }
-    });
+    }
 
-    return () => subscription.remove();
+    initializeAlarms();
   }, [dbReady]);
+
+  // Handle alarm fired events from native module
+  const handleAlarmFired = useCallback(async (event: AlarmFiredEvent) => {
+    const alarmId = event.id;
+
+    // Find the alarm to get sound settings
+    const alarm = useAlarmsStore.getState().alarms.find((a) => a.id === alarmId);
+    if (!alarm) return;
+
+    // Set active alarm state
+    useActiveAlarmStore.getState().startAlarm(alarmId);
+
+    try {
+      // Start expo-audio playback (for iOS when app is opened from AlarmKit UI)
+      // On Android, the foreground service handles audio
+      if (Platform.OS === 'ios') {
+        await playAlarmSound(alarm.soundId, alarm.volume);
+      }
+
+      // Navigate to ringing screen
+      router.push(`/ringing/${alarmId}`);
+    } catch (error) {
+      console.error('Failed to handle alarm:', error);
+      // Still navigate to ringing screen
+      router.push(`/ringing/${alarmId}`);
+    }
+  }, []);
+
+  // Listen for alarm events
+  useAlarmEvent(handleAlarmFired);
 
   useEffect(() => {
     if (error) throw error;

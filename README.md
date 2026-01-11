@@ -1,9 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/images/icon-transparent-dark.png" width="128">
-    <source media="(prefers-color-scheme: light)" srcset="assets/images/icon-transparent-light.png" width="128">
-    <img src="assets/images/icon-transparent-light.png" alt="Alarming" width="128">
-  </picture>
+  <img src="assets/images/icon-transparent.png" width="128" alt="Alarming icon"/>
 </p>
 <h1 align="center">Alarming</h1>
 

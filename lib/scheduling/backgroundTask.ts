@@ -3,7 +3,7 @@ import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 import { db, schema } from '../db';
 import { parseAlarm } from '../types';
-import { rescheduleAllAlarms } from './ios';
+import { rescheduleAllAlarms } from './alarms';
 
 const ALARM_REFRESH_TASK = 'ALARM_REFRESH_TASK';
 

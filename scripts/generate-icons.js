@@ -13,7 +13,7 @@ const sharp = require('sharp');
 const path = require('path');
 const fs = require('fs');
 
-const SOURCE_ICON = path.join(__dirname, '..', 'assets', 'images', 'icon.png');
+const SOURCE_ICON = path.join(__dirname, '..', 'icon-4.png');
 const OUTPUT_DIR = path.join(__dirname, '..', 'assets', 'images');
 const IOS_ICON_DIR = path.join(OUTPUT_DIR, 'app-icon.icon');
 
@@ -35,25 +35,46 @@ async function generateIcons() {
 
   console.log(`Trimmed to: ${trimmed.info.width}x${trimmed.info.height}`);
 
+  // Shift the iOS icon content 10% to the right by adding asymmetric padding to the trimmed image
+  const iosShiftPercent = 0.1; // 10% shift to the right
+  const shiftAmount = Math.floor(trimmed.info.width * iosShiftPercent);
+  const shiftedForIos = await sharp(trimmed.data)
+    .extend({
+      top: 0,
+      bottom: 0,
+      left: shiftAmount,
+      right: 0,
+      background: { r: 255, g: 255, b: 255, alpha: 0 },
+    })
+    .toBuffer({ resolveWithObject: true });
+  console.log(
+    `Shifted iOS content: ${shiftedForIos.info.width}x${shiftedForIos.info.height} (${shiftAmount}px right)`
+  );
+
   // Calculate padding to center in 1024x1024 with some breathing room (5% padding)
   const targetSize = 1024;
   const padding = Math.floor(targetSize * 0.05); // 5% padding on each side
   const contentSize = targetSize - padding * 2; // Size for the actual icon content
 
-  // Scale the trimmed content to fit in the content area while maintaining aspect ratio
+  // Scale the shifted iOS content to fit in the content area while maintaining aspect ratio
+  const iosScale = contentSize / Math.max(shiftedForIos.info.width, shiftedForIos.info.height);
+  const iosScaledWidth = Math.round(shiftedForIos.info.width * iosScale);
+  const iosScaledHeight = Math.round(shiftedForIos.info.height * iosScale);
+
+  // Scale for non-iOS icons (use original trimmed dimensions)
   const scale = contentSize / Math.max(trimmed.info.width, trimmed.info.height);
   const scaledWidth = Math.round(trimmed.info.width * scale);
   const scaledHeight = Math.round(trimmed.info.height * scale);
 
-  // Create the base trimmed and centered icon (black on white for iOS standard)
+  // Create the base trimmed and centered icon (colorful on white background for iOS standard)
   console.log('\nGenerating iOS standard icon...');
-  const centeredIcon = await sharp(trimmed.data)
-    .resize(scaledWidth, scaledHeight, { fit: 'inside' })
+  const centeredIcon = await sharp(shiftedForIos.data)
+    .resize(iosScaledWidth, iosScaledHeight, { fit: 'inside' })
     .extend({
-      top: Math.floor((targetSize - scaledHeight) / 2),
-      bottom: Math.ceil((targetSize - scaledHeight) / 2),
-      left: Math.floor((targetSize - scaledWidth) / 2),
-      right: Math.ceil((targetSize - scaledWidth) / 2),
+      top: Math.floor((targetSize - iosScaledHeight) / 2),
+      bottom: Math.ceil((targetSize - iosScaledHeight) / 2),
+      left: Math.floor((targetSize - iosScaledWidth) / 2),
+      right: Math.ceil((targetSize - iosScaledWidth) / 2),
       background: { r: 255, g: 255, b: 255, alpha: 1 },
     })
     .flatten({ background: '#ffffff' }) // Ensure no transparency for iOS
@@ -68,16 +89,17 @@ async function generateIcons() {
   await sharp(centeredIcon).toFile(path.join(IOS_ICON_DIR, 'icon.png'));
   console.log('  -> app-icon.icon/icon.png');
 
-  // Step 2: Generate iOS dark mode icon (white on transparent/dark)
+  // Step 2: Generate iOS dark mode icon (colorful on black background)
+  // Use shifted version for consistency with light mode
   console.log('\nGenerating iOS dark mode icon...');
-  await sharp(trimmed.data)
-    .resize(scaledWidth, scaledHeight, { fit: 'inside' })
-    .negate({ alpha: false }) // Invert colors (black -> white)
+  await sharp(shiftedForIos.data)
+    .resize(iosScaledWidth, iosScaledHeight, { fit: 'inside' })
+    .flatten({ background: '#000000' }) // Replace transparency with black
     .extend({
-      top: Math.floor((targetSize - scaledHeight) / 2),
-      bottom: Math.ceil((targetSize - scaledHeight) / 2),
-      left: Math.floor((targetSize - scaledWidth) / 2),
-      right: Math.ceil((targetSize - scaledWidth) / 2),
+      top: Math.floor((targetSize - iosScaledHeight) / 2),
+      bottom: Math.ceil((targetSize - iosScaledHeight) / 2),
+      left: Math.floor((targetSize - iosScaledWidth) / 2),
+      right: Math.ceil((targetSize - iosScaledWidth) / 2),
       background: { r: 0, g: 0, b: 0, alpha: 1 },
     })
     .png({ compressionLevel: 9 })
@@ -87,14 +109,14 @@ async function generateIcons() {
   // Step 3: Generate iOS tinted icon (grayscale silhouette)
   // For tinted icons, iOS applies its own tint, so we provide a grayscale version
   console.log('\nGenerating iOS tinted icon...');
-  await sharp(trimmed.data)
-    .resize(scaledWidth, scaledHeight, { fit: 'inside' })
+  await sharp(shiftedForIos.data)
+    .resize(iosScaledWidth, iosScaledHeight, { fit: 'inside' })
     .grayscale()
     .extend({
-      top: Math.floor((targetSize - scaledHeight) / 2),
-      bottom: Math.ceil((targetSize - scaledHeight) / 2),
-      left: Math.floor((targetSize - scaledWidth) / 2),
-      right: Math.ceil((targetSize - scaledWidth) / 2),
+      top: Math.floor((targetSize - iosScaledHeight) / 2),
+      bottom: Math.ceil((targetSize - iosScaledHeight) / 2),
+      left: Math.floor((targetSize - iosScaledWidth) / 2),
+      right: Math.ceil((targetSize - iosScaledWidth) / 2),
       background: { r: 255, g: 255, b: 255, alpha: 1 },
     })
     .flatten({ background: '#ffffff' })
@@ -104,14 +126,29 @@ async function generateIcons() {
 
   // Step 4: Generate Android adaptive icon (with safe zone padding)
   // Android adaptive icons need extra padding for the safe zone (66% visible area)
+  // Using 25% padding to ensure icon content isn't clipped by circular/squircle masks
   console.log('\nGenerating Android adaptive icon...');
-  const adaptivePadding = Math.floor(targetSize * 0.17); // ~17% padding for safe zone
-  const adaptiveContentSize = targetSize - adaptivePadding * 2;
-  const adaptiveScale = adaptiveContentSize / Math.max(trimmed.info.width, trimmed.info.height);
-  const adaptiveWidth = Math.round(trimmed.info.width * adaptiveScale);
-  const adaptiveHeight = Math.round(trimmed.info.height * adaptiveScale);
 
-  await sharp(trimmed.data)
+  // Shift Android icon content 10% to the right (same as iOS)
+  const androidShiftAmount = Math.floor(trimmed.info.width * iosShiftPercent);
+  const shiftedForAndroid = await sharp(trimmed.data)
+    .extend({
+      top: 0,
+      bottom: 0,
+      left: androidShiftAmount,
+      right: 0,
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+    })
+    .toBuffer({ resolveWithObject: true });
+
+  const adaptivePadding = Math.floor(targetSize * 0.25); // 25% padding for safe zone
+  const adaptiveContentSize = targetSize - adaptivePadding * 2;
+  const adaptiveScale =
+    adaptiveContentSize / Math.max(shiftedForAndroid.info.width, shiftedForAndroid.info.height);
+  const adaptiveWidth = Math.round(shiftedForAndroid.info.width * adaptiveScale);
+  const adaptiveHeight = Math.round(shiftedForAndroid.info.height * adaptiveScale);
+
+  await sharp(shiftedForAndroid.data)
     .resize(adaptiveWidth, adaptiveHeight, { fit: 'inside' })
     .extend({
       top: Math.floor((targetSize - adaptiveHeight) / 2),

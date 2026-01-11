@@ -1,0 +1,28 @@
+{
+  "name": "expo-alarm",
+  "version": "0.1.0",
+  "description": "Native alarm scheduling for Expo using iOS AlarmKit and Android AlarmManager",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "build:plugin": "tsc --project plugin/tsconfig.json",
+    "clean": "rm -rf build",
+    "android": "expo run:android",
+    "ios": "expo run:ios"
+  },
+  "peerDependencies": {
+    "expo": "*",
+    "react": "*",
+    "react-native": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^25.0.6",
+    "expo-modules-core": "*",
+    "typescript": "*"
+  },
+  "dependencies": {
+    "expo": "~54.0.31",
+    "react": "19.1.0",
+    "react-native": "0.81.5"
+  }
+}

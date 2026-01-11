@@ -23,19 +23,48 @@ tasks:
     deps:
       - generate:sounds
 
+  build:plugin:
+    desc: Build expo-alarm config plugin
+    dir: packages/expo-alarm
+    sources:
+      - plugin/src/**/*.ts
+      - plugin/tsconfig.json
+    generates:
+      - build/plugin/**/*.js
+    cmds:
+      - pnpm tsc --project plugin/tsconfig.json
+
   ios:
     desc: Build and run iOS app
     deps:
       - generate
+      - build:plugin
     cmds:
       - pnpm expo run:ios
+
+  ios:device:
+    desc: Build and run iOS app on physical device
+    deps:
+      - generate
+      - build:plugin
+    cmds:
+      - pnpm expo run:ios --device
 
   android:
     desc: Build and run Android app
     deps:
       - generate
+      - build:plugin
     cmds:
       - pnpm expo run:android
+
+  android:device:
+    desc: Build and run Android app on physical device
+    deps:
+      - generate
+      - build:plugin
+    cmds:
+      - pnpm expo run:android --device
 
   typecheck:
     desc: Run TypeScript type checking
