@@ -1,4 +1,4 @@
-import { StyleSheet, View, Text, Platform, Pressable } from 'react-native';
+import { StyleSheet, View, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
@@ -8,6 +8,7 @@ import Colors from '@/constants/Colors';
 import { useColorScheme } from '@/components/useColorScheme';
 import { useAlarmsStore } from '@/lib/stores/alarms';
 import { AlarmListItem } from '@/components/AlarmListItem';
+import { FAB } from '@/components/FAB';
 
 // FAB positioning per Material Design 3 guidelines
 const FAB_MARGIN = 16;
@@ -41,16 +42,12 @@ export default function AlarmsScreen() {
             Tap + to create your first alarm
           </Text>
         </View>
-        {Platform.OS === 'android' && (
-          <Pressable
-            style={[styles.fab, { bottom: fabBottom }]}
-            onPress={() => router.push('/alarm/new')}
-            accessibilityLabel="Add alarm"
-            accessibilityRole="button"
-          >
-            <MaterialIcons name="add" size={24} color="#fff" />
-          </Pressable>
-        )}
+        <FAB
+          icon="plus"
+          style={[styles.fab, { bottom: fabBottom }]}
+          onPress={() => router.push('/alarm/new')}
+          accessibilityLabel="Add alarm"
+        />
       </View>
     );
   }
@@ -73,16 +70,12 @@ export default function AlarmsScreen() {
           <View style={[styles.separator, { backgroundColor: colors.separator }]} />
         )}
       />
-      {Platform.OS === 'android' && (
-        <Pressable
-          style={[styles.fab, { bottom: fabBottom }]}
-          onPress={() => router.push('/alarm/new')}
-          accessibilityLabel="Add alarm"
-          accessibilityRole="button"
-        >
-          <MaterialIcons name="add" size={24} color="#fff" />
-        </Pressable>
-      )}
+      <FAB
+        icon="plus"
+        style={[styles.fab, { bottom: fabBottom }]}
+        onPress={() => router.push('/alarm/new')}
+        accessibilityLabel="Add alarm"
+      />
     </View>
   );
 }
@@ -114,16 +107,5 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
     right: 16,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#2f95dc',
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
   },
 });
