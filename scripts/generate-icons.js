@@ -17,7 +17,15 @@ const sharp = require('sharp');
 const path = require('path');
 const fs = require('fs');
 
-const SOURCE_ICON = path.join(__dirname, '..', 'assets', 'images', 'app-icon.icon', 'Assets', 'alarming-icon.png');
+const SOURCE_ICON = path.join(
+  __dirname,
+  '..',
+  'assets',
+  'images',
+  'app-icon.icon',
+  'Assets',
+  'alarming-icon.png'
+);
 const OUTPUT_DIR = path.join(__dirname, '..', 'assets', 'images');
 
 fs.mkdirSync(OUTPUT_DIR, { recursive: true });
@@ -100,7 +108,13 @@ async function generateIcons() {
 
   // Print file sizes
   console.log('\n--- File Sizes ---');
-  const files = ['adaptive-icon.png', 'monochrome-icon.png', 'favicon.png', 'splash-icon.png', 'icon-readme.png'];
+  const files = [
+    'adaptive-icon.png',
+    'monochrome-icon.png',
+    'favicon.png',
+    'splash-icon.png',
+    'icon-readme.png',
+  ];
 
   for (const file of files) {
     const filePath = path.join(OUTPUT_DIR, file);
