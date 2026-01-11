@@ -20,7 +20,9 @@ export function DiscardDialog({ visible, onDismiss, onConfirm }: DiscardDialogPr
         </Dialog.Content>
         <Dialog.Actions>
           <Button onPress={onDismiss}>Cancel</Button>
-          <Button onPress={onConfirm} textColor={colors.destructive}>Discard</Button>
+          <Button onPress={onConfirm} textColor={colors.destructive}>
+            Discard
+          </Button>
         </Dialog.Actions>
       </Dialog>
     </Portal>

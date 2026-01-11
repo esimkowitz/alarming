@@ -5,14 +5,7 @@ import type { SliderProps } from './Slider';
 // iOS default tint color (system blue)
 const DEFAULT_TINT_COLOR = '#007AFF';
 
-export function Slider({
-  value,
-  onValueChange,
-  min = 0,
-  max = 1,
-  steps,
-  color,
-}: SliderProps) {
+export function Slider({ value, onValueChange, min = 0, max = 1, steps, color }: SliderProps) {
   const step = steps && steps > 0 ? (max - min) / steps : 0;
   const trackColor = color ?? DEFAULT_TINT_COLOR;
 

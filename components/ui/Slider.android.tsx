@@ -3,14 +3,7 @@ import { View, StyleSheet } from 'react-native';
 import { useTheme } from 'react-native-paper';
 import type { SliderProps } from './Slider';
 
-export function Slider({
-  value,
-  onValueChange,
-  min = 0,
-  max = 1,
-  steps,
-  color,
-}: SliderProps) {
+export function Slider({ value, onValueChange, min = 0, max = 1, steps, color }: SliderProps) {
   const theme = useTheme();
   const step = steps && steps > 0 ? (max - min) / steps : 0;
 

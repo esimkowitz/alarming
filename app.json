@@ -15,7 +15,10 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.alarming"
+      "bundleIdentifier": "app.alarming",
+      "infoPlist": {
+        "UIBackgroundModes": ["processing", "fetch"]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -28,7 +31,33 @@
       "package": "app.alarming"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "expo-notifications",
+        {
+          "sounds": [
+            "./assets/sounds/alarm-clock-beeps.wav",
+            "./assets/sounds/alarm-clock-bell.wav",
+            "./assets/sounds/alarm-clock-classic.wav",
+            "./assets/sounds/alarm-clock-electronic.wav",
+            "./assets/sounds/alarm-clock-gentle.wav",
+            "./assets/sounds/alarm-clock-loop.wav",
+            "./assets/sounds/alarm-clock-short.wav",
+            "./assets/sounds/alarm-clock-sony.wav",
+            "./assets/sounds/alarm-clock-vintage.wav",
+            "./assets/sounds/alarm-tone.wav",
+            "./assets/sounds/bugle.wav",
+            "./assets/sounds/cause-for-alarm.wav",
+            "./assets/sounds/cheerful.wav",
+            "./assets/sounds/clock-alarm.wav",
+            "./assets/sounds/digital-alarm-clock.wav",
+            "./assets/sounds/dreamscape.wav",
+            "./assets/sounds/good-morning.wav",
+            "./assets/sounds/man-laughing.wav",
+            "./assets/sounds/quest.wav"
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

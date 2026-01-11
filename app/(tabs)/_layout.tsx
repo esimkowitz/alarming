@@ -26,7 +26,7 @@ if (isAndroid) {
       settings: settings ?? undefined,
     };
     iconsLoaded = true;
-    listeners.forEach(l => l());
+    listeners.forEach((l) => l());
   });
 }
 
@@ -50,10 +50,7 @@ export default function TabLayout() {
   const settingsIcon = ready ? iconSources.settings : undefined;
 
   return (
-    <NativeTabs
-      minimizeBehavior="onScrollDown"
-      tintColor="#2f95dc"
-    >
+    <NativeTabs minimizeBehavior="onScrollDown" tintColor="#2f95dc">
       <NativeTabs.Trigger name="alarms">
         <Icon
           sf={{ default: 'bell', selected: 'bell.fill' }}

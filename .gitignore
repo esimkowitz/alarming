@@ -43,3 +43,9 @@ yarn-error.*
 # AI context
 .aicontext/
 .claude/plans
+
+# Temporary files
+.DS_Store
+
+# Taskfile
+.task/

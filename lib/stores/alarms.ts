@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { eq } from 'drizzle-orm';
 import { db, schema } from '../db';
-import { Alarm, ChallengeConfig, parseAlarm, DEFAULT_SETTINGS } from '../types';
+import { Alarm, parseAlarm, DEFAULT_SETTINGS } from '../types';
+import { scheduleAlarmNotification, cancelAlarmNotification } from '../scheduling';
 
 function generateId(): string {
   return Math.random().toString(36).substring(2) + Date.now().toString(36);
@@ -42,7 +43,8 @@ export const useAlarmsStore = create<AlarmsState>((set, get) => ({
       repeatDays: partial.repeatDays ?? [],
       soundId: partial.soundId ?? DEFAULT_SETTINGS.defaultSoundId,
       volume: partial.volume ?? DEFAULT_SETTINGS.defaultVolume,
-      snoozeDurationMinutes: partial.snoozeDurationMinutes ?? DEFAULT_SETTINGS.defaultSnoozeDurationMinutes,
+      snoozeDurationMinutes:
+        partial.snoozeDurationMinutes ?? DEFAULT_SETTINGS.defaultSnoozeDurationMinutes,
       maxSnoozes: partial.maxSnoozes ?? DEFAULT_SETTINGS.defaultMaxSnoozes,
       challengeType: partial.challengeType ?? DEFAULT_SETTINGS.defaultChallengeType,
       challengeConfig: partial.challengeConfig ?? {},
@@ -52,13 +54,21 @@ export const useAlarmsStore = create<AlarmsState>((set, get) => ({
     };
 
     // Insert into database
-    db.insert(schema.alarms).values({
-      ...alarm,
-      repeatDays: JSON.stringify(alarm.repeatDays),
-      challengeConfig: JSON.stringify(alarm.challengeConfig),
-    }).run();
+    db.insert(schema.alarms)
+      .values({
+        ...alarm,
+        repeatDays: JSON.stringify(alarm.repeatDays),
+        challengeConfig: JSON.stringify(alarm.challengeConfig),
+      })
+      .run();
 
     set((state) => ({ alarms: [...state.alarms, alarm] }));
+
+    // Schedule notification if enabled
+    if (alarm.enabled) {
+      scheduleAlarmNotification(alarm).catch(console.error);
+    }
+
     return alarm;
   },
 
@@ -86,9 +96,21 @@ export const useAlarmsStore = create<AlarmsState>((set, get) => ({
     set((state) => ({
       alarms: state.alarms.map((a) => (a.id === id ? updatedAlarm : a)),
     }));
+
+    // Reschedule notification
+    cancelAlarmNotification(id)
+      .then(() => {
+        if (updatedAlarm.enabled) {
+          return scheduleAlarmNotification(updatedAlarm);
+        }
+      })
+      .catch(console.error);
   },
 
   deleteAlarm: (id) => {
+    // Cancel notification first
+    cancelAlarmNotification(id).catch(console.error);
+
     db.delete(schema.alarms).where(eq(schema.alarms.id, id)).run();
     set((state) => ({
       alarms: state.alarms.filter((a) => a.id !== id),

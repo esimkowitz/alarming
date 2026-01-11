@@ -17,7 +17,9 @@ export const alarms = sqliteTable('alarms', {
 
   challengeType: text('challenge_type', {
     enum: ['none', 'qr', 'nfc', 'math', 'memory'],
-  }).notNull().default('none'),
+  })
+    .notNull()
+    .default('none'),
   challengeConfig: text('challenge_config').notNull().default('{}'), // JSON object
 
   muteWhileSolving: integer('mute_while_solving', { mode: 'boolean' }).notNull().default(true),

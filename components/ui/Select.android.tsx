@@ -5,12 +5,7 @@ import Colors from '@/constants/Colors';
 import { useColorScheme } from '../useColorScheme';
 import type { SelectProps } from './Select';
 
-export function Select({
-  value,
-  onValueChange,
-  options,
-  label,
-}: SelectProps) {
+export function Select({ value, onValueChange, options, label }: SelectProps) {
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
 
