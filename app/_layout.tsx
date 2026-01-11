@@ -4,12 +4,14 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/components/useColorScheme';
 import { ThemeWrapper } from '@/components/ThemeWrapper';
 import { initializeDatabase } from '@/lib/db';
 import { useAlarmsStore, useTargetsStore, useSettingsStore } from '@/lib/stores';
+import { isIOS26OrLater } from '@/lib/ios';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -57,13 +59,24 @@ export default function RootLayout() {
 
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
+  const isIOS26 = Platform.OS === 'ios' && isIOS26OrLater();
+
+  // iOS 26+ uses modal (pageSheet) presentation - full-screen sheet sliding up from bottom
+  const alarmPresentationOptions = isIOS26 ? {
+    headerShown: false,
+    presentation: 'modal' as const,
+    gestureDirection: 'vertical' as const,
+    contentStyle: { backgroundColor: 'transparent' },
+  } : {
+    headerShown: false,
+  };
 
   return (
     <ThemeWrapper>
       <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="alarm" options={{ headerShown: false }} />
+        <Stack.Screen name="alarm" options={alarmPresentationOptions} />
         <Stack.Screen
           name="ringing/[id]"
           options={{
