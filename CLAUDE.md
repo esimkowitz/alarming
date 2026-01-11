@@ -9,6 +9,8 @@ Alarm clock app built with Expo/React Native that plays through silent mode and 
 - **Type check**: `npx tsc`
 - **Package manager**: pnpm (via Corepack)
 
+> **Note**: This app requires native development builds (not Expo Go). Features like `@expo/ui` native components and alarm scheduling APIs aren't available in Expo Go. Use `pnpm ios` or `pnpm android` to build and run.
+
 ## Tech Stack
 
 - **Expo 54** with Expo Router (file-based routing)

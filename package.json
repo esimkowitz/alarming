@@ -4,7 +4,6 @@
   "version": "1.0.0",
   "packageManager": "pnpm@10.28.0",
   "scripts": {
-    "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios"
   },
