@@ -2,7 +2,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { useNavigation } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ActionSheetIOS,
   Alert,
@@ -21,10 +21,13 @@ import { isIOS26OrLater } from '@/lib/ios';
 import { useAlarmsStore } from '@/lib/stores/alarms';
 import { DEFAULT_SETTINGS, type ChallengeConfig, type ChallengeType, type MathDifficulty, type MemoryGridSize } from '@/lib/types';
 import { formatRepeatDays } from '@/lib/utils/time';
+import { DiscardDialog } from './DiscardDialog';
+import { FAB } from './FAB';
 import { RepeatDaysPicker } from './RepeatDaysPicker';
 import type { SelectOption } from './ui';
 import { Select, Slider, Switch, TimePicker } from './ui';
 import { useAccentColor } from './useAccentColor';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColorScheme } from './useColorScheme';
 
 interface AlarmEditorProps {
@@ -116,6 +119,10 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
   // Time picker state
   const [showTimePicker, setShowTimePicker] = useState(Platform.OS === 'ios');
 
+  // Discard confirmation dialog state (Android only)
+  const [discardDialogVisible, setDiscardDialogVisible] = useState(false);
+  const pendingNavigationAction = useRef<any>(null);
+
   // Use refs to hold current form values so header button callbacks stay stable
   const formValuesRef = useRef({
     hour, minute, label, repeatDays, soundId, volume,
@@ -124,6 +131,32 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
   formValuesRef.current = {
     hour, minute, label, repeatDays, soundId, volume,
     snoozeDurationMinutes, maxSnoozes, challengeType, challengeConfig, muteWhileSolving,
+  };
+
+  // Capture initial values at mount for change detection (Android back confirmation)
+  const initialValuesRef = useRef({
+    hour, minute, label, repeatDays, soundId, volume,
+    snoozeDurationMinutes, maxSnoozes, challengeType, challengeConfig, muteWhileSolving,
+  }).current;
+
+  // Track whether save was triggered (to skip confirmation on save)
+  const savedRef = useRef(false);
+
+  const hasUnsavedChanges = () => {
+    if (savedRef.current) return false; // Don't prompt after saving
+    if (mode === 'create') return true; // New alarm always prompts on back
+
+    const c = formValuesRef.current;
+    const i = initialValuesRef;
+    return (
+      c.hour !== i.hour || c.minute !== i.minute ||
+      c.label !== i.label || c.soundId !== i.soundId ||
+      c.volume !== i.volume || c.snoozeDurationMinutes !== i.snoozeDurationMinutes ||
+      c.maxSnoozes !== i.maxSnoozes || c.challengeType !== i.challengeType ||
+      c.muteWhileSolving !== i.muteWhileSolving ||
+      JSON.stringify(c.repeatDays) !== JSON.stringify(i.repeatDays) ||
+      JSON.stringify(c.challengeConfig) !== JSON.stringify(i.challengeConfig)
+    );
   };
 
   const handleSave = useRef(() => {
@@ -147,12 +180,35 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
     } else if (alarmId) {
       updateAlarm(alarmId, alarmData);
     }
+    savedRef.current = true;
     router.back();
   }).current;
 
   const handleCancel = useRef(() => {
     router.back();
   }).current;
+
+  // Android: Confirm discard on back if changes exist
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+
+    const unsubscribe = navigation.addListener('beforeRemove', (e) => {
+      if (!hasUnsavedChanges()) return;
+
+      e.preventDefault();
+      pendingNavigationAction.current = e.data.action;
+      setDiscardDialogVisible(true);
+    });
+
+    return unsubscribe;
+  }, [navigation]);
+
+  const handleDiscardConfirm = () => {
+    setDiscardDialogVisible(false);
+    if (pendingNavigationAction.current) {
+      navigation.dispatch(pendingNavigationAction.current);
+    }
+  };
 
   // Set up native header buttons
   useLayoutEffect(() => {
@@ -172,8 +228,8 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
           onPress: handleSave,
         }],
       });
-    } else {
-      // Older iOS / Android: Use text buttons
+    } else if (Platform.OS === 'ios') {
+      // Older iOS: Use text buttons
       navigation.setOptions({
         headerLeft: () => (
           <Pressable onPress={handleCancel} hitSlop={8}>
@@ -189,6 +245,7 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
         ),
       });
     }
+    // Android: No header buttons - uses default back arrow + FAB for save
   }, [navigation, isIOS26, accentColor, colors.tint, handleSave, handleCancel]);
 
   const handleDelete = () => {
@@ -225,6 +282,8 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
     }
   };
 
+  const insets = useSafeAreaInsets();
+
   const timeDate = new Date();
   timeDate.setHours(hour, minute, 0, 0);
 
@@ -232,13 +291,15 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
   const backgroundColor = isIOS26 ? 'transparent' : colors.background;
 
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor }]}
-      contentContainerStyle={[
-        styles.contentContainer,
-        Platform.OS === 'ios' ? { paddingTop: headerHeight } : { paddingTop: 16 },
-      ]}
-    >
+    <View style={[styles.container, { backgroundColor }]}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={[
+          styles.contentContainer,
+          Platform.OS === 'ios' ? { paddingTop: headerHeight } : { paddingTop: 16 },
+          Platform.OS === 'android' && { paddingBottom: 88 },
+        ]}
+      >
       {/* Time Picker */}
       <View style={styles.section}>
         {Platform.OS === 'android' && (
@@ -486,14 +547,31 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
         </View>
       )}
 
-      {/* Bottom padding */}
-      <View style={styles.bottomPadding} />
-    </ScrollView>
+        {/* Bottom padding */}
+        <View style={styles.bottomPadding} />
+      </ScrollView>
+
+      <FAB
+        icon="check"
+        style={{ position: 'absolute', right: 16, bottom: Math.max(insets.bottom, 16) + 16 }}
+        onPress={handleSave}
+        accessibilityLabel="Save alarm"
+      />
+
+      <DiscardDialog
+        visible={discardDialogVisible}
+        onDismiss={() => setDiscardDialogVisible(false)}
+        onConfirm={handleDiscardConfirm}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
+    flex: 1,
+  },
+  scrollView: {
     flex: 1,
   },
   contentContainer: {
