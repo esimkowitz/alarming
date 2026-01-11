@@ -8,16 +8,12 @@
     "scheme": "alarming",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/images/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "app.alarming",
+      "deploymentTarget": "26.0",
       "infoPlist": {
-        "UIBackgroundModes": ["processing", "fetch"]
+        "UIBackgroundModes": ["processing", "fetch", "audio"]
       }
     },
     "android": {
@@ -31,11 +27,11 @@
       "package": "app.alarming"
     },
     "plugins": [
-      "./plugins/withAppIcon",
-      "expo-router",
       [
-        "expo-notifications",
+        "expo-alarm",
         {
+          "iosAlarmUsageDescription": "Alarming uses alarms to wake you up at your scheduled times.",
+          "iosAppGroupIdentifier": "group.app.alarming",
           "sounds": [
             "./assets/sounds/beeps.wav",
             "./assets/sounds/bell.wav",
@@ -55,7 +51,21 @@
             "./assets/sounds/quest.wav"
           ]
         }
-      ]
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/icon-transparent.png",
+          "imageWidth": 200,
+          "backgroundColor": "#ffffff",
+          "dark": {
+            "backgroundColor": "#000000"
+          }
+        }
+      ],
+      "./plugins/withAndroidStyles",
+      "./plugins/withAppIcon",
+      "expo-router"
     ],
     "experiments": {
       "typedRoutes": true

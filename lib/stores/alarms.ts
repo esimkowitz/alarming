@@ -1,12 +1,9 @@
 import { create } from 'zustand';
 import { eq } from 'drizzle-orm';
+import { randomUUID } from 'expo-crypto';
 import { db, schema } from '../db';
 import { Alarm, parseAlarm, DEFAULT_SETTINGS } from '../types';
-import { scheduleAlarmNotification, cancelAlarmNotification } from '../scheduling';
-
-function generateId(): string {
-  return Math.random().toString(36).substring(2) + Date.now().toString(36);
-}
+import { scheduleAlarm, cancelAlarm, rescheduleAlarm } from '../scheduling';
 
 interface AlarmsState {
   alarms: Alarm[];
@@ -32,7 +29,7 @@ export const useAlarmsStore = create<AlarmsState>((set, get) => ({
 
   createAlarm: (partial) => {
     const now = new Date().toISOString();
-    const id = generateId();
+    const id = randomUUID();
 
     const alarm: Alarm = {
       id,
@@ -64,9 +61,9 @@ export const useAlarmsStore = create<AlarmsState>((set, get) => ({
 
     set((state) => ({ alarms: [...state.alarms, alarm] }));
 
-    // Schedule notification if enabled
+    // Schedule alarm if enabled
     if (alarm.enabled) {
-      scheduleAlarmNotification(alarm).catch(console.error);
+      scheduleAlarm(alarm).catch(console.error);
     }
 
     return alarm;
@@ -97,19 +94,13 @@ export const useAlarmsStore = create<AlarmsState>((set, get) => ({
       alarms: state.alarms.map((a) => (a.id === id ? updatedAlarm : a)),
     }));
 
-    // Reschedule notification
-    cancelAlarmNotification(id)
-      .then(() => {
-        if (updatedAlarm.enabled) {
-          return scheduleAlarmNotification(updatedAlarm);
-        }
-      })
-      .catch(console.error);
+    // Reschedule alarm (with delay to avoid AlarmKit race condition)
+    rescheduleAlarm(updatedAlarm).catch(console.error);
   },
 
   deleteAlarm: (id) => {
-    // Cancel notification first
-    cancelAlarmNotification(id).catch(console.error);
+    // Cancel alarm first
+    cancelAlarm(id).catch(console.error);
 
     db.delete(schema.alarms).where(eq(schema.alarms.id, id)).run();
     set((state) => ({

@@ -1,23 +1,30 @@
-// iOS alarm scheduling
+// Cross-platform alarm scheduling using expo-alarm
 export {
-  scheduleAlarmNotification,
-  cancelAlarmNotification,
+  scheduleAlarm,
+  cancelAlarm,
+  rescheduleAlarm,
   rescheduleAllAlarms,
-  getScheduledAlarmNotifications,
-  cancelBackupNotification,
-  scheduleSnoozeNotification,
-} from './ios';
-
-// Permissions
-export {
-  requestNotificationPermissions,
-  getNotificationPermissions,
+  getScheduledAlarms,
+  snoozeAlarm,
+  dismissAlarm,
+  requestAlarmPermissions,
+  getAlarmPermissionStatus,
   hasAlarmPermissions,
-  type NotificationPermissions,
-  type PermissionStatus,
-} from './permissions';
+} from './alarms';
 
-// Background task
+// Re-export expo-alarm types
+export type {
+  AlarmConfig,
+  AlarmSchedule,
+  ScheduledAlarm,
+  AlarmFiredEvent,
+  AuthorizationStatus,
+} from 'expo-alarm';
+
+// Re-export the event hook
+export { useAlarmEvent, addAlarmFiredListener } from 'expo-alarm';
+
+// Background task (may still be useful for other purposes)
 export {
   registerBackgroundFetch,
   unregisterBackgroundFetch,
