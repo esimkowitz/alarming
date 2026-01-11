@@ -16,12 +16,14 @@ export default function AlarmsLayout() {
 
   // iOS 26: Use native SF Symbol button with Liquid Glass effect
   const ios26HeaderRight = {
-    unstable_headerRightItems: () => [{
-      type: 'button' as const,
-      label: 'Add',
-      icon: { type: 'sfSymbol' as const, name: 'plus' as const },
-      onPress: handleAdd,
-    }],
+    unstable_headerRightItems: () => [
+      {
+        type: 'button' as const,
+        label: 'Add',
+        icon: { type: 'sfSymbol' as const, name: 'plus' as const },
+        onPress: handleAdd,
+      },
+    ],
   };
 
   // Older iOS: Use custom Pressable with SymbolView

@@ -5,13 +5,7 @@ import Colors from '@/constants/Colors';
 import { useColorScheme } from '../useColorScheme';
 import type { SelectProps } from './Select';
 
-export function Select({
-  value,
-  onValueChange,
-  options,
-  title,
-  label,
-}: SelectProps) {
+export function Select({ value, onValueChange, options, title, label }: SelectProps) {
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
 
@@ -40,9 +34,7 @@ export function Select({
     <Pressable style={styles.row} onPress={handlePress}>
       <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
       <View style={styles.right}>
-        <Text style={[styles.value, { color: colors.secondaryText }]}>
-          {displayValue}
-        </Text>
+        <Text style={[styles.value, { color: colors.secondaryText }]}>{displayValue}</Text>
         <MaterialIcons name="chevron-right" size={20} color={colors.secondaryText} />
       </View>
     </Pressable>

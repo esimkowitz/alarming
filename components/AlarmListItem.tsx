@@ -1,4 +1,13 @@
-import { Pressable, StyleSheet, Switch, View, Text, Platform, ActionSheetIOS, Alert } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  Switch,
+  View,
+  Text,
+  Platform,
+  ActionSheetIOS,
+  Alert,
+} from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 
 import Colors from '@/constants/Colors';
@@ -45,14 +54,10 @@ export function AlarmListItem({ alarm, onToggle, onPress, onDelete }: AlarmListI
         }
       );
     } else {
-      Alert.alert(
-        alarm.label,
-        'What would you like to do?',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Delete', style: 'destructive', onPress: () => onDelete(alarm.id) },
-        ]
-      );
+      Alert.alert(alarm.label, 'What would you like to do?', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => onDelete(alarm.id) },
+      ]);
     }
   };
 
@@ -69,13 +74,7 @@ export function AlarmListItem({ alarm, onToggle, onPress, onDelete }: AlarmListI
       accessibilityLabel={`${alarm.label} alarm at ${timeText}, ${daysText}, ${alarm.enabled ? 'enabled' : 'disabled'}`}
     >
       <View style={styles.content}>
-        <Text
-          style={[
-            styles.time,
-            { color: colors.text },
-            !alarm.enabled && { opacity: 0.4 },
-          ]}
-        >
+        <Text style={[styles.time, { color: colors.text }, !alarm.enabled && { opacity: 0.4 }]}>
           {timeText}
         </Text>
         <View style={styles.infoRow}>

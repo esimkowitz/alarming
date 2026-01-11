@@ -43,11 +43,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       const jsonValue = JSON.stringify(value);
 
       // Upsert: try insert, on conflict update
-      const existing = db
-        .select()
-        .from(schema.settings)
-        .where(eq(schema.settings.key, key))
-        .get();
+      const existing = db.select().from(schema.settings).where(eq(schema.settings.key, key)).get();
 
       if (existing) {
         db.update(schema.settings)
@@ -55,9 +51,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
           .where(eq(schema.settings.key, key))
           .run();
       } else {
-        db.insert(schema.settings)
-          .values({ key, value: jsonValue })
-          .run();
+        db.insert(schema.settings).values({ key, value: jsonValue }).run();
       }
     }
 

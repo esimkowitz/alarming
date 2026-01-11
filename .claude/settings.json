@@ -1,8 +1,29 @@
 {
   "permissions": {
-    "allow": [
-      "Bash(sips:*)",
-      "Bash(pnpm tsc:*)"
+    "allow": ["Bash(sips:*)", "Bash(task *)"]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/scripts/discover-tasks.sh",
+            "statusMessage": "Discovering available tasks..."
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/scripts/discover-tasks.sh",
+            "statusMessage": "Re-indexing available tasks..."
+          }
+        ]
+      }
     ]
   }
 }

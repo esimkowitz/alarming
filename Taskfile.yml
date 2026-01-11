@@ -1,0 +1,63 @@
+version: '3'
+
+vars:
+  SOUNDS_YAML: assets/sounds/sounds.yaml
+  SOUNDS_GENERATED: lib/sounds.generated.ts
+
+tasks:
+  generate:sounds:
+    desc: Generate sound mappings from sounds.yaml
+    sources:
+      - '{{.SOUNDS_YAML}}'
+      - scripts/generate-sounds.ts
+    generates:
+      - '{{.SOUNDS_GENERATED}}'
+    cmds:
+      - npx tsx scripts/generate-sounds.ts
+
+  generate:
+    desc: Run all code generation tasks
+    deps:
+      - generate:sounds
+
+  ios:
+    desc: Build and run iOS app
+    deps:
+      - generate
+    cmds:
+      - expo run:ios
+
+  android:
+    desc: Build and run Android app
+    deps:
+      - generate
+    cmds:
+      - expo run:android
+
+  typecheck:
+    desc: Run TypeScript type checking
+    cmds:
+      - npx tsc
+
+  lint:
+    desc: Run ESLint
+    cmds:
+      - npx eslint .
+
+  lint:fix:
+    desc: Run ESLint with auto-fix
+    cmds:
+      - npx eslint . --fix
+
+  format:
+    desc: Format code with Prettier
+    aliases:
+      - fmt
+      - prettier
+    cmds:
+      - npx prettier --write .
+
+  format:check:
+    desc: Check code formatting with Prettier
+    cmds:
+      - npx prettier --check .

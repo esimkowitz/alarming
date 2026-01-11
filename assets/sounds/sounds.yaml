@@ -1,0 +1,115 @@
+# Sound Attributions
+# This file contains licensing and attribution information for all sound files.
+
+sounds:
+  - file: alarm-clock-bell.wav
+    title: 'Alarm Clock Bell'
+    author: 'G.Lamont'
+    source: 'Freesound'
+    license: 'Creative Commons 0 (CC0)'
+    url: 'https://freesound.org/people/G.Lamont/sounds/117883'
+
+  - file: alarm-clock-beeps.wav
+    title: 'Alarm Clock Beeps'
+    author: 'tedthetrumpet'
+    source: 'Freesound'
+    license: 'Creative Commons 0 (CC0)'
+    url: 'https://freesound.org/people/tedthetrumpet/sounds/15813/'
+
+  - file: alarm-clock-classic.wav
+    title: 'Alarm Clock Classic'
+    author: 'xyzr_kx'
+    source: 'Freesound'
+    license: 'Creative Commons 0 (CC0)'
+    url: 'https://freesound.org/people/xyzr_kx/sounds/14262/'
+
+  - file: alarm-clock-electronic.wav
+    title: 'Alarm Clock Electronic'
+    author: 'dcloh'
+    source: 'Freesound'
+    license: 'Creative Commons 0 (CC0)'
+    url: 'https://freesound.org/people/dcloh/sounds/509684/'
+
+  - file: alarm-clock-gentle.wav
+    title: 'Alarm Clock Gentle'
+    author: 'bcginn'
+    source: 'Freesound'
+    license: 'Creative Commons 0 (CC0)'
+    url: 'https://freesound.org/people/bcginn/sounds/185708/'
+
+  - file: alarm-clock-loop.wav
+    title: 'Alarm Clock Loop'
+    author: 'Dnab55'
+    source: 'Freesound'
+    license: 'Creative Commons 0 (CC0)'
+    url: 'https://freesound.org/people/Dnab55/sounds/128138/'
+
+  - file: alarm-clock-short.wav
+    title: 'Alarm Clock Short'
+    author: 'ZyryTSounds'
+    source: 'Freesound'
+    license: 'Creative Commons 0 (CC0)'
+    url: 'https://freesound.org/people/ZyryTSounds/sounds/219244/'
+
+  - file: alarm-clock-sony.wav
+    title: 'Alarm Clock Sony'
+    author: 'guitarguy1985'
+    source: 'Freesound'
+    license: 'Creative Commons 0 (CC0)'
+    url: 'https://freesound.org/people/guitarguy1985/sounds/52053/'
+
+  - file: alarm-clock-vintage.wav
+    title: 'Alarm Clock Vintage'
+    author: 'PlayPauseAndRewind'
+    source: 'Freesound'
+    license: 'Creative Commons 0 (CC0)'
+    url: 'https://freesound.org/people/PlayPauseAndRewind/sounds/132340/'
+
+  - file: alarm-tone.wav
+    title: 'Alarm Tone'
+    author: 'sangtao'
+    source: 'Freesound'
+    license: 'Creative Commons 0 (CC0)'
+    url: 'https://freesound.org/people/sangtao/sounds/189332/'
+
+  - file: bugle.wav
+    title: 'Bugle Call'
+    author: 'Notificationsounds.com'
+    source: 'Notification Sounds'
+    license: 'Creative Commons Attribution'
+    url: 'https://notificationsounds.com/wake-up-tones/bugle-3-154'
+
+  - file: cause-for-alarm.wav
+    title: 'Cause for Alarm'
+    author: 'thisusernameis'
+    source: 'Freesound'
+    license: 'Creative Commons 0 (CC0)'
+    url: 'https://freesound.org/people/thisusernameis/sounds/426879/'
+
+  - file: cheerful.wav
+    title: 'Cheerful'
+    author: 'Notificationsounds.com'
+    source: 'Notification Sounds'
+    license: 'Creative Commons Attribution'
+    url: 'https://notificationsounds.com/standard-ringtones/cheerful-2-528'
+
+  - file: good-morning.wav
+    title: 'Good Morning'
+    author: 'Notificationsounds.com'
+    source: 'Notification Sounds'
+    license: 'Creative Commons Attribution'
+    url: 'https://notificationsounds.com/wake-up-tones/good-morning-502'
+
+  - file: man-laughing.wav
+    title: 'Man Laughing'
+    author: 'Notificationsounds.com'
+    source: 'Notification Sounds'
+    license: 'Creative Commons Attribution'
+    url: 'https://notificationsounds.com/wake-up-tones/man-laughing-393'
+
+  - file: quest.wav
+    title: 'Quest'
+    author: 'Notificationsounds.com'
+    source: 'Notification Sounds'
+    license: 'Creative Commons Attribution'
+    url: 'https://notificationsounds.com/standard-ringtones/quest-605'

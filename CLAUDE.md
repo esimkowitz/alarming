@@ -4,12 +4,9 @@ Alarm clock app built with Expo/React Native that plays through silent mode and 
 
 ## Quick Reference
 
-- **Run iOS**: `pnpm ios`
-- **Run Android**: `pnpm android`
-- **Type check**: `npx tsc`
-- **Package manager**: pnpm (via Corepack)
+Use [Task](https://taskfile.dev) to run project commands. Available tasks are automatically discovered at session start.
 
-> **Note**: This app requires native development builds (not Expo Go). Features like `@expo/ui` native components and alarm scheduling APIs aren't available in Expo Go. Use `pnpm ios` or `pnpm android` to build and run.
+> **Note**: This app requires native development builds (not Expo Go). Features like `@expo/ui` native components and alarm scheduling APIs aren't available in Expo Go. Use `task ios` or `task android` to build and run.
 
 ## Tech Stack
 
@@ -44,38 +41,49 @@ lib/
 ## Key Patterns
 
 ### Imports
+
 Use `@/` path alias for project root imports:
+
 ```typescript
 import { useAlarmsStore } from '@/lib/stores';
 import { Alarm } from '@/lib/types';
 ```
 
 ### Platform-Specific Components
+
 Metro resolves `.ios.tsx` and `.android.tsx` automatically:
+
 ```
 components/ui/
 ├── TimePicker.tsx          # Type definitions (shared)
 ├── TimePicker.ios.tsx      # SwiftUI implementation
 └── TimePicker.android.tsx  # Jetpack Compose implementation
 ```
+
 Import from the base file; Metro picks the right implementation at build time.
 
 ### State Management
+
 Zustand stores in `lib/stores/` sync with SQLite. Always use store actions for data mutations:
+
 ```typescript
 const { alarms, createAlarm, updateAlarm } = useAlarmsStore();
 ```
 
 ### Database Types
+
 Alarm has JSON fields that need parsing. Use helpers in `lib/types.ts`:
+
 ```typescript
-parseAlarm(dbAlarm)    // DB row → runtime Alarm
-serializeAlarm(alarm)  // runtime Alarm → DB row
+parseAlarm(dbAlarm); // DB row → runtime Alarm
+serializeAlarm(alarm); // runtime Alarm → DB row
 ```
 
 ### Component Styling
+
 - Use `StyleSheet.create()` at bottom of file
 - Apply theme colors dynamically via `useColorScheme()`:
+
 ```typescript
 const colorScheme = useColorScheme() ?? 'light';
 const colors = Colors[colorScheme];
@@ -84,16 +92,19 @@ const colors = Colors[colorScheme];
 ## Adding New Features
 
 ### New Screen
+
 1. Create file in `app/` (path = route)
 2. Configure header in parent `_layout.tsx` if needed
 
 ### New Challenge Type
+
 1. Add to `ChallengeType` union in `lib/types.ts`
 2. Create screen in `app/challenge/`
 3. Update `AlarmEditor` to configure it
 4. Update ringing screen to route to it
 
 ### New Alarm Field
+
 1. Add column in `lib/db/schema.ts`
 2. Add to `Alarm` interface in `lib/types.ts`
 3. Update store actions in `lib/stores/alarms.ts`
@@ -101,4 +112,28 @@ const colors = Colors[colorScheme];
 
 ## Claude Code
 
-Plan files should be stored in `.claude/plans/` within the repo.
+### Planning (IMPORTANT)
+
+**All implementation plans MUST be written to `.claude/plans/` in this repo.** Do not create plan files anywhere else. When entering plan mode or creating any planning document:
+
+1. Create the plan file at `.claude/plans/<descriptive-name>.md`
+2. Never use `/tmp`, home directories, or other locations outside this repo
+3. Plans are project artifacts and should be version-controlled with the code
+
+**When resuming or looking for existing plans:**
+
+1. First check `.claude/plans/` in this repo
+2. Fall back to `~/.claude/plans` only if nothing relevant is found locally
+
+### Task Runner (IMPORTANT)
+
+**Always use Taskfile for running commands.** Never add scripts to `package.json` - all new commands should be added to `Taskfile.yml` instead.
+
+Available tasks from `Taskfile.yml` are automatically indexed on session start and after context compaction. Common tasks:
+
+- `task ios` / `task android` - Build and run the app
+- `task typecheck` - Run TypeScript type checking
+- `task lint` / `task lint:fix` - Run ESLint
+- `task format` / `task format:check` - Run Prettier
+
+The only exception is `prepare` in package.json which is required for husky git hooks.

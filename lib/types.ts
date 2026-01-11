@@ -54,7 +54,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultSnoozeDurationMinutes: 10,
   defaultMaxSnoozes: 3,
   defaultMuteWhileSolving: true,
-  defaultSoundId: 'early-sunrise',
+  defaultSoundId: 'alarm-clock-gentle',
   defaultVolume: 1,
   fadeInEnabled: false,
   fadeInDurationSeconds: 10,

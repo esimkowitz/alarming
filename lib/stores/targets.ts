@@ -54,10 +54,7 @@ export const useTargetsStore = create<TargetsState>((set, get) => ({
       ...updates,
     };
 
-    db.update(schema.scanTargets)
-      .set(updatedTarget)
-      .where(eq(schema.scanTargets.id, id))
-      .run();
+    db.update(schema.scanTargets).set(updatedTarget).where(eq(schema.scanTargets.id, id)).run();
 
     set((state) => ({
       targets: state.targets.map((t) => (t.id === id ? updatedTarget : t)),
