@@ -46,7 +46,7 @@ public class ExpoAlarmModule: Module {
         }
 
         AsyncFunction("cancelAlarm") { (id: String) in
-            await AlarmScheduler.shared.cancelAlarm(id)
+            try await AlarmScheduler.shared.cancelAlarm(id)
         }
 
         AsyncFunction("cancelAllAlarms") {

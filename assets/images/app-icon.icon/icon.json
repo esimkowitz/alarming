@@ -1,20 +1,5 @@
 {
-  "fill" : {
-    "linear-gradient" : [
-      "display-p3:0.61391,0.98497,1.00000,1.00000",
-      "display-p3:0.96783,0.58912,0.63714,1.00000"
-    ],
-    "orientation" : {
-      "start" : {
-        "x" : 0.5,
-        "y" : 0
-      },
-      "stop" : {
-        "x" : 0.5,
-        "y" : 0.7
-      }
-    }
-  },
+  "fill" : "system-dark",
   "groups" : [
     {
       "blend-mode-specializations" : [
@@ -63,7 +48,7 @@
             },
             {
               "appearance" : "dark",
-              "value" : false
+              "value" : true
             },
             {
               "appearance" : "tinted",

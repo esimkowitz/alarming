@@ -3,7 +3,8 @@
     "allow": [
       "Bash(sips:*)",
       "Bash(task *)",
-      "Write(./.claude/plans/**)",
+      "Read(./.claude/plans/*.md)",
+      "Write(./.claude/plans/*.md)",
       "Bash(pnpm list:*)",
       "Bash(pnpm ls:*)",
       "Bash(.claude/scripts/discover-tasks.sh:*)",

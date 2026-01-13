@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "expo-mcp": {
+      "type": "http",
+      "url": "https://mcp.expo.dev/mcp"
+    },
+    "apple-docs": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "apple-doc-mcp-server@latest"
+      ],
+      "env": {}
+    }
+  }
+}
