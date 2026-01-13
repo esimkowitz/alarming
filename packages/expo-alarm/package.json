@@ -2,6 +2,10 @@
   "name": "expo-alarm",
   "version": "0.1.0",
   "description": "Native alarm scheduling for Expo using iOS AlarmKit and Android AlarmManager",
+  "license": "AGPL-3.0-only",
+  "author": "Evan Simkowitz <esimkowitz@users.noreply.github.com>",
+  "homepage": "https://github.com/esimkowitz/alarming",
+  "private": true,
   "main": "src/index.ts",
   "types": "src/index.ts",
   "scripts": {
