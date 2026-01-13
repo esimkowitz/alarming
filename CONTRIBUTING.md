@@ -42,31 +42,32 @@
 ### iOS Simulator
 
 ```bash
-pnpm ios
+task ios
 ```
 
 ### iOS Physical Device
 
-For a development build on a physical iOS device:
+```bash
+task ios:device
+```
 
-1. You need an Apple Developer account
-2. Open the `ios/` folder in Xcode after running `npx expo prebuild`
-3. Configure signing with your team
-4. Build and run to your device
+You'll need an Apple Developer account configured in Xcode for device signing.
 
 ### Android Emulator
 
 ```bash
-pnpm android
+task android
 ```
 
 Make sure you have an emulator set up in Android Studio's AVD Manager.
 
 ### Android Physical Device
 
-1. Enable Developer Options and USB Debugging on your device
-2. Connect via USB
-3. Run `pnpm android` — it should detect the device automatically
+```bash
+task android:device
+```
+
+Enable Developer Options and USB Debugging on your device, then connect via USB.
 
 ## Project Structure
 

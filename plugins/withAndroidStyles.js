@@ -15,6 +15,13 @@ module.exports = function withCustomAndroidStyles(config) {
       const appTheme = styles.resources.style.find((style) => style.$.name === 'AppTheme');
       if (appTheme) {
         appTheme.$.parent = 'Theme.Material3.DayNight.NoActionBar';
+
+        // Remove colorPrimary override to let Material3 handle light/dark mode automatically
+        if (appTheme.item) {
+          appTheme.item = appTheme.item.filter(
+            (item) => item.$.name !== 'colorPrimary'
+          );
+        }
       }
     }
 

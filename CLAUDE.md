@@ -32,10 +32,24 @@ components/             # Reusable components
 └── *.tsx               # Shared components (AlarmEditor, AlarmListItem, etc.)
 
 lib/
+├── audio/              # Audio playback utilities
 ├── db/                 # Drizzle schema and DB init
+├── scheduling/         # Alarm scheduling logic
 ├── stores/             # Zustand stores (alarms, targets, settings, activeAlarm)
+├── utils/              # Utilities (time formatting)
 ├── types.ts            # TypeScript types and helpers
-└── utils/              # Utilities (time formatting)
+├── sounds.ts           # Sound asset definitions
+└── ios.ts              # iOS-specific utilities
+
+packages/
+└── expo-alarm/         # Native module for alarm scheduling (iOS/Android)
+    ├── ios/            # Swift implementation
+    ├── android/        # Kotlin implementation
+    └── src/            # TypeScript bindings
+
+plugins/                # Expo config plugins (build-time modifications)
+scripts/                # Build scripts (icon generation, etc.)
+constants/              # App-wide constants (colors, etc.)
 ```
 
 ## Key Patterns
@@ -137,3 +151,10 @@ Available tasks from `Taskfile.yml` are automatically indexed on session start a
 - `task format` / `task format:check` - Run Prettier
 
 The only exception is `prepare` in package.json which is required for husky git hooks.
+
+### MCP Servers (IMPORTANT)
+
+Available MCP tools:
+
+- `mcp__apple-docs__*` - Search Apple developer documentation (choose_technology, search_symbols, get_documentation)
+- `mcp__expo-mcp__*` - Query Expo documentation and APIs
