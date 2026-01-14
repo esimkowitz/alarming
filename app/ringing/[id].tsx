@@ -4,8 +4,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { useAlarmsStore } from '@/lib/stores/alarms';
 import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
-import { playAlarmSound, stopAlarmSound } from '@/lib/audio/player';
+import { stopAlarmSound as stopJsAlarmSound } from '@/lib/audio/player';
 import { snoozeAlarm, dismissAlarm } from '@/lib/scheduling';
+import * as ExpoAlarm from 'expo-alarm';
 import { formatTime } from '@/lib/utils/time';
 import type { Alarm } from '@/lib/types';
 
@@ -41,7 +42,8 @@ export default function RingingScreen() {
 
     return () => {
       // Cleanup audio when screen unmounts (for iOS)
-      stopAlarmSound();
+      stopJsAlarmSound();
+      ExpoAlarm.stopAlarmSound(); // Stop native AVFoundation audio
     };
   }, [alarm, id, startAlarm]);
 
@@ -60,8 +62,9 @@ export default function RingingScreen() {
     // Increment snooze count in store
     storeSnooze();
 
-    // Stop audio
-    await stopAlarmSound();
+    // Stop audio (both JS and native)
+    stopJsAlarmSound();
+    ExpoAlarm.stopAlarmSound();
 
     // Schedule snooze with native alarm system
     await snoozeAlarm(alarm.id, alarm.snoozeDurationMinutes);
@@ -85,7 +88,8 @@ export default function RingingScreen() {
     }
 
     // No challenge - dismiss immediately
-    await stopAlarmSound();
+    stopJsAlarmSound();
+    ExpoAlarm.stopAlarmSound(); // Stop native AVFoundation audio
     await dismissAlarm(alarm.id);
     storeDismiss();
 

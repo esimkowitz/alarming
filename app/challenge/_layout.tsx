@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { StyleSheet, View, Pressable, Text, Alert, Platform } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 
-import { stopAlarmSound } from '@/lib/audio/player';
+import { stopAlarmSound as stopJsAlarmSound } from '@/lib/audio/player';
 import { dismissAlarm } from '@/lib/scheduling';
 import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
 import * as ExpoAlarm from 'expo-alarm';
@@ -23,7 +23,8 @@ export default function ChallengeLayout() {
           style: 'destructive',
           onPress: async () => {
             // Stop audio on both platforms
-            await stopAlarmSound();
+            stopJsAlarmSound();
+            ExpoAlarm.stopAlarmSound(); // Stop native AVFoundation audio
 
             // On Android, also stop the native service
             if (Platform.OS === 'android' && alarmId) {
