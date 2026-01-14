@@ -7,21 +7,24 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.util.Log
 import androidx.core.app.NotificationCompat
 
 /**
  * Foreground service that plays alarm sound and shows notification.
  */
 class AlarmService : Service() {
-
     companion object {
+        private const val TAG = "AlarmService"
         const val ACTION_START = "expo.modules.alarm.START"
         const val ACTION_STOP = "expo.modules.alarm.STOP"
         const val ACTION_SNOOZE = "expo.modules.alarm.SNOOZE"
@@ -55,32 +58,45 @@ class AlarmService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        Log.d(TAG, "onStartCommand: action=${intent?.action}")
         when (intent?.action) {
             ACTION_START -> startAlarm(intent)
             ACTION_STOP, ACTION_DISMISS -> stopAlarm()
             ACTION_SNOOZE -> snoozeAlarm()
+            else -> Log.w(TAG, "onStartCommand: Unknown action ${intent?.action}")
         }
         return START_NOT_STICKY
     }
 
     private fun startAlarm(intent: Intent) {
-        val alarmId = intent.getStringExtra(AlarmReceiver.EXTRA_ALARM_ID) ?: return
+        val alarmId = intent.getStringExtra(AlarmReceiver.EXTRA_ALARM_ID) ?: run {
+            Log.e(TAG, "startAlarm: No alarm ID!")
+            return
+        }
         val label = intent.getStringExtra(AlarmReceiver.EXTRA_ALARM_LABEL) ?: "Alarm"
         val soundId = intent.getStringExtra(AlarmReceiver.EXTRA_SOUND_ID)
+
+        Log.d(TAG, "startAlarm: id=$alarmId, label=$label, soundId=$soundId")
 
         currentAlarmId = alarmId
 
         // Build notification with snooze/dismiss actions
+        Log.d(TAG, "Building notification...")
         val notification = buildNotification(alarmId, label)
 
         // Start as foreground service
+        Log.d(TAG, "Starting foreground service...")
         startForeground(NOTIFICATION_ID, notification)
+        Log.d(TAG, "Foreground service started")
 
         // Start audio playback
+        Log.d(TAG, "Starting audio playback...")
         playAlarmSound(soundId)
 
         // Start vibration
+        Log.d(TAG, "Starting vibration...")
         startVibration()
+        Log.d(TAG, "Alarm started successfully")
     }
 
     private fun buildNotification(alarmId: String, label: String): Notification {
@@ -104,18 +120,21 @@ class AlarmService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        // Full screen intent to launch app
-        val fullScreenIntent = packageManager.getLaunchIntentForPackage(packageName)?.apply {
+        // Full screen intent to launch AlarmActivity (shows over lock screen)
+        val fullScreenIntent = Intent(this, AlarmActivity::class.java).apply {
             putExtra(AlarmReceiver.EXTRA_ALARM_ID, alarmId)
             putExtra("alarmRinging", true)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
+        Log.d(TAG, "buildNotification: fullScreenIntent targeting AlarmActivity")
+
         val fullScreenPendingIntent = fullScreenIntent?.let {
             PendingIntent.getActivity(
                 this, 2, it,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
         }
+        Log.d(TAG, "buildNotification: fullScreenPendingIntent=${fullScreenPendingIntent != null}")
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
@@ -137,29 +156,66 @@ class AlarmService : Service() {
     }
 
     private fun playAlarmSound(soundId: String?) {
+        Log.d(TAG, "playAlarmSound: soundId=$soundId")
         try {
             mediaPlayer?.release()
+
+            // Maximize alarm stream volume to ensure alarm is audible
+            val audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
+            val maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+            val currentVolume = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
+            Log.d(TAG, "Alarm stream volume: current=$currentVolume, max=$maxVolume")
+            audioManager.setStreamVolume(AudioManager.STREAM_ALARM, maxVolume, 0)
 
             val audioAttributes = AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build()
 
+            val soundUri = getSoundUri(soundId)
+            Log.d(TAG, "Sound URI: $soundUri")
+
             mediaPlayer = MediaPlayer().apply {
                 setAudioAttributes(audioAttributes)
 
-                // Use system alarm sound as default
-                // TODO: Support custom sounds from app assets based on soundId
-                val alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-
-                setDataSource(this@AlarmService, alarmUri)
+                // Load custom sound from resources
+                Log.d(TAG, "Setting data source...")
+                setDataSource(this@AlarmService, soundUri)
                 isLooping = true
+                setVolume(1.0f, 1.0f)
+                Log.d(TAG, "Preparing MediaPlayer...")
                 prepare()
+                Log.d(TAG, "Starting MediaPlayer...")
                 start()
+                Log.d(TAG, "MediaPlayer started, isPlaying=${isPlaying}")
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.e(TAG, "Failed to play alarm sound", e)
+        }
+    }
+
+    private fun getSoundUri(soundId: String?): Uri {
+        // Convert soundId to Android resource name (lowercase, underscores)
+        val resourceName = (soundId ?: "bell")
+            .lowercase()
+            .replace("-", "_")
+
+        Log.d(TAG, "getSoundUri: soundId=$soundId, resourceName=$resourceName")
+
+        // Try to find in res/raw
+        val resId = resources.getIdentifier(resourceName, "raw", packageName)
+        Log.d(TAG, "Resource ID for '$resourceName': $resId")
+
+        return if (resId != 0) {
+            val uri = Uri.parse("android.resource://$packageName/$resId")
+            Log.d(TAG, "Using custom sound: $uri")
+            uri
+        } else {
+            // Fallback to system alarm sound
+            val fallbackUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            Log.d(TAG, "Using fallback system sound: $fallbackUri")
+            fallbackUri
         }
     }
 

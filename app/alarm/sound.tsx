@@ -1,7 +1,7 @@
 import { useHeaderHeight } from '@react-navigation/elements';
-import { AudioSource, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { AudioSource, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Stack } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAccentColor } from '@/components/useAccentColor';
@@ -25,6 +25,17 @@ export default function SoundSelectScreen() {
 
   const player = useAudioPlayer(currentSource);
   const status = useAudioPlayerStatus(player);
+  const audioModeConfigured = useRef(false);
+
+  // Configure audio mode on mount to play through silent mode
+  useEffect(() => {
+    if (!audioModeConfigured.current) {
+      setAudioModeAsync({
+        playsInSilentMode: true,
+      }).catch(console.error);
+      audioModeConfigured.current = true;
+    }
+  }, []);
 
   // Detect playback completion
   useEffect(() => {
@@ -37,22 +48,25 @@ export default function SoundSelectScreen() {
     const asset = SOUND_ASSETS[soundId];
     if (!asset) return;
 
-    // If same sound, seek to start and replay
     if (currentSource === asset) {
-      player.seekTo(0);
-      player.play();
+      // Same sound - replay if loaded, otherwise useEffect will play when ready
+      if (status.isLoaded) {
+        player.seekTo(0);
+        player.play();
+      }
     } else {
+      // Different sound - change source, useEffect will play when loaded
       setCurrentSource(asset);
     }
     setPlayingSoundId(soundId);
   }
 
-  // Start playback when source changes
+  // Start playback when source is loaded
   useEffect(() => {
-    if (currentSource) {
+    if (currentSource && status.isLoaded && playingSoundId) {
       player.play();
     }
-  }, [currentSource, player]);
+  }, [currentSource, status.isLoaded, playingSoundId, player]);
 
   function stopSound() {
     player.pause();

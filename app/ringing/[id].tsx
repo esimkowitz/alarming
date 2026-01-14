@@ -30,15 +30,17 @@ export default function RingingScreen() {
     setAlarm(found ?? null);
   }, [id, alarms]);
 
-  // Start alarm state and audio on mount
+  // Start alarm state on mount
+  // Note: Audio is handled elsewhere:
+  // - iOS: _layout.tsx starts audio when alarm event fires
+  // - Android: AlarmService (native) handles audio playback
   useEffect(() => {
     if (!alarm || !id) return;
 
     startAlarm(id);
-    playAlarmSound(alarm.soundId, alarm.volume);
 
     return () => {
-      // Cleanup audio when screen unmounts
+      // Cleanup audio when screen unmounts (for iOS)
       stopAlarmSound();
     };
   }, [alarm, id, startAlarm]);

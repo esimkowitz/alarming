@@ -143,6 +143,8 @@ const colors = Colors[colorScheme];
 
 **Always use Taskfile for running commands.** Never add scripts to `package.json` - all new commands should be added to `Taskfile.yml` instead.
 
+**Never use `npm` to run scripts.** Always use `task` if the script exists in Taskfile.yml (add it if it's a reusable script), otherwise use `pnpm`.
+
 Available tasks from `Taskfile.yml` are automatically indexed on session start and after context compaction. Common tasks:
 
 - `task ios` / `task android` - Build and run the app

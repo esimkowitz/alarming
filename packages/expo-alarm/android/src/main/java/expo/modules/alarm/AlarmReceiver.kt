@@ -4,13 +4,14 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.util.Log
 
 /**
  * BroadcastReceiver that handles alarm triggers and device boot.
  */
 class AlarmReceiver : BroadcastReceiver() {
-
     companion object {
+        private const val TAG = "AlarmReceiver"
         const val ACTION_ALARM_FIRED = "expo.modules.alarm.ALARM_FIRED"
 
         const val EXTRA_ALARM_ID = "alarm_id"
@@ -22,6 +23,7 @@ class AlarmReceiver : BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
+        Log.d(TAG, "onReceive: action=${intent.action}")
         when (intent.action) {
             ACTION_ALARM_FIRED -> handleAlarmFired(context, intent)
             Intent.ACTION_BOOT_COMPLETED -> handleBootCompleted(context)
@@ -33,10 +35,15 @@ class AlarmReceiver : BroadcastReceiver() {
     }
 
     private fun handleAlarmFired(context: Context, intent: Intent) {
-        val alarmId = intent.getStringExtra(EXTRA_ALARM_ID) ?: return
+        val alarmId = intent.getStringExtra(EXTRA_ALARM_ID) ?: run {
+            Log.e(TAG, "handleAlarmFired: No alarm ID in intent!")
+            return
+        }
         val label = intent.getStringExtra(EXTRA_ALARM_LABEL) ?: "Alarm"
         val soundId = intent.getStringExtra(EXTRA_SOUND_ID)
         val isSnooze = intent.getBooleanExtra(EXTRA_IS_SNOOZE, false)
+
+        Log.d(TAG, "handleAlarmFired: id=$alarmId, label=$label, soundId=$soundId, isSnooze=$isSnooze")
 
         // Start foreground service for audio playback and notification
         val serviceIntent = Intent(context, AlarmService::class.java).apply {
@@ -47,13 +54,20 @@ class AlarmReceiver : BroadcastReceiver() {
             putExtra(EXTRA_IS_SNOOZE, isSnooze)
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            context.startForegroundService(serviceIntent)
-        } else {
-            context.startService(serviceIntent)
+        Log.d(TAG, "Starting AlarmService with action=${AlarmService.ACTION_START}")
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.startForegroundService(serviceIntent)
+            } else {
+                context.startService(serviceIntent)
+            }
+            Log.d(TAG, "AlarmService started successfully")
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to start AlarmService", e)
         }
 
         // Emit event to JavaScript (if app is running)
+        Log.d(TAG, "Emitting alarm event to JavaScript")
         AlarmEventEmitter.emit(
             mapOf(
                 "id" to alarmId,
@@ -64,11 +78,13 @@ class AlarmReceiver : BroadcastReceiver() {
         )
 
         // Launch the app
+        Log.d(TAG, "Launching app for alarm")
         launchApp(context, alarmId)
     }
 
     private fun launchApp(context: Context, alarmId: String) {
-        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+        // Launch AlarmActivity which has lock screen flags and will forward to main app
+        val launchIntent = Intent(context, AlarmActivity::class.java).apply {
             addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or
                 Intent.FLAG_ACTIVITY_CLEAR_TOP or
@@ -78,8 +94,12 @@ class AlarmReceiver : BroadcastReceiver() {
             putExtra("alarmRinging", true)
         }
 
-        launchIntent?.let {
-            context.startActivity(it)
+        Log.d(TAG, "launchApp: Starting AlarmActivity for alarm $alarmId")
+        try {
+            context.startActivity(launchIntent)
+            Log.d(TAG, "launchApp: AlarmActivity started successfully")
+        } catch (e: Exception) {
+            Log.e(TAG, "launchApp: Failed to start AlarmActivity", e)
         }
     }
 
