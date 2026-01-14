@@ -161,18 +161,10 @@ final class AlarmScheduler {
     }
 
     private func resolveSound(_ soundId: String?) -> AlarmSound {
-        guard let soundId = soundId else {
-            return .default
-        }
-
-        // Try to find the sound file in the bundle
-        // Config plugin copies sounds to bundle as .wav files
-        let name = soundId.replacingOccurrences(of: ".wav", with: "")
-        if Bundle.main.url(forResource: name, withExtension: "wav") != nil {
-            return .named(soundId)
-        }
-
-        return .default
+        // Always use silent sound - expo-audio handles actual playback at media volume
+        // AlarmKit's sound uses system alert volume (same as ringer), which users often silence
+        // By using a silent placeholder, we get Lock Screen UI but control audio via JS
+        return .named("silent.wav")
     }
 
     // MARK: - Cancellation
