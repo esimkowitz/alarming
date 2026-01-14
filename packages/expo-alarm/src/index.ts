@@ -25,6 +25,7 @@ interface ExpoAlarmModuleType {
   getScheduledAlarm(id: string): Promise<ScheduledAlarm | null>;
   snoozeAlarm(id: string, durationMinutes: number): Promise<void>;
   dismissAlarm(id: string): Promise<void>;
+  stopAlarmSound(): void;
   addListener<K extends keyof ExpoAlarmEvents>(
     eventName: K,
     listener: ExpoAlarmEvents[K]
@@ -122,6 +123,15 @@ export async function snoozeAlarm(id: string, durationMinutes?: number): Promise
  */
 export async function dismissAlarm(id: string): Promise<void> {
   return ExpoAlarmModule.dismissAlarm(id);
+}
+
+/**
+ * Stop the native alarm sound playback.
+ *
+ * iOS only - stops AVFoundation audio playback started by the native alarm scheduler.
+ */
+export function stopAlarmSound(): void {
+  ExpoAlarmModule.stopAlarmSound();
 }
 
 // ============================================================================

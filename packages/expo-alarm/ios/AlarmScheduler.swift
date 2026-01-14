@@ -2,6 +2,7 @@ import Foundation
 import AlarmKit
 import ActivityKit
 import SwiftUI
+import AVFoundation
 
 /// Type alias for cleaner code
 typealias AlarmConfig = AlarmManager.AlarmConfiguration<AlarmingMetadata>
@@ -20,7 +21,19 @@ final class AlarmScheduler {
     private let alarmManager = AlarmManager.shared
 
     /// Cache of scheduled alarms (UUID -> our alarm ID)
-    private var alarmIdMap: [UUID: String] = [:]
+    /// Persisted to UserDefaults to survive app termination
+    private var alarmIdMap: [UUID: String] = [:] {
+        didSet { persistMappings() }
+    }
+
+    /// Cache of alarm sound IDs (UUID -> soundId)
+    /// Persisted to UserDefaults to survive app termination
+    private var alarmSoundMap: [UUID: String] = [:] {
+        didSet { persistMappings() }
+    }
+
+    private let mappingsKey = "com.alarming.alarmMappings"
+    private let soundsKey = "com.alarming.alarmSounds"
 
     /// Track which alarms we've already emitted JS events for
     private var alertedAlarms: Set<UUID> = []
@@ -34,7 +47,110 @@ final class AlarmScheduler {
     /// Callback for emitting events to JavaScript
     var onAlarmFired: (([String: Any]) -> Void)?
 
-    private init() {}
+    /// Audio player for alarm sounds (uses media volume, not ringer volume)
+    private var audioPlayer: AVAudioPlayer?
+
+    /// Track which alarm UUID is currently playing audio
+    private var playingAudioForAlarm: UUID?
+
+    private init() {
+        print("[AlarmScheduler] Initializing...")
+        // Restore persisted mappings first
+        restoreMappings()
+        configureAudioSession()
+        // Start observing immediately on init - don't wait for JS
+        startObserving()
+        print("[AlarmScheduler] Observation started in init")
+    }
+
+    // MARK: - Persistence
+
+    /// Persist alarm mappings to UserDefaults
+    private func persistMappings() {
+        let defaults = UserDefaults.standard
+
+        // Convert UUID keys to strings for serialization
+        let idMapStrings = Dictionary(uniqueKeysWithValues: alarmIdMap.map { ($0.key.uuidString, $0.value) })
+        let soundMapStrings = Dictionary(uniqueKeysWithValues: alarmSoundMap.map { ($0.key.uuidString, $0.value) })
+
+        defaults.set(idMapStrings, forKey: mappingsKey)
+        defaults.set(soundMapStrings, forKey: soundsKey)
+        print("[AlarmScheduler] Persisted \(alarmIdMap.count) alarm mappings")
+    }
+
+    /// Restore alarm mappings from UserDefaults
+    private func restoreMappings() {
+        let defaults = UserDefaults.standard
+
+        if let idMapStrings = defaults.dictionary(forKey: mappingsKey) as? [String: String] {
+            alarmIdMap = Dictionary(uniqueKeysWithValues: idMapStrings.compactMap { key, value in
+                guard let uuid = UUID(uuidString: key) else { return nil }
+                return (uuid, value)
+            })
+        }
+
+        if let soundMapStrings = defaults.dictionary(forKey: soundsKey) as? [String: String] {
+            alarmSoundMap = Dictionary(uniqueKeysWithValues: soundMapStrings.compactMap { key, value in
+                guard let uuid = UUID(uuidString: key) else { return nil }
+                return (uuid, value)
+            })
+        }
+
+        print("[AlarmScheduler] Restored \(alarmIdMap.count) alarm mappings, \(alarmSoundMap.count) sound mappings")
+    }
+
+    // MARK: - Audio Session
+
+    /// Configure audio session for background playback at media volume
+    private func configureAudioSession() {
+        do {
+            let session = AVAudioSession.sharedInstance()
+            // Use .playback category for media volume (not ringer volume)
+            try session.setCategory(.playback, mode: .default, options: [])
+            try session.setActive(true)
+        } catch {
+            print("[AlarmScheduler] Failed to configure audio session: \(error)")
+        }
+    }
+
+    /// Play alarm sound for a given alarm
+    private func playAlarmSound(alarmUUID: UUID) {
+        // Don't play if already playing for this alarm
+        guard playingAudioForAlarm != alarmUUID else { return }
+
+        // Get soundId from our cache
+        let soundId = alarmSoundMap[alarmUUID] ?? "bell"
+        let soundFileName = soundId.hasSuffix(".wav") ? soundId : "\(soundId).wav"
+
+        // Find sound file in bundle
+        guard let soundURL = Bundle.main.url(forResource: soundFileName.replacingOccurrences(of: ".wav", with: ""), withExtension: "wav") else {
+            print("[AlarmScheduler] Sound file not found: \(soundFileName)")
+            return
+        }
+
+        do {
+            // Ensure audio session is active
+            try AVAudioSession.sharedInstance().setActive(true)
+
+            // Create and configure player
+            audioPlayer = try AVAudioPlayer(contentsOf: soundURL)
+            audioPlayer?.numberOfLoops = -1  // Loop indefinitely
+            audioPlayer?.prepareToPlay()
+            audioPlayer?.play()
+
+            playingAudioForAlarm = alarmUUID
+            print("[AlarmScheduler] Playing alarm sound: \(soundFileName)")
+        } catch {
+            print("[AlarmScheduler] Failed to play alarm sound: \(error)")
+        }
+    }
+
+    /// Stop the currently playing alarm sound
+    func stopAlarmSound() {
+        audioPlayer?.stop()
+        audioPlayer = nil
+        playingAudioForAlarm = nil
+    }
 
     // MARK: - Authorization
 
@@ -130,6 +246,7 @@ final class AlarmScheduler {
 
         // Track the mapping
         alarmIdMap[alarm.id] = config.id
+        alarmSoundMap[alarm.id] = config.soundId ?? "bell"
     }
 
     private func createSchedule(hour: Int, minute: Int, repeatDays: [Int]) -> Alarm.Schedule {
@@ -161,10 +278,13 @@ final class AlarmScheduler {
     }
 
     private func resolveSound(_ soundId: String?) -> AlarmSound {
-        // Always use silent sound - expo-audio handles actual playback at media volume
-        // AlarmKit's sound uses system alert volume (same as ringer), which users often silence
-        // By using a silent placeholder, we get Lock Screen UI but control audio via JS
-        return .named("silent.wav")
+        // Use AlarmKit's native audio playback (plays at ringer volume)
+        guard let soundId = soundId else { return .default }
+        let name = soundId.replacingOccurrences(of: ".wav", with: "")
+        if Bundle.main.url(forResource: name, withExtension: "wav") != nil {
+            return .named(soundId.hasSuffix(".wav") ? soundId : "\(soundId).wav")
+        }
+        return .default
     }
 
     // MARK: - Cancellation
@@ -179,6 +299,7 @@ final class AlarmScheduler {
                 if let alarmId = alarmIdMap[alarm.id], alarmId == id {
                     try alarmManager.cancel(id: alarm.id)
                     alarmIdMap.removeValue(forKey: alarm.id)
+                    alarmSoundMap.removeValue(forKey: alarm.id)
                     alertedAlarms.remove(alarm.id)
                     return
                 }
@@ -194,6 +315,7 @@ final class AlarmScheduler {
                     cancelingAlarms.insert(alarmId)
                     try? alarmManager.cancel(id: alarm.id)
                     alarmIdMap.removeValue(forKey: alarm.id)
+                    alarmSoundMap.removeValue(forKey: alarm.id)
                     alertedAlarms.remove(alarm.id)
                 }
             }
@@ -247,6 +369,11 @@ final class AlarmScheduler {
         for await alarms in alarmManager.alarmUpdates {
             for alarm in alarms {
                 if let alarmId = alarmIdMap[alarm.id], alarmId == id {
+                    // Stop audio playback
+                    if playingAudioForAlarm == alarm.id {
+                        stopAlarmSound()
+                    }
+
                     // Cancel current alarm
                     try alarmManager.cancel(id: alarm.id)
                     alertedAlarms.remove(alarm.id)
@@ -298,6 +425,11 @@ final class AlarmScheduler {
         for await alarms in alarmManager.alarmUpdates {
             for alarm in alarms {
                 if let alarmId = alarmIdMap[alarm.id], alarmId == id {
+                    // Stop audio playback
+                    if playingAudioForAlarm == alarm.id {
+                        stopAlarmSound()
+                    }
+
                     // Cancel the alarm
                     try alarmManager.cancel(id: alarm.id)
                     alertedAlarms.remove(alarm.id)
@@ -316,12 +448,20 @@ final class AlarmScheduler {
     // MARK: - Observation
 
     func startObserving() {
-        guard observationTask == nil else { return }
+        guard observationTask == nil else {
+            print("[AlarmScheduler] Already observing, skipping startObserving()")
+            return
+        }
 
+        print("[AlarmScheduler] Starting observation task...")
         observationTask = Task {
+            print("[AlarmScheduler] Observation task started, waiting for alarmUpdates...")
             for await alarms in alarmManager.alarmUpdates {
+                print("[AlarmScheduler] Received \(alarms.count) alarm update(s)")
                 for alarm in alarms {
+                    print("[AlarmScheduler] Alarm \(alarm.id) state: \(alarm.state)")
                     guard let alarmId = alarmIdMap[alarm.id] else {
+                        print("[AlarmScheduler] Alarm \(alarm.id) not in our map, skipping")
                         continue
                     }
 
@@ -332,18 +472,28 @@ final class AlarmScheduler {
 
                     switch alarm.state {
                     case .alerting:
-                        // Alarm is currently firing - emit JS event if we haven't already
+                        // Alarm is currently firing
                         if !alertedAlarms.contains(alarm.id) {
                             alertedAlarms.insert(alarm.id)
+                            // Play alarm sound using AVFoundation (media volume)
+                            playAlarmSound(alarmUUID: alarm.id)
+                            // Emit JS event
                             emitAlarmFired(alarmId: alarmId)
                         }
 
                     case .countdown:
-                        // Alarm is scheduled/waiting OR was just snoozed - reset tracking
+                        // Alarm is scheduled/waiting OR was just snoozed
+                        // Stop audio if this alarm was playing
+                        if playingAudioForAlarm == alarm.id {
+                            stopAlarmSound()
+                        }
                         alertedAlarms.remove(alarm.id)
 
                     default:
-                        break
+                        // Alarm dismissed or other state - stop audio
+                        if playingAudioForAlarm == alarm.id {
+                            stopAlarmSound()
+                        }
                     }
                 }
             }

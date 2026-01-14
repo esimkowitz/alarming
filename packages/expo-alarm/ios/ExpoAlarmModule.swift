@@ -70,6 +70,13 @@ public class ExpoAlarmModule: Module {
         AsyncFunction("dismissAlarm") { (id: String) in
             try await AlarmScheduler.shared.dismissAlarm(id)
         }
+
+        // Stop native audio playback (for when JS needs to stop alarm sound)
+        Function("stopAlarmSound") {
+            Task { @MainActor in
+                AlarmScheduler.shared.stopAlarmSound()
+            }
+        }
     }
 }
 

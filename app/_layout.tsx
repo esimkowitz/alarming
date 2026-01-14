@@ -78,11 +78,9 @@ export default function RootLayout() {
     useActiveAlarmStore.getState().startAlarm(alarmId);
 
     try {
-      // Start expo-audio playback (for iOS when app is opened from AlarmKit UI)
+      // On iOS, native AVFoundation handles audio playback (uses media volume)
       // On Android, the foreground service handles audio
-      if (Platform.OS === 'ios') {
-        await playAlarmSound(alarm.soundId, alarm.volume);
-      }
+      // JS-side audio is not needed anymore
 
       // Navigate to ringing screen
       router.push(`/ringing/${alarmId}`);

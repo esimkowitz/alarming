@@ -35,7 +35,25 @@
         {
           "iosAlarmUsageDescription": "Alarming uses alarms to wake you up at your scheduled times.",
           "iosAppGroupIdentifier": "group.app.alarming",
-          "sounds": ["./assets/sounds/silent.wav"]
+          "sounds": [
+            "./assets/sounds/silent.wav",
+            "./assets/sounds/alarm_tone.wav",
+            "./assets/sounds/beeps.wav",
+            "./assets/sounds/bell.wav",
+            "./assets/sounds/bugle.wav",
+            "./assets/sounds/cause_for_alarm.wav",
+            "./assets/sounds/cheerful.wav",
+            "./assets/sounds/classic.wav",
+            "./assets/sounds/electronic.wav",
+            "./assets/sounds/gentle.wav",
+            "./assets/sounds/good_morning.wav",
+            "./assets/sounds/loop.wav",
+            "./assets/sounds/man_laughing.wav",
+            "./assets/sounds/quest.wav",
+            "./assets/sounds/short_beep.wav",
+            "./assets/sounds/sony.wav",
+            "./assets/sounds/vintage.wav"
+          ]
         }
       ],
       [
