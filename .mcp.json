@@ -8,7 +8,8 @@
       "type": "stdio",
       "command": "npx",
       "args": [
-        "apple-doc-mcp-server@latest"
+        "-y",
+        "@kimsungwhee/apple-docs-mcp@latest"
       ],
       "env": {}
     }

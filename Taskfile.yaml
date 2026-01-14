@@ -23,16 +23,14 @@ tasks:
     aliases:
       - icons
     sources:
-      - assets/images/app-icon.icon/Assets/alarming-icon.png
-      - scripts/generate-icons.js
+      - assets/images/icon.png
+      - scripts/generate-icons.ts
     generates:
       - assets/images/adaptive-icon.png
       - assets/images/monochrome-icon.png
       - assets/images/favicon.png
-      - assets/images/splash-icon.png
-      - assets/images/icon-readme.png
     cmds:
-      - node scripts/generate-icons.js
+      - pnpm tsx scripts/generate-icons.ts
 
   generate:
     desc: Run all code generation tasks

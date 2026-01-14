@@ -9,8 +9,7 @@
       "Bash(pnpm ls:*)",
       "Bash(.claude/scripts/discover-tasks.sh:*)",
       "Bash(echo:*)",
-      "Bash(git diff:*)",
-      "WebSearch(*)"
+      "Bash(git diff:*)"
     ]
   },
   "hooks": {

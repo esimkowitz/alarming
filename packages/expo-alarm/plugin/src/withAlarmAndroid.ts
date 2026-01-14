@@ -1,7 +1,9 @@
-import { ConfigPlugin, withAndroidManifest, AndroidConfig } from 'expo/config-plugins';
+import { ConfigPlugin, withAndroidManifest, withDangerousMod, AndroidConfig } from 'expo/config-plugins';
+import * as fs from 'fs';
+import * as path from 'path';
 import { ExpoAlarmPluginProps } from './withExpoAlarm';
 
-export const withAlarmAndroid: ConfigPlugin<ExpoAlarmPluginProps> = (config, _props) => {
+export const withAlarmAndroid: ConfigPlugin<ExpoAlarmPluginProps> = (config, props) => {
   config = withAndroidManifest(config, (config) => {
     const manifest = config.modResults;
     const mainApplication = AndroidConfig.Manifest.getMainApplicationOrThrow(manifest);
@@ -90,8 +92,63 @@ export const withAlarmAndroid: ConfigPlugin<ExpoAlarmPluginProps> = (config, _pr
       });
     }
 
+    // Add AlarmActivity for showing over lock screen
+    if (!mainApplication.activity) {
+      mainApplication.activity = [];
+    }
+
+    const activityExists = mainApplication.activity.some(
+      (a: any) => a.$?.['android:name'] === 'expo.modules.alarm.AlarmActivity'
+    );
+
+    if (!activityExists) {
+      mainApplication.activity.push({
+        $: {
+          'android:name': 'expo.modules.alarm.AlarmActivity',
+          'android:exported': 'false',
+          'android:showWhenLocked': 'true',
+          'android:turnScreenOn': 'true',
+          'android:excludeFromRecents': 'true',
+          'android:taskAffinity': '',
+          'android:theme': '@android:style/Theme.Translucent.NoTitleBar',
+        },
+      });
+    }
+
     return config;
   });
+
+  // Copy sound files to Android res/raw directory
+  config = withDangerousMod(config, ['android', (config) => {
+    if (props?.sounds && props.sounds.length > 0) {
+      const projectRoot = config.modRequest.projectRoot;
+      const androidResRaw = path.join(
+        config.modRequest.platformProjectRoot,
+        'app/src/main/res/raw'
+      );
+
+      // Create res/raw directory if it doesn't exist
+      if (!fs.existsSync(androidResRaw)) {
+        fs.mkdirSync(androidResRaw, { recursive: true });
+      }
+
+      // Copy each sound file
+      for (const soundPath of props.sounds) {
+        const absoluteSoundPath = path.resolve(projectRoot, soundPath);
+
+        if (fs.existsSync(absoluteSoundPath)) {
+          // Android res/raw requires lowercase with underscores, no hyphens
+          const fileName = path.basename(absoluteSoundPath)
+            .toLowerCase()
+            .replace(/-/g, '_');
+          const destPath = path.join(androidResRaw, fileName);
+          fs.copyFileSync(absoluteSoundPath, destPath);
+        }
+      }
+    }
+
+    return config;
+  }]);
 
   return config;
 };
