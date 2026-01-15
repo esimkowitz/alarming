@@ -126,19 +126,6 @@ const colors = Colors[colorScheme];
 
 ## Claude Code
 
-### Planning (IMPORTANT)
-
-**All implementation plans MUST be written to `.claude/plans/` in this repo.** Do not create plan files anywhere else. When entering plan mode or creating any planning document:
-
-1. Create the plan file at `.claude/plans/<descriptive-name>.md`
-2. Never use `/tmp`, home directories, or other locations outside this repo
-3. Plans are project artifacts and should be version-controlled with the code
-
-**When resuming or looking for existing plans:**
-
-1. First check `.claude/plans/` in this repo
-2. Fall back to `~/.claude/plans` only if nothing relevant is found locally
-
 ### Task Runner (IMPORTANT)
 
 **Always use Taskfile for running commands.** Never add scripts to `package.json` - all new commands should be added to `Taskfile.yml` instead.
