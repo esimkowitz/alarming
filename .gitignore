@@ -54,3 +54,5 @@ yarn-error.*
 .task/
 
 .env
+
+.aicontext/
