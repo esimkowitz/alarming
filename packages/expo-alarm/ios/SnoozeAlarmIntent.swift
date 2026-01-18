@@ -12,25 +12,29 @@ import AlarmKit
  * Uses LiveActivityIntent which is required for AlarmKit intents.
  * Snooze count is tracked in UserDefaults so it persists across app launches
  * and can be checked BEFORE JS loads (for button visibility).
+ *
+ * Note: Parameters are stored as simple properties (not @Parameter) because
+ * AlarmKit serializes the intent when scheduling. We store a copy per-alarm.
  */
 @available(iOS 26.0, *)
 public struct SnoozeAlarmIntent: LiveActivityIntent {
     public static var title: LocalizedStringResource = "Snooze Alarm"
     public static var description = IntentDescription("Snooze the alarm for a few more minutes")
 
-    /// The alarm ID to snooze (passed from AlarmKit metadata)
-    @Parameter(title: "Alarm ID")
-    public var alarmId: String?
+    /// The alarm ID to snooze - stored as simple property, set at creation time
+    public var alarmId: String
 
     /// Snooze duration in minutes
-    @Parameter(title: "Duration", default: 10)
     public var durationMinutes: Int
 
     /// Maximum number of snoozes allowed
-    @Parameter(title: "Max Snoozes", default: 3)
     public var maxSnoozes: Int
 
-    public init() {}
+    public init() {
+        self.alarmId = ""
+        self.durationMinutes = 10
+        self.maxSnoozes = 3
+    }
 
     public init(alarmId: String, durationMinutes: Int = 10, maxSnoozes: Int = 3) {
         self.alarmId = alarmId
@@ -40,7 +44,8 @@ public struct SnoozeAlarmIntent: LiveActivityIntent {
 
     @MainActor
     public func perform() async throws -> some IntentResult {
-        guard let alarmId = alarmId else {
+        guard !alarmId.isEmpty else {
+            print("[SnoozeIntent] No alarm ID provided")
             return .result()
         }
 

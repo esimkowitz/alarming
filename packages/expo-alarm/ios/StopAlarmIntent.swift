@@ -11,6 +11,9 @@ import AlarmKit
  *
  * Uses LiveActivityIntent which is required for AlarmKit intents.
  * Includes openAppWhenRun to bring app to foreground.
+ *
+ * Note: The alarmId is passed as a String (not @Parameter) because AlarmKit
+ * serializes the intent when scheduling. We store a copy per-alarm.
  */
 @available(iOS 26.0, *)
 public struct StopAlarmIntent: LiveActivityIntent {
@@ -20,11 +23,13 @@ public struct StopAlarmIntent: LiveActivityIntent {
     // Open the app when this intent runs
     public static var openAppWhenRun: Bool = true
 
-    /// The alarm ID to stop (passed from AlarmKit metadata)
-    @Parameter(title: "Alarm ID")
-    public var alarmId: String?
+    /// The alarm ID to stop - stored as a simple property, not @Parameter
+    /// This is set at creation time and serialized with the intent
+    public var alarmId: String
 
-    public init() {}
+    public init() {
+        self.alarmId = ""
+    }
 
     public init(alarmId: String) {
         self.alarmId = alarmId
@@ -32,17 +37,17 @@ public struct StopAlarmIntent: LiveActivityIntent {
 
     @MainActor
     public func perform() async throws -> some IntentResult {
+        print("[StopAlarmIntent] Performing for alarm: \(alarmId)")
+
         // Store the alarm ID for the challenge screen to pick up
-        if let alarmId = alarmId {
+        if !alarmId.isEmpty {
             UserDefaults.standard.set(alarmId, forKey: "com.alarming.pendingChallengeAlarmId")
             UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "com.alarming.challengeStartTime")
-        }
 
-        // Open the app via deep link to the challenge screen
-        // The app's URL handler will route to challenge/stop
-        if let alarmId = alarmId,
-           let url = URL(string: "alarming://challenge/stop?alarmId=\(alarmId)") {
-            await UIApplication.shared.open(url)
+            // Open the app via deep link to the challenge screen
+            if let url = URL(string: "alarming://challenge/stop?alarmId=\(alarmId)") {
+                await UIApplication.shared.open(url)
+            }
         }
 
         return .result()
