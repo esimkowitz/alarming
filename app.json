@@ -17,7 +17,8 @@
         "UIBackgroundModes": [
           "processing",
           "fetch",
-          "audio"
+          "audio",
+          "remote-notification"
         ]
       }
     },
@@ -68,7 +69,15 @@
         }
       ],
       "./plugins/withAndroidStyles",
-      "expo-router"
+      "expo-router",
+      [
+        "expo-notifications",
+        {
+          "sounds": [
+            "./assets/sounds/silent.wav"
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

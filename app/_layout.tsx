@@ -18,6 +18,9 @@ import {
   requestAlarmPermissions,
   useAlarmEvent,
   type AlarmFiredEvent,
+  initializeNotificationHandlers,
+  requestNotificationPermissions,
+  refreshAllNotificationWindows,
 } from '@/lib/scheduling';
 import { playAlarmSound } from '@/lib/audio/player';
 
@@ -48,6 +51,13 @@ export default function RootLayout() {
     setDbReady(true);
   }, [loadAlarms, loadTargets, loadSettings]);
 
+  // Initialize notification handlers (must be early, before events fire)
+  useEffect(() => {
+    if (Platform.OS === 'ios') {
+      initializeNotificationHandlers();
+    }
+  }, []);
+
   // Initialize alarm system
   useEffect(() => {
     if (!dbReady) return;
@@ -56,10 +66,20 @@ export default function RootLayout() {
       // Request alarm permissions first
       const status = await requestAlarmPermissions();
 
+      // Request notification permissions for iOS wake-up
+      if (Platform.OS === 'ios') {
+        await requestNotificationPermissions();
+      }
+
       // Only reschedule if authorized
       if (status === 'authorized') {
         const alarms = useAlarmsStore.getState().alarms;
         await rescheduleAllAlarms(alarms);
+
+        // Schedule notification rolling window for iOS
+        if (Platform.OS === 'ios') {
+          await refreshAllNotificationWindows(alarms);
+        }
       }
     }
 

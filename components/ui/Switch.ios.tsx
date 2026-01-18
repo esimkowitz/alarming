@@ -7,17 +7,18 @@ import type { SwitchProps } from './Switch';
 export function Switch({ value, onValueChange, disabled }: SwitchProps) {
   const accentColor = useAccentColor();
   const colorScheme = useColorScheme() ?? 'light';
+  const isDark = colorScheme === 'dark';
 
-  // In dark mode with white track, use black thumb for contrast
-  const thumbColor = colorScheme === 'dark' ? '#000' : undefined;
+  // Dark mode: use iOS green for visibility (white accent doesn't work well)
+  const onTrackColor = isDark ? '#34C759' : accentColor;
+  const offTrackColor = isDark ? '#39393D' : undefined;
 
   return (
     <RNSwitch
       value={value}
       onValueChange={onValueChange}
       disabled={disabled}
-      trackColor={{ false: undefined, true: accentColor }}
-      thumbColor={thumbColor}
+      trackColor={{ false: offTrackColor, true: onTrackColor }}
     />
   );
 }

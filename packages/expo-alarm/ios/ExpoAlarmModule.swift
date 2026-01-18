@@ -12,9 +12,9 @@ public class ExpoAlarmModule: Module {
         Events("onAlarmFired")
 
         // Initialize scheduler and event forwarding
-        OnCreate {
+        OnCreate { [weak self] in
             Task { @MainActor in
-                AlarmScheduler.shared.onAlarmFired = { [weak self] event in
+                AlarmScheduler.shared.onAlarmFired = { event in
                     self?.sendEvent("onAlarmFired", event)
                 }
                 AlarmScheduler.shared.startObserving()
@@ -76,6 +76,40 @@ public class ExpoAlarmModule: Module {
             Task { @MainActor in
                 AlarmScheduler.shared.stopAlarmSound()
             }
+        }
+
+        // MARK: - Snooze Count Management
+
+        // Reset snooze count for an alarm (call when alarm is fully dismissed)
+        Function("resetSnoozeCount") { (id: String) in
+            let snoozeKey = "com.alarming.snoozeCount.\(id)"
+            UserDefaults.standard.removeObject(forKey: snoozeKey)
+        }
+
+        // Check if more snoozes are available for an alarm
+        Function("canSnooze") { (id: String, maxSnoozes: Int) -> Bool in
+            let snoozeKey = "com.alarming.snoozeCount.\(id)"
+            let currentCount = UserDefaults.standard.integer(forKey: snoozeKey)
+            return currentCount < maxSnoozes
+        }
+
+        // MARK: - Challenge State
+
+        // Get pending challenge alarm ID (set by StopAlarmIntent)
+        Function("getPendingChallengeAlarmId") { () -> String? in
+            UserDefaults.standard.string(forKey: "com.alarming.pendingChallengeAlarmId")
+        }
+
+        // Get challenge start time (set by StopAlarmIntent)
+        Function("getChallengeStartTime") { () -> Double? in
+            let time = UserDefaults.standard.double(forKey: "com.alarming.challengeStartTime")
+            return time > 0 ? time : nil
+        }
+
+        // Clear pending challenge state
+        Function("clearChallengeState") {
+            UserDefaults.standard.removeObject(forKey: "com.alarming.pendingChallengeAlarmId")
+            UserDefaults.standard.removeObject(forKey: "com.alarming.challengeStartTime")
         }
     }
 }

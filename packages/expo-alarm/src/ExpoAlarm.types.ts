@@ -27,6 +27,8 @@ export interface AlarmConfig {
   snoozeEnabled?: boolean;
   /** Snooze duration in minutes (default: 10) */
   snoozeDurationMinutes?: number;
+  /** Maximum number of snoozes allowed (default: 3, iOS only) */
+  maxSnoozes?: number;
   /** Custom data passed back when alarm fires */
   data?: Record<string, unknown>;
 }

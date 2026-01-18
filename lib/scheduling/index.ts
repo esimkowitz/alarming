@@ -30,3 +30,21 @@ export {
   unregisterBackgroundFetch,
   getBackgroundFetchStatus,
 } from './backgroundTask';
+
+// iOS notifications for alarm wake-up (media volume audio)
+export {
+  requestNotificationPermissions,
+  scheduleAlarmNotification,
+  scheduleRollingWindow,
+  cancelAlarmNotifications,
+  refreshAllNotificationWindows,
+  cancelAllAlarmNotifications,
+  calculateNextOccurrences,
+} from './notifications';
+
+// Notification event handlers
+export {
+  initializeNotificationHandlers,
+  cleanupNotificationHandlers,
+  getInitialNotification,
+} from './notificationHandlers';

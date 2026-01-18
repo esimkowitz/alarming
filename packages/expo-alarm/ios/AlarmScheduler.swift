@@ -188,18 +188,26 @@ final class AlarmScheduler {
     // MARK: - Scheduling
 
     func scheduleAlarm(_ config: AlarmConfigRecord) async throws {
+        let snoozeEnabled = config.snoozeEnabled ?? true
+        let snoozeDurationMinutes = config.snoozeDurationMinutes ?? 10
+        let maxSnoozes = config.maxSnoozes ?? 3
+
         let metadata = AlarmingMetadata(
             alarmId: config.id,
             label: config.label,
             soundId: config.soundId,
-            snoozeEnabled: config.snoozeEnabled ?? true,
-            snoozeDurationMinutes: config.snoozeDurationMinutes ?? 10,
+            snoozeEnabled: snoozeEnabled,
+            snoozeDurationMinutes: snoozeDurationMinutes,
+            maxSnoozes: maxSnoozes,
             customData: config.data,
             isSnooze: false,
             hour: config.schedule.hour,
             minute: config.schedule.minute,
             repeatDays: config.schedule.repeatDays
         )
+
+        // Reset snooze count when scheduling a new alarm
+        SnoozeCountManager.resetSnoozeCount(for: config.id)
 
         // Create alarm buttons
         let stopButton = AlarmButton(
@@ -208,11 +216,27 @@ final class AlarmScheduler {
             systemImageName: "stop.circle"
         )
 
-        // Create alert presentation
-        let alertPresentation = AlarmPresentation.Alert(
-            title: LocalizedStringResource(stringLiteral: config.label ?? "Alarm"),
-            stopButton: stopButton
-        )
+        // Create snooze button (only if snooze is enabled)
+        let snoozeButton: AlarmButton? = snoozeEnabled ? AlarmButton(
+            text: "Snooze",
+            textColor: .white,
+            systemImageName: "clock.arrow.circlepath"
+        ) : nil
+
+        // Create alert presentation with optional snooze button
+        let alertPresentation: AlarmPresentation.Alert
+        if let snoozeButton = snoozeButton {
+            alertPresentation = AlarmPresentation.Alert(
+                title: LocalizedStringResource(stringLiteral: config.label ?? "Alarm"),
+                stopButton: stopButton,
+                secondaryButton: snoozeButton
+            )
+        } else {
+            alertPresentation = AlarmPresentation.Alert(
+                title: LocalizedStringResource(stringLiteral: config.label ?? "Alarm"),
+                stopButton: stopButton
+            )
+        }
 
         // Create alarm attributes with our metadata
         let attributes = AlarmAttributes<AlarmingMetadata>(
@@ -231,12 +255,30 @@ final class AlarmScheduler {
         // Resolve sound
         let sound = resolveSound(config.soundId)
 
-        // Create the alarm configuration
-        let alarmConfig = AlarmConfig.alarm(
-            schedule: schedule,
-            attributes: attributes,
-            sound: sound
-        )
+        // Create App Intents for Lock Screen buttons
+        let stopIntent = StopAlarmIntent.intent(for: config.id)
+        let snoozeIntent: SnoozeAlarmIntent? = snoozeEnabled
+            ? SnoozeAlarmIntent.intent(for: config.id, durationMinutes: snoozeDurationMinutes, maxSnoozes: maxSnoozes)
+            : nil
+
+        // Create the alarm configuration with App Intents
+        let alarmConfig: AlarmConfig
+        if let snoozeIntent = snoozeIntent {
+            alarmConfig = AlarmConfig.alarm(
+                schedule: schedule,
+                attributes: attributes,
+                stopIntent: stopIntent,
+                secondaryIntent: snoozeIntent,
+                sound: sound
+            )
+        } else {
+            alarmConfig = AlarmConfig.alarm(
+                schedule: schedule,
+                attributes: attributes,
+                stopIntent: stopIntent,
+                sound: sound
+            )
+        }
 
         // Schedule with AlarmKit
         let alarm = try await alarmManager.schedule(
@@ -374,10 +416,17 @@ final class AlarmScheduler {
                         stopAlarmSound()
                     }
 
+                    // Get original metadata to preserve settings
+                    let originalSoundId = alarmSoundMap[alarm.id] ?? "bell"
+
                     // Cancel current alarm
                     try alarmManager.cancel(id: alarm.id)
                     alertedAlarms.remove(alarm.id)
                     alarmIdMap.removeValue(forKey: alarm.id)
+
+                    // Check if more snoozes are available
+                    let maxSnoozes = 3  // Default, could be stored in metadata
+                    let canStillSnooze = SnoozeCountManager.canSnooze(alarmId: id, maxSnoozes: maxSnoozes)
 
                     // Schedule a timer for snooze duration
                     let stopButton = AlarmButton(
@@ -386,14 +435,31 @@ final class AlarmScheduler {
                         systemImageName: "stop.circle"
                     )
 
-                    let alertPresentation = AlarmPresentation.Alert(
-                        title: LocalizedStringResource(stringLiteral: "Snoozed Alarm"),
-                        stopButton: stopButton
-                    )
+                    // Only show snooze button if more snoozes available
+                    let snoozeButton: AlarmButton? = canStillSnooze ? AlarmButton(
+                        text: "Snooze",
+                        textColor: .white,
+                        systemImageName: "clock.arrow.circlepath"
+                    ) : nil
+
+                    let alertPresentation: AlarmPresentation.Alert
+                    if let snoozeButton = snoozeButton {
+                        alertPresentation = AlarmPresentation.Alert(
+                            title: LocalizedStringResource(stringLiteral: "Snoozed Alarm"),
+                            stopButton: stopButton,
+                            secondaryButton: snoozeButton
+                        )
+                    } else {
+                        alertPresentation = AlarmPresentation.Alert(
+                            title: LocalizedStringResource(stringLiteral: "Snoozed Alarm"),
+                            stopButton: stopButton
+                        )
+                    }
 
                     // Create snooze metadata
                     let metadata = AlarmingMetadata(
                         alarmId: id,
+                        soundId: originalSoundId,
                         isSnooze: true
                     )
 
@@ -403,17 +469,35 @@ final class AlarmScheduler {
                         tintColor: .blue
                     )
 
+                    // Create App Intents for the snoozed alarm
+                    let stopIntent = StopAlarmIntent.intent(for: id)
+                    let snoozeIntent: SnoozeAlarmIntent? = canStillSnooze
+                        ? SnoozeAlarmIntent.intent(for: id, durationMinutes: durationMinutes, maxSnoozes: maxSnoozes)
+                        : nil
+
                     // Use timer for snooze (countdown from now)
-                    let snoozeConfig = AlarmConfig.timer(
-                        duration: TimeInterval(durationMinutes * 60),
-                        attributes: attributes
-                    )
+                    let snoozeConfig: AlarmConfig
+                    if let snoozeIntent = snoozeIntent {
+                        snoozeConfig = AlarmConfig.timer(
+                            duration: TimeInterval(durationMinutes * 60),
+                            attributes: attributes,
+                            stopIntent: stopIntent,
+                            secondaryIntent: snoozeIntent
+                        )
+                    } else {
+                        snoozeConfig = AlarmConfig.timer(
+                            duration: TimeInterval(durationMinutes * 60),
+                            attributes: attributes,
+                            stopIntent: stopIntent
+                        )
+                    }
 
                     let newAlarm = try await alarmManager.schedule(
                         id: UUID(),
                         configuration: snoozeConfig
                     )
                     alarmIdMap[newAlarm.id] = id
+                    alarmSoundMap[newAlarm.id] = originalSoundId
                     return
                 }
             }
@@ -434,6 +518,13 @@ final class AlarmScheduler {
                     try alarmManager.cancel(id: alarm.id)
                     alertedAlarms.remove(alarm.id)
                     alarmIdMap.removeValue(forKey: alarm.id)
+
+                    // Reset snooze count when alarm is dismissed
+                    SnoozeCountManager.resetSnoozeCount(for: id)
+
+                    // Clear any pending challenge state
+                    UserDefaults.standard.removeObject(forKey: "com.alarming.pendingChallengeAlarmId")
+                    UserDefaults.standard.removeObject(forKey: "com.alarming.challengeStartTime")
 
                     // Note: For repeating alarms, AlarmKit should automatically
                     // reschedule them. If not, we'd need to store the original

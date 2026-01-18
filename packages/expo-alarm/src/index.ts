@@ -26,6 +26,13 @@ interface ExpoAlarmModuleType {
   snoozeAlarm(id: string, durationMinutes: number): Promise<void>;
   dismissAlarm(id: string): Promise<void>;
   stopAlarmSound(): void;
+  // iOS snooze count management
+  resetSnoozeCount(id: string): void;
+  canSnooze(id: string, maxSnoozes: number): boolean;
+  // iOS challenge state (set by StopAlarmIntent)
+  getPendingChallengeAlarmId(): string | null;
+  getChallengeStartTime(): number | null;
+  clearChallengeState(): void;
   addListener<K extends keyof ExpoAlarmEvents>(
     eventName: K,
     listener: ExpoAlarmEvents[K]
@@ -132,6 +139,60 @@ export async function dismissAlarm(id: string): Promise<void> {
  */
 export function stopAlarmSound(): void {
   ExpoAlarmModule.stopAlarmSound();
+}
+
+// ============================================================================
+// Snooze Count Management (iOS)
+// ============================================================================
+
+/**
+ * Reset the snooze count for an alarm.
+ *
+ * iOS only - call this when an alarm is fully dismissed to reset the snooze limit.
+ */
+export function resetSnoozeCount(id: string): void {
+  ExpoAlarmModule.resetSnoozeCount(id);
+}
+
+/**
+ * Check if more snoozes are available for an alarm.
+ *
+ * iOS only - returns true if the snooze count is below the maximum.
+ */
+export function canSnooze(id: string, maxSnoozes: number = 3): boolean {
+  return ExpoAlarmModule.canSnooze(id, maxSnoozes);
+}
+
+// ============================================================================
+// Challenge State (iOS)
+// ============================================================================
+
+/**
+ * Get the alarm ID for a pending challenge.
+ *
+ * iOS only - returns the alarm ID if the user tapped Stop on the Lock Screen
+ * and the StopAlarmIntent stored challenge state.
+ */
+export function getPendingChallengeAlarmId(): string | null {
+  return ExpoAlarmModule.getPendingChallengeAlarmId();
+}
+
+/**
+ * Get the challenge start time (Unix timestamp in seconds).
+ *
+ * iOS only - returns when the challenge was started by StopAlarmIntent.
+ */
+export function getChallengeStartTime(): number | null {
+  return ExpoAlarmModule.getChallengeStartTime();
+}
+
+/**
+ * Clear the pending challenge state.
+ *
+ * iOS only - call this when the challenge is completed or cancelled.
+ */
+export function clearChallengeState(): void {
+  ExpoAlarmModule.clearChallengeState();
 }
 
 // ============================================================================
