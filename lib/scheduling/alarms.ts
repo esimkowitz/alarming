@@ -75,6 +75,9 @@ export async function rescheduleAllAlarms(alarms: Alarm[]): Promise<void> {
   // Cancel all existing alarms
   await ExpoAlarm.cancelAllAlarms();
 
+  // Small delay to let AlarmKit clean up internal state
+  await new Promise((resolve) => setTimeout(resolve, 100));
+
   // Schedule all enabled alarms
   const enabledAlarms = alarms.filter((a) => a.enabled);
   for (const alarm of enabledAlarms) {
