@@ -23,6 +23,7 @@ import {
   refreshAllNotificationWindows,
 } from '@/lib/scheduling';
 import { playAlarmSound } from '@/lib/audio/player';
+import * as ExpoAlarm from 'expo-alarm';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -57,6 +58,18 @@ export default function RootLayout() {
       initializeNotificationHandlers();
     }
   }, []);
+
+  // Check for pending challenge state on iOS launch (from StopAlarmIntent)
+  useEffect(() => {
+    if (Platform.OS !== 'ios' || !dbReady) return;
+
+    const pendingAlarmId = ExpoAlarm.getPendingChallengeAlarmId();
+    if (pendingAlarmId) {
+      console.log('[RootLayout] Found pending challenge for alarm:', pendingAlarmId);
+      // Navigate to challenge screen - the stop screen will calculate remaining time
+      router.replace(`/challenge/stop?alarmId=${pendingAlarmId}`);
+    }
+  }, [dbReady]);
 
   // Initialize alarm system
   useEffect(() => {
@@ -163,6 +176,14 @@ function RootLayoutNav() {
         <Stack.Screen name="alarm" options={alarmPresentationOptions} />
         <Stack.Screen
           name="ringing/[id]"
+          options={{
+            headerShown: false,
+            presentation: 'fullScreenModal',
+            gestureEnabled: false,
+          }}
+        />
+        <Stack.Screen
+          name="challenge"
           options={{
             headerShown: false,
             presentation: 'fullScreenModal',

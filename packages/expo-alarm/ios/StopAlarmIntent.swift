@@ -1,5 +1,6 @@
 import AppIntents
 import AlarmKit
+import UIKit
 
 /**
  * App Intent for the Stop button on the AlarmKit Lock Screen UI.

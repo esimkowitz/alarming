@@ -68,6 +68,7 @@ export default function ChallengeLayout() {
           ),
         }}
       >
+        <Stack.Screen name="stop" options={{ title: 'Alarm Paused', headerShown: false }} />
         <Stack.Screen name="math" options={{ title: 'Math Challenge' }} />
         <Stack.Screen name="memory" options={{ title: 'Memory Challenge' }} />
         <Stack.Screen name="qr" options={{ title: 'Scan QR Code' }} />

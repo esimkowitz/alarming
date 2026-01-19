@@ -21,28 +21,23 @@ export async function scheduleAlarm(alarm: Alarm): Promise<void> {
     return;
   }
 
-  // Temporarily remove optional fields to isolate the issue
-  const config = {
+  await ExpoAlarm.scheduleAlarm({
     id: alarm.id,
     schedule: {
-      type: 'relative' as const,
+      type: 'relative',
       hour: alarm.hour,
       minute: alarm.minute,
       repeatDays: alarm.repeatDays,
     },
     label: alarm.label || 'Alarm',
-    // soundId: alarm.soundId,
-    // snoozeEnabled: alarm.maxSnoozes > 0,
-    // snoozeDurationMinutes: alarm.snoozeDurationMinutes,
-    // data: {
-    //   challengeType: alarm.challengeType,
-    //   challengeConfig: alarm.challengeConfig,
-    // },
-  };
-
-  console.log('[scheduleAlarm] Calling native with config:', JSON.stringify(config, null, 2));
-  await ExpoAlarm.scheduleAlarm(config);
-  console.log('[scheduleAlarm] Native call completed');
+    soundId: alarm.soundId,
+    snoozeEnabled: alarm.maxSnoozes > 0,
+    snoozeDurationMinutes: alarm.snoozeDurationMinutes,
+    data: {
+      challengeType: alarm.challengeType,
+      challengeConfig: alarm.challengeConfig,
+    },
+  });
 }
 
 /**

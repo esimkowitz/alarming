@@ -100,12 +100,6 @@ export async function scheduleRollingWindow(alarm: Alarm): Promise<string[]> {
     return [];
   }
 
-  // TODO: iOS 26 simulator has a bug where ToneLibrary crashes when
-  // preparing audio environment for notifications. Skip for now.
-  // This should work on real devices.
-  console.log('[Notifications] Skipping notification scheduling (iOS 26 simulator bug)');
-  return [];
-
   // Cancel existing notifications for this alarm first
   await cancelAlarmNotifications(alarm.id);
 

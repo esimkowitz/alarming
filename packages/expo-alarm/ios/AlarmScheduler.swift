@@ -231,27 +231,13 @@ final class AlarmScheduler {
             systemImageName: "stop.circle"
         )
 
-        // Create snooze button (only if snooze is enabled)
-        let snoozeButton: AlarmButton? = snoozeEnabled ? AlarmButton(
-            text: "Snooze",
-            textColor: .white,
-            systemImageName: "clock.arrow.circlepath"
-        ) : nil
-
-        // Create alert presentation with optional snooze button
-        let alertPresentation: AlarmPresentation.Alert
-        if let snoozeButton = snoozeButton {
-            alertPresentation = AlarmPresentation.Alert(
-                title: LocalizedStringResource(stringLiteral: config.label ?? "Alarm"),
-                stopButton: stopButton,
-                secondaryButton: snoozeButton
-            )
-        } else {
-            alertPresentation = AlarmPresentation.Alert(
-                title: LocalizedStringResource(stringLiteral: config.label ?? "Alarm"),
-                stopButton: stopButton
-            )
-        }
+        // Create alert presentation
+        // Note: secondaryButton (snooze) requires a secondaryIntent in AlarmConfig.alarm()
+        // which needs proper App Intent setup. For now, use stop button only.
+        let alertPresentation = AlarmPresentation.Alert(
+            title: LocalizedStringResource(stringLiteral: config.label ?? "Alarm"),
+            stopButton: stopButton
+        )
 
         // Create alarm attributes with our metadata
         let attributes = AlarmAttributes<AlarmingMetadata>(
@@ -270,11 +256,12 @@ final class AlarmScheduler {
         // Resolve sound
         let sound = resolveSound(config.soundId)
 
-        // Create the alarm configuration (without App Intents for now)
-        // TODO: Re-enable App Intents once widget extension is properly configured
+        // Create the alarm configuration with StopAlarmIntent
+        let stopIntent = StopAlarmIntent(alarmId: config.id)
         let alarmConfig = AlarmConfig.alarm(
             schedule: schedule,
             attributes: attributes,
+            stopIntent: stopIntent,
             sound: sound
         )
 
@@ -444,10 +431,6 @@ final class AlarmScheduler {
                     alertedAlarms.remove(alarm.id)
                     alarmIdMap.removeValue(forKey: alarm.id)
 
-                    // Check if more snoozes are available
-                    let maxSnoozes = 3  // Default, could be stored in metadata
-                    let canStillSnooze = SnoozeCountManager.canSnooze(alarmId: id, maxSnoozes: maxSnoozes)
-
                     // Schedule a timer for snooze duration
                     let stopButton = AlarmButton(
                         text: "Stop",
@@ -455,26 +438,11 @@ final class AlarmScheduler {
                         systemImageName: "stop.circle"
                     )
 
-                    // Only show snooze button if more snoozes available
-                    let snoozeButton: AlarmButton? = canStillSnooze ? AlarmButton(
-                        text: "Snooze",
-                        textColor: .white,
-                        systemImageName: "clock.arrow.circlepath"
-                    ) : nil
-
-                    let alertPresentation: AlarmPresentation.Alert
-                    if let snoozeButton = snoozeButton {
-                        alertPresentation = AlarmPresentation.Alert(
-                            title: LocalizedStringResource(stringLiteral: "Snoozed Alarm"),
-                            stopButton: stopButton,
-                            secondaryButton: snoozeButton
-                        )
-                    } else {
-                        alertPresentation = AlarmPresentation.Alert(
-                            title: LocalizedStringResource(stringLiteral: "Snoozed Alarm"),
-                            stopButton: stopButton
-                        )
-                    }
+                    // Create alert presentation (without secondaryButton for now)
+                    let alertPresentation = AlarmPresentation.Alert(
+                        title: LocalizedStringResource(stringLiteral: "Snoozed Alarm"),
+                        stopButton: stopButton
+                    )
 
                     // Create snooze metadata
                     let metadata = AlarmingMetadata(
@@ -489,11 +457,12 @@ final class AlarmScheduler {
                         tintColor: .blue
                     )
 
-                    // Use timer for snooze (countdown from now)
-                    // TODO: Re-enable App Intents once widget extension is properly configured
+                    // Use timer for snooze (countdown from now) with StopAlarmIntent
+                    let stopIntent = StopAlarmIntent(alarmId: id)
                     let snoozeConfig = AlarmConfig.timer(
                         duration: TimeInterval(durationMinutes * 60),
-                        attributes: attributes
+                        attributes: attributes,
+                        stopIntent: stopIntent
                     )
 
                     let newAlarm = try await alarmManager.schedule(
