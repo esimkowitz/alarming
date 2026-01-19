@@ -33,6 +33,8 @@ interface ExpoAlarmModuleType {
   getPendingChallengeAlarmId(): string | null;
   getChallengeStartTime(): number | null;
   clearChallengeState(): void;
+  // iOS debug: check if snooze intent ran
+  getSnoozeIntentLastRun(): { timestamp: number; alarmId: string } | null;
   addListener<K extends keyof ExpoAlarmEvents>(
     eventName: K,
     listener: ExpoAlarmEvents[K]
@@ -193,6 +195,20 @@ export function getChallengeStartTime(): number | null {
  */
 export function clearChallengeState(): void {
   ExpoAlarmModule.clearChallengeState();
+}
+
+// ============================================================================
+// Debug
+// ============================================================================
+
+/**
+ * Get the last time the snooze intent ran (for debugging).
+ *
+ * iOS only - returns the timestamp and alarm ID if the SnoozeAlarmIntent
+ * executed, or null if it never ran.
+ */
+export function getSnoozeIntentLastRun(): { timestamp: number; alarmId: string } | null {
+  return ExpoAlarmModule.getSnoozeIntentLastRun();
 }
 
 // ============================================================================

@@ -141,6 +141,10 @@ Available tasks from `Taskfile.yml` are automatically indexed on session start a
 
 The only exception is `prepare` in package.json which is required for husky git hooks.
 
+### Native Builds (IMPORTANT)
+
+**Never run `task ios`, `task android`, or any Expo build commands directly.** Always ask the user to run the build and provide the output. This applies to all build-related commands including clean builds (`task ios:clean`, `task android:clean`).
+
 ### MCP Servers (IMPORTANT)
 
 Available MCP tools:

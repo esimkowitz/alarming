@@ -4,70 +4,55 @@ import AlarmKit
 /**
  * App Intent for the Snooze button on the AlarmKit Lock Screen UI.
  *
- * When tapped, this intent:
- * 1. Increments the snooze count for this alarm
- * 2. Calls AlarmScheduler to snooze the alarm
- * 3. Returns nil to hide the button when max snoozes reached
+ * Uses LiveActivityIntent for AlarmKit compatibility.
+ * LiveActivityIntent ensures the intent runs in the main app process
+ * (not an extension) so AlarmScheduler.shared is available.
  *
- * Uses LiveActivityIntent which is required for AlarmKit intents.
- * Snooze count is tracked in UserDefaults so it persists across app launches
- * and can be checked BEFORE JS loads (for button visibility).
- *
- * Note: Parameters are stored as simple properties (not @Parameter) because
- * AlarmKit serializes the intent when scheduling. We store a copy per-alarm.
+ * With openAppWhenRun = false, the app stays in background while snooze executes.
  */
 @available(iOS 26.0, *)
 public struct SnoozeAlarmIntent: LiveActivityIntent {
     public static var title: LocalizedStringResource = "Snooze Alarm"
     public static var description = IntentDescription("Snooze the alarm for a few more minutes")
 
+    // We need openAppWhenRun = true for the intent to actually execute
+    // With false, the intent doesn't get invoked (likely iOS 26 beta bug)
+    // The app will briefly foreground but snooze will work
+    public static var openAppWhenRun: Bool = true
+
     /// The alarm ID to snooze - stored as simple property, set at creation time
     public var alarmId: String
 
-    /// Snooze duration in minutes
-    public var durationMinutes: Int
-
-    /// Maximum number of snoozes allowed
-    public var maxSnoozes: Int
-
     public init() {
         self.alarmId = ""
-        self.durationMinutes = 10
-        self.maxSnoozes = 3
     }
 
-    public init(alarmId: String, durationMinutes: Int = 10, maxSnoozes: Int = 3) {
+    public init(alarmId: String) {
         self.alarmId = alarmId
-        self.durationMinutes = durationMinutes
-        self.maxSnoozes = maxSnoozes
     }
 
     @MainActor
     public func perform() async throws -> some IntentResult {
+        // Log to multiple places to debug if intent is being called
+        NSLog("[SnoozeIntent] ========== PERFORM CALLED ==========")
+        NSLog("[SnoozeIntent] alarmId: %@", alarmId)
+
+        // Also write to UserDefaults as proof the intent ran
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "com.alarming.snoozeIntentLastRun")
+        UserDefaults.standard.set(alarmId, forKey: "com.alarming.snoozeIntentLastAlarmId")
+
         guard !alarmId.isEmpty else {
-            print("[SnoozeIntent] No alarm ID provided")
+            NSLog("[SnoozeIntent] No alarm ID provided")
             return .result()
         }
 
-        // Check current snooze count
-        let snoozeKey = "com.alarming.snoozeCount.\(alarmId)"
-        let currentCount = UserDefaults.standard.integer(forKey: snoozeKey)
-
-        // Don't snooze if max reached
-        if currentCount >= maxSnoozes {
-            print("[SnoozeIntent] Max snoozes (\(maxSnoozes)) reached for alarm \(alarmId)")
-            return .result()
-        }
-
-        // Increment snooze count
-        UserDefaults.standard.set(currentCount + 1, forKey: snoozeKey)
-        print("[SnoozeIntent] Snooze count for \(alarmId): \(currentCount + 1)/\(maxSnoozes)")
-
-        // Call AlarmScheduler to handle the snooze
+        // Snooze with defaults (10 min, max 3)
         do {
-            try await AlarmScheduler.shared.snoozeAlarm(alarmId, durationMinutes: durationMinutes)
+            NSLog("[SnoozeIntent] Calling AlarmScheduler.shared.snoozeAlarm...")
+            try await AlarmScheduler.shared.snoozeAlarm(alarmId, durationMinutes: 10, maxSnoozes: 3)
+            NSLog("[SnoozeIntent] Snooze successful")
         } catch {
-            print("[SnoozeIntent] Failed to snooze alarm: \(error)")
+            NSLog("[SnoozeIntent] Failed to snooze alarm: %@", String(describing: error))
         }
 
         return .result()
@@ -80,11 +65,7 @@ public struct SnoozeAlarmIntent: LiveActivityIntent {
 @available(iOS 26.0, *)
 extension SnoozeAlarmIntent {
     /// Create an intent configured for a specific alarm
-    public static func intent(for alarmId: String, durationMinutes: Int = 10, maxSnoozes: Int = 3) -> SnoozeAlarmIntent {
-        return SnoozeAlarmIntent(
-            alarmId: alarmId,
-            durationMinutes: durationMinutes,
-            maxSnoozes: maxSnoozes
-        )
+    public static func intent(for alarmId: String) -> SnoozeAlarmIntent {
+        return SnoozeAlarmIntent(alarmId: alarmId)
     }
 }

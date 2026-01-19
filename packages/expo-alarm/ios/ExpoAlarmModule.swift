@@ -121,6 +121,21 @@ public class ExpoAlarmModule: Module {
             UserDefaults.standard.removeObject(forKey: "com.alarming.pendingChallengeAlarmId")
             UserDefaults.standard.removeObject(forKey: "com.alarming.challengeStartTime")
         }
+
+        // MARK: - Debug: Check if snooze intent ran
+
+        // Get last snooze intent run time (for debugging)
+        Function("getSnoozeIntentLastRun") { () -> [String: Any]? in
+            let time = UserDefaults.standard.double(forKey: "com.alarming.snoozeIntentLastRun")
+            let alarmId = UserDefaults.standard.string(forKey: "com.alarming.snoozeIntentLastAlarmId")
+            if time > 0 {
+                return [
+                    "timestamp": time,
+                    "alarmId": alarmId ?? ""
+                ]
+            }
+            return nil
+        }
     }
 }
 
