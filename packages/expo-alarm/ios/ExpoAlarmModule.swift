@@ -13,11 +13,14 @@ public class ExpoAlarmModule: Module {
 
         // Initialize scheduler and event forwarding
         OnCreate { [weak self] in
+            NSLog("[ExpoAlarmModule] OnCreate starting")
             Task { @MainActor in
+                NSLog("[ExpoAlarmModule] OnCreate Task starting on MainActor")
                 AlarmScheduler.shared.onAlarmFired = { event in
                     self?.sendEvent("onAlarmFired", event)
                 }
                 AlarmScheduler.shared.startObserving()
+                NSLog("[ExpoAlarmModule] OnCreate Task completed")
             }
         }
 
@@ -42,7 +45,14 @@ public class ExpoAlarmModule: Module {
         // MARK: - Alarm Management
 
         AsyncFunction("scheduleAlarm") { (config: AlarmConfigRecord) in
-            try await AlarmScheduler.shared.scheduleAlarm(config)
+            NSLog("[ExpoAlarmModule] scheduleAlarm ENTRY with id: %@", config.id)
+            do {
+                try await AlarmScheduler.shared.scheduleAlarm(config)
+                NSLog("[ExpoAlarmModule] scheduleAlarm SUCCESS for id: %@", config.id)
+            } catch {
+                NSLog("[ExpoAlarmModule] scheduleAlarm ERROR for id: %@, error: %@", config.id, error.localizedDescription)
+                throw error
+            }
         }
 
         AsyncFunction("cancelAlarm") { (id: String) in

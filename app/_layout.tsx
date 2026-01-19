@@ -63,23 +63,31 @@ export default function RootLayout() {
     if (!dbReady) return;
 
     async function initializeAlarms() {
-      // Request alarm permissions first
-      const status = await requestAlarmPermissions();
+      try {
+        // Request alarm permissions first
+        console.log('[initializeAlarms] Requesting permissions...');
+        const status = await requestAlarmPermissions();
+        console.log('[initializeAlarms] Permission status:', status);
 
-      // Request notification permissions for iOS wake-up
-      if (Platform.OS === 'ios') {
-        await requestNotificationPermissions();
-      }
-
-      // Only reschedule if authorized
-      if (status === 'authorized') {
-        const alarms = useAlarmsStore.getState().alarms;
-        await rescheduleAllAlarms(alarms);
-
-        // Schedule notification rolling window for iOS
+        // Request notification permissions for iOS wake-up
         if (Platform.OS === 'ios') {
-          await refreshAllNotificationWindows(alarms);
+          await requestNotificationPermissions();
         }
+
+        // Only reschedule if authorized
+        if (status === 'authorized') {
+          const alarms = useAlarmsStore.getState().alarms;
+          console.log('[initializeAlarms] Rescheduling', alarms.length, 'alarms...');
+          await rescheduleAllAlarms(alarms);
+          console.log('[initializeAlarms] Alarms rescheduled successfully');
+
+          // Schedule notification rolling window for iOS
+          if (Platform.OS === 'ios') {
+            await refreshAllNotificationWindows(alarms);
+          }
+        }
+      } catch (error) {
+        console.error('[initializeAlarms] Error:', error);
       }
     }
 
@@ -158,38 +166,6 @@ function RootLayoutNav() {
           options={{
             headerShown: false,
             presentation: 'fullScreenModal',
-            gestureEnabled: false,
-          }}
-        />
-        <Stack.Screen
-          name="challenge/qr"
-          options={{
-            title: 'Scan QR Code',
-            headerShown: false,
-            gestureEnabled: false,
-          }}
-        />
-        <Stack.Screen
-          name="challenge/nfc"
-          options={{
-            title: 'Scan NFC Tag',
-            headerShown: false,
-            gestureEnabled: false,
-          }}
-        />
-        <Stack.Screen
-          name="challenge/math"
-          options={{
-            title: 'Math Challenge',
-            headerShown: false,
-            gestureEnabled: false,
-          }}
-        />
-        <Stack.Screen
-          name="challenge/memory"
-          options={{
-            title: 'Memory Game',
-            headerShown: false,
             gestureEnabled: false,
           }}
         />

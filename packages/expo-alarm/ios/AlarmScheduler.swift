@@ -54,13 +54,13 @@ final class AlarmScheduler {
     private var playingAudioForAlarm: UUID?
 
     private init() {
-        print("[AlarmScheduler] Initializing...")
+        NSLog("[AlarmScheduler] Initializing...")
         // Restore persisted mappings first
         restoreMappings()
         configureAudioSession()
         // Start observing immediately on init - don't wait for JS
         startObserving()
-        print("[AlarmScheduler] Observation started in init")
+        NSLog("[AlarmScheduler] Observation started in init")
     }
 
     // MARK: - Persistence
@@ -187,7 +187,22 @@ final class AlarmScheduler {
 
     // MARK: - Scheduling
 
+    /// Check if running on simulator
+    private var isSimulator: Bool {
+        #if targetEnvironment(simulator)
+        return true
+        #else
+        return false
+        #endif
+    }
+
     func scheduleAlarm(_ config: AlarmConfigRecord) async throws {
+        NSLog("[AlarmScheduler] scheduleAlarm called for id: %@, soundId: %@, isSimulator: %@", config.id, config.soundId ?? "nil", isSimulator ? "YES" : "NO")
+
+        // AlarmKit may not work on simulator - log a warning but don't fail
+        if isSimulator {
+            NSLog("[AlarmScheduler] WARNING: Running on simulator - AlarmKit may not work correctly")
+        }
         let snoozeEnabled = config.snoozeEnabled ?? true
         let snoozeDurationMinutes = config.snoozeDurationMinutes ?? 10
         let maxSnoozes = config.maxSnoozes ?? 3
@@ -255,40 +270,33 @@ final class AlarmScheduler {
         // Resolve sound
         let sound = resolveSound(config.soundId)
 
-        // Create App Intents for Lock Screen buttons
-        let stopIntent = StopAlarmIntent.intent(for: config.id)
-        let snoozeIntent: SnoozeAlarmIntent? = snoozeEnabled
-            ? SnoozeAlarmIntent.intent(for: config.id, durationMinutes: snoozeDurationMinutes, maxSnoozes: maxSnoozes)
-            : nil
-
-        // Create the alarm configuration with App Intents
-        let alarmConfig: AlarmConfig
-        if let snoozeIntent = snoozeIntent {
-            alarmConfig = AlarmConfig.alarm(
-                schedule: schedule,
-                attributes: attributes,
-                stopIntent: stopIntent,
-                secondaryIntent: snoozeIntent,
-                sound: sound
-            )
-        } else {
-            alarmConfig = AlarmConfig.alarm(
-                schedule: schedule,
-                attributes: attributes,
-                stopIntent: stopIntent,
-                sound: sound
-            )
-        }
-
-        // Schedule with AlarmKit
-        let alarm = try await alarmManager.schedule(
-            id: UUID(),
-            configuration: alarmConfig
+        // Create the alarm configuration (without App Intents for now)
+        // TODO: Re-enable App Intents once widget extension is properly configured
+        let alarmConfig = AlarmConfig.alarm(
+            schedule: schedule,
+            attributes: attributes,
+            sound: sound
         )
 
-        // Track the mapping
-        alarmIdMap[alarm.id] = config.id
-        alarmSoundMap[alarm.id] = config.soundId ?? "bell"
+        // Schedule with AlarmKit
+        let newUUID = UUID()
+        print("[AlarmScheduler] Scheduling alarm \(config.id) with UUID \(newUUID), hour: \(config.schedule.hour), minute: \(config.schedule.minute)")
+
+        do {
+            let alarm = try await alarmManager.schedule(
+                id: newUUID,
+                configuration: alarmConfig
+            )
+
+            // Track the mapping
+            alarmIdMap[alarm.id] = config.id
+            alarmSoundMap[alarm.id] = config.soundId ?? "bell"
+            print("[AlarmScheduler] Successfully scheduled alarm \(config.id)")
+        } catch {
+            print("[AlarmScheduler] Failed to schedule alarm \(config.id): \(error)")
+            print("[AlarmScheduler] Error details: \(String(describing: error))")
+            throw error
+        }
     }
 
     private func createSchedule(hour: Int, minute: Int, repeatDays: [Int]) -> Alarm.Schedule {
@@ -320,12 +328,17 @@ final class AlarmScheduler {
     }
 
     private func resolveSound(_ soundId: String?) -> AlarmSound {
-        // Use AlarmKit's native audio playback (plays at ringer volume)
-        guard let soundId = soundId else { return .default }
-        let name = soundId.replacingOccurrences(of: ".wav", with: "")
-        if Bundle.main.url(forResource: name, withExtension: "wav") != nil {
-            return .named(soundId.hasSuffix(".wav") ? soundId : "\(soundId).wav")
+        guard let soundId = soundId else {
+            print("[AlarmScheduler] No soundId provided, using default")
+            return .default
         }
+        let name = soundId.replacingOccurrences(of: ".wav", with: "")
+        if let url = Bundle.main.url(forResource: name, withExtension: "wav") {
+            let soundName = soundId.hasSuffix(".wav") ? soundId : "\(soundId).wav"
+            print("[AlarmScheduler] Found sound file at \(url), using: \(soundName)")
+            return .named(soundName)
+        }
+        print("[AlarmScheduler] Sound file not found for '\(soundId)', using default")
         return .default
     }
 
@@ -351,19 +364,26 @@ final class AlarmScheduler {
     }
 
     func cancelAllAlarms() async {
+        print("[AlarmScheduler] cancelAllAlarms called")
         for await alarms in alarmManager.alarmUpdates {
+            print("[AlarmScheduler] Found \(alarms.count) alarms in AlarmKit")
             for alarm in alarms {
+                // Cancel ALL alarms from AlarmKit, not just ones in our map
+                // This handles orphaned alarms from previous app sessions
+                let isTracked = alarmIdMap[alarm.id] != nil
+                print("[AlarmScheduler] Cancelling alarm UUID \(alarm.id), tracked: \(isTracked), state: \(alarm.state)")
                 if let alarmId = alarmIdMap[alarm.id] {
                     cancelingAlarms.insert(alarmId)
-                    try? alarmManager.cancel(id: alarm.id)
-                    alarmIdMap.removeValue(forKey: alarm.id)
-                    alarmSoundMap.removeValue(forKey: alarm.id)
-                    alertedAlarms.remove(alarm.id)
                 }
+                try? alarmManager.cancel(id: alarm.id)
+                alarmIdMap.removeValue(forKey: alarm.id)
+                alarmSoundMap.removeValue(forKey: alarm.id)
+                alertedAlarms.remove(alarm.id)
             }
             break
         }
         cancelingAlarms.removeAll()
+        print("[AlarmScheduler] cancelAllAlarms completed")
     }
 
     // MARK: - Queries
@@ -469,28 +489,12 @@ final class AlarmScheduler {
                         tintColor: .blue
                     )
 
-                    // Create App Intents for the snoozed alarm
-                    let stopIntent = StopAlarmIntent.intent(for: id)
-                    let snoozeIntent: SnoozeAlarmIntent? = canStillSnooze
-                        ? SnoozeAlarmIntent.intent(for: id, durationMinutes: durationMinutes, maxSnoozes: maxSnoozes)
-                        : nil
-
                     // Use timer for snooze (countdown from now)
-                    let snoozeConfig: AlarmConfig
-                    if let snoozeIntent = snoozeIntent {
-                        snoozeConfig = AlarmConfig.timer(
-                            duration: TimeInterval(durationMinutes * 60),
-                            attributes: attributes,
-                            stopIntent: stopIntent,
-                            secondaryIntent: snoozeIntent
-                        )
-                    } else {
-                        snoozeConfig = AlarmConfig.timer(
-                            duration: TimeInterval(durationMinutes * 60),
-                            attributes: attributes,
-                            stopIntent: stopIntent
-                        )
-                    }
+                    // TODO: Re-enable App Intents once widget extension is properly configured
+                    let snoozeConfig = AlarmConfig.timer(
+                        duration: TimeInterval(durationMinutes * 60),
+                        attributes: attributes
+                    )
 
                     let newAlarm = try await alarmManager.schedule(
                         id: UUID(),

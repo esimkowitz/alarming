@@ -63,7 +63,10 @@ export const useAlarmsStore = create<AlarmsState>((set, get) => ({
 
     // Schedule alarm if enabled
     if (alarm.enabled) {
-      scheduleAlarm(alarm).catch(console.error);
+      console.log('[createAlarm] Scheduling new alarm:', alarm.id);
+      scheduleAlarm(alarm)
+        .then(() => console.log('[createAlarm] Alarm scheduled successfully:', alarm.id))
+        .catch((error) => console.error('[createAlarm] Failed to schedule alarm:', error));
     }
 
     return alarm;

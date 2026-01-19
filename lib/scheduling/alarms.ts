@@ -21,23 +21,28 @@ export async function scheduleAlarm(alarm: Alarm): Promise<void> {
     return;
   }
 
-  await ExpoAlarm.scheduleAlarm({
+  // Temporarily remove optional fields to isolate the issue
+  const config = {
     id: alarm.id,
     schedule: {
-      type: 'relative',
+      type: 'relative' as const,
       hour: alarm.hour,
       minute: alarm.minute,
       repeatDays: alarm.repeatDays,
     },
     label: alarm.label || 'Alarm',
-    soundId: alarm.soundId,
-    snoozeEnabled: alarm.maxSnoozes > 0,
-    snoozeDurationMinutes: alarm.snoozeDurationMinutes,
-    data: {
-      challengeType: alarm.challengeType,
-      challengeConfig: alarm.challengeConfig,
-    },
-  });
+    // soundId: alarm.soundId,
+    // snoozeEnabled: alarm.maxSnoozes > 0,
+    // snoozeDurationMinutes: alarm.snoozeDurationMinutes,
+    // data: {
+    //   challengeType: alarm.challengeType,
+    //   challengeConfig: alarm.challengeConfig,
+    // },
+  };
+
+  console.log('[scheduleAlarm] Calling native with config:', JSON.stringify(config, null, 2));
+  await ExpoAlarm.scheduleAlarm(config);
+  console.log('[scheduleAlarm] Native call completed');
 }
 
 /**
@@ -72,17 +77,23 @@ export async function rescheduleAlarm(alarm: Alarm): Promise<void> {
  * This cancels all existing alarms and reschedules enabled ones.
  */
 export async function rescheduleAllAlarms(alarms: Alarm[]): Promise<void> {
-  // Cancel all existing alarms
+  // Cancel all existing alarms (including orphaned ones from previous sessions)
+  console.log('[rescheduleAllAlarms] Cancelling all alarms...');
   await ExpoAlarm.cancelAllAlarms();
+  console.log('[rescheduleAllAlarms] All alarms cancelled');
 
-  // Small delay to let AlarmKit clean up internal state
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  // Delay to let AlarmKit clean up internal state after bulk cancellation
+  await new Promise((resolve) => setTimeout(resolve, 250));
 
   // Schedule all enabled alarms
   const enabledAlarms = alarms.filter((a) => a.enabled);
+  console.log('[rescheduleAllAlarms] Scheduling', enabledAlarms.length, 'enabled alarms...');
   for (const alarm of enabledAlarms) {
+    console.log('[rescheduleAllAlarms] Scheduling alarm:', alarm.id, 'hour:', alarm.hour, 'minute:', alarm.minute);
     await scheduleAlarm(alarm);
+    console.log('[rescheduleAllAlarms] Alarm scheduled:', alarm.id);
   }
+  console.log('[rescheduleAllAlarms] Done');
 }
 
 /**

@@ -11,6 +11,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "app.alarming",
+      "appleTeamId": "AN5D8ZBXK3",
       "deploymentTarget": "26.0",
       "icon": "./assets/images/app-icon.icon",
       "infoPlist": {
@@ -31,6 +32,7 @@
       "package": "app.alarming"
     },
     "plugins": [
+      "@bacons/apple-targets",
       [
         "expo-alarm",
         {
