@@ -15,12 +15,11 @@ public struct SnoozeAlarmIntent: LiveActivityIntent {
     public static var title: LocalizedStringResource = "Snooze Alarm"
     public static var description = IntentDescription("Snooze the alarm for a few more minutes")
 
-    // We need openAppWhenRun = true for the intent to actually execute
-    // With false, the intent doesn't get invoked (likely iOS 26 beta bug)
-    // The app will briefly foreground but snooze will work
-    public static var openAppWhenRun: Bool = true
+    // Background execution - LiveActivityIntent runs in main app process
+    public static var openAppWhenRun: Bool = false
 
-    /// The alarm ID to snooze - stored as simple property, set at creation time
+    /// The alarm ID to snooze - uses @Parameter for proper App Intents serialization
+    @Parameter(title: "Alarm ID")
     public var alarmId: String
 
     public init() {
