@@ -5,6 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { playAlarmSound, stopAlarmSound as stopJsAlarmSound } from '@/lib/audio/player';
 import { dismissAlarm as dismissScheduledAlarm } from '@/lib/scheduling';
 import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
+import { useAlarmsStore } from '@/lib/stores';
 import * as ExpoAlarm from 'expo-alarm';
 
 const COUNTDOWN_DURATION = 60; // 60 seconds
@@ -27,7 +28,11 @@ const COUNTDOWN_DURATION = 60; // 60 seconds
 export default function StopChallengeScreen() {
   const router = useRouter();
   const { alarmId } = useLocalSearchParams<{ alarmId: string }>();
-  const { activeAlarm, dismiss: storeDismiss } = useActiveAlarmStore();
+  const { dismiss: storeDismiss } = useActiveAlarmStore();
+  const alarms = useAlarmsStore((state) => state.alarms);
+
+  // Look up the alarm to get sound settings
+  const alarm = alarms.find((a) => a.id === alarmId);
 
   // Calculate initial time remaining from stored challenge start time
   const getInitialTimeRemaining = (): number => {
@@ -43,11 +48,11 @@ export default function StopChallengeScreen() {
 
   const [timeRemaining, setTimeRemaining] = useState(getInitialTimeRemaining);
   const [audioResumed, setAudioResumed] = useState(false);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Get sound info from active alarm or defaults
-  const soundId = activeAlarm?.soundId ?? 'bell';
-  const volume = activeAlarm?.volume ?? 1;
+  // Get sound info from alarm store or defaults
+  const soundId = alarm?.soundId ?? 'bell';
+  const volume = alarm?.volume ?? 1;
 
   // Resume alarm audio at media volume
   const resumeAudio = useCallback(async () => {

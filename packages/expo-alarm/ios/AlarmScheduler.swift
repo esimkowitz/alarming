@@ -152,6 +152,37 @@ final class AlarmScheduler {
         playingAudioForAlarm = nil
     }
 
+    /// Play alarm sound by soundId at specified volume (for JS calls)
+    /// This uses AVFoundation with .playback category for media volume
+    func playSound(soundId: String, volume: Float) {
+        let soundFileName = soundId.hasSuffix(".wav") ? soundId : "\(soundId).wav"
+
+        guard let soundURL = Bundle.main.url(forResource: soundFileName.replacingOccurrences(of: ".wav", with: ""), withExtension: "wav") else {
+            print("[AlarmScheduler] Sound file not found: \(soundFileName)")
+            return
+        }
+
+        do {
+            // Ensure audio session is configured for media volume
+            configureAudioSession()
+            try AVAudioSession.sharedInstance().setActive(true)
+
+            // Stop any existing playback
+            stopAlarmSound()
+
+            // Create and configure player
+            audioPlayer = try AVAudioPlayer(contentsOf: soundURL)
+            audioPlayer?.numberOfLoops = -1  // Loop indefinitely
+            audioPlayer?.volume = volume
+            audioPlayer?.prepareToPlay()
+            audioPlayer?.play()
+
+            print("[AlarmScheduler] Playing sound at media volume: \(soundFileName), volume: \(volume)")
+        } catch {
+            print("[AlarmScheduler] Failed to play sound: \(error)")
+        }
+    }
+
     // MARK: - Authorization
 
     func getAuthorizationStatus() -> String {

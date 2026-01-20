@@ -46,8 +46,14 @@ export function initializeNotificationHandlers(
         const soundId = (data.soundId as string) || 'bell';
         const volume = (data.volume as number) ?? 1;
 
+        console.log('[NotificationHandlers] *** ALARM NOTIFICATION FIRING ***');
+        console.log('[NotificationHandlers] soundId:', soundId, 'volume:', volume);
+        console.log('[NotificationHandlers] Starting JS audio playback...');
+
         // Start media volume audio
         await playAlarmSound(soundId, volume);
+
+        console.log('[NotificationHandlers] JS audio started');
 
         // Notify callback if registered
         if (onAlarmNotificationFired) {

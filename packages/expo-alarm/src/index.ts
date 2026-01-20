@@ -26,6 +26,7 @@ interface ExpoAlarmModuleType {
   snoozeAlarm(id: string, durationMinutes: number): Promise<void>;
   dismissAlarm(id: string): Promise<void>;
   stopAlarmSound(): void;
+  playAlarmSound(soundId: string, volume: number): void;
   // iOS snooze count management
   resetSnoozeCount(id: string): void;
   canSnooze(id: string, maxSnoozes: number): boolean;
@@ -141,6 +142,20 @@ export async function dismissAlarm(id: string): Promise<void> {
  */
 export function stopAlarmSound(): void {
   ExpoAlarmModule.stopAlarmSound();
+}
+
+/**
+ * Play an alarm sound at media volume.
+ *
+ * iOS only - uses native AVFoundation with .playback category to play at media volume
+ * instead of ringer volume. This bypasses expo-audio's limitation where playsInSilentMode
+ * still uses ringer volume.
+ *
+ * @param soundId - The sound ID (filename without extension)
+ * @param volume - Volume level 0-1
+ */
+export function playAlarmSound(soundId: string, volume: number): void {
+  ExpoAlarmModule.playAlarmSound(soundId, volume);
 }
 
 // ============================================================================

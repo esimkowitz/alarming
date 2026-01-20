@@ -88,6 +88,13 @@ public class ExpoAlarmModule: Module {
             }
         }
 
+        // Play alarm sound at media volume (bypasses expo-audio's ringer volume issue)
+        Function("playAlarmSound") { (soundId: String, volume: Double) in
+            Task { @MainActor in
+                AlarmScheduler.shared.playSound(soundId: soundId, volume: Float(volume))
+            }
+        }
+
         // MARK: - Snooze Count Management
 
         // Reset snooze count for an alarm (call when alarm is fully dismissed)

@@ -7,7 +7,14 @@
  */
 
 import * as ExpoAlarm from 'expo-alarm';
+import { Platform } from 'react-native';
+
 import type { Alarm } from '../types';
+import {
+  scheduleRollingWindow,
+  cancelAlarmNotifications,
+  cancelAllAlarmNotifications,
+} from './notifications';
 
 /**
  * Schedule an alarm using the native alarm system.
@@ -38,6 +45,11 @@ export async function scheduleAlarm(alarm: Alarm): Promise<void> {
       challengeConfig: alarm.challengeConfig,
     },
   });
+
+  // iOS: Also schedule notifications to wake app early for media volume audio
+  if (Platform.OS === 'ios') {
+    await scheduleRollingWindow(alarm);
+  }
 }
 
 /**
@@ -45,6 +57,11 @@ export async function scheduleAlarm(alarm: Alarm): Promise<void> {
  */
 export async function cancelAlarm(alarmId: string): Promise<void> {
   await ExpoAlarm.cancelAlarm(alarmId);
+
+  // iOS: Also cancel associated notifications
+  if (Platform.OS === 'ios') {
+    await cancelAlarmNotifications(alarmId);
+  }
 }
 
 /**
@@ -75,6 +92,12 @@ export async function rescheduleAllAlarms(alarms: Alarm[]): Promise<void> {
   // Cancel all existing alarms (including orphaned ones from previous sessions)
   console.log('[rescheduleAllAlarms] Cancelling all alarms...');
   await ExpoAlarm.cancelAllAlarms();
+
+  // iOS: Also cancel all alarm notifications
+  if (Platform.OS === 'ios') {
+    await cancelAllAlarmNotifications();
+  }
+
   console.log('[rescheduleAllAlarms] All alarms cancelled');
 
   // Delay to let AlarmKit clean up internal state after bulk cancellation

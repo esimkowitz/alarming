@@ -9,7 +9,8 @@
       "Bash(pnpm ls:*)",
       "Bash(.claude/scripts/discover-tasks.sh:*)",
       "Bash(echo:*)",
-      "Bash(git diff:*)"
+      "Bash(git diff:*)",
+      "Read(//Users/evan/**)"
     ]
   }
 }
