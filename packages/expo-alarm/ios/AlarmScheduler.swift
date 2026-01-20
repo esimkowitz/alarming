@@ -53,11 +53,19 @@ final class AlarmScheduler {
     /// Track which alarm UUID is currently playing audio
     private var playingAudioForAlarm: UUID?
 
+    /// AVAudioEngine for keeping audio session alive in background
+    private var audioEngine: AVAudioEngine?
+
+    /// Track if our background audio session is active
+    private var isBackgroundAudioSessionActive: Bool = false
+
     private init() {
         NSLog("[AlarmScheduler] Initializing...")
         // Restore persisted mappings first
         restoreMappings()
         configureAudioSession()
+        // Initialize AVAudioEngine to keep audio session alive in background
+        initializeBackgroundAudioSession()
         // Start observing immediately on init - don't wait for JS
         startObserving()
         NSLog("[AlarmScheduler] Observation started in init")
@@ -106,10 +114,47 @@ final class AlarmScheduler {
         do {
             let session = AVAudioSession.sharedInstance()
             // Use .playback category for media volume (not ringer volume)
-            try session.setCategory(.playback, mode: .default, options: [])
+            // .mixWithOthers allows user's music to play alongside
+            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
             try session.setActive(true)
         } catch {
             print("[AlarmScheduler] Failed to configure audio session: \(error)")
+        }
+    }
+
+    /// Initialize AVAudioEngine to keep audio session alive in background.
+    /// This is a proof-of-concept to test if an active audio session (without playing audio)
+    /// allows the app to receive notification events while backgrounded.
+    private func initializeBackgroundAudioSession() {
+        NSLog("[AlarmScheduler] Initializing background audio session...")
+
+        do {
+            audioEngine = AVAudioEngine()
+
+            guard let engine = audioEngine else {
+                NSLog("[AlarmScheduler] Failed to create AVAudioEngine")
+                return
+            }
+
+            // Connect a silent player node - AVAudioEngine requires at least one node
+            let silentPlayer = AVAudioPlayerNode()
+            engine.attach(silentPlayer)
+
+            // Connect player to main mixer (required for engine to be valid)
+            let format = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 2)
+            engine.connect(silentPlayer, to: engine.mainMixerNode, format: format)
+
+            // Prepare the engine (allocates resources)
+            engine.prepare()
+
+            // Start the engine - this keeps the audio session "active"
+            try engine.start()
+
+            isBackgroundAudioSessionActive = true
+            NSLog("[AlarmScheduler] AVAudioEngine started - background audio session active")
+        } catch {
+            NSLog("[AlarmScheduler] Failed to start AVAudioEngine: \(error)")
+            isBackgroundAudioSessionActive = false
         }
     }
 
@@ -129,8 +174,10 @@ final class AlarmScheduler {
         }
 
         do {
-            // Ensure audio session is active
-            try AVAudioSession.sharedInstance().setActive(true)
+            // Ensure audio session is active with playback category (media volume)
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            try session.setActive(true)
 
             // Create and configure player
             audioPlayer = try AVAudioPlayer(contentsOf: soundURL)
@@ -163,9 +210,10 @@ final class AlarmScheduler {
         }
 
         do {
-            // Ensure audio session is configured for media volume
-            configureAudioSession()
-            try AVAudioSession.sharedInstance().setActive(true)
+            // Ensure audio session is active with playback category (media volume)
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            try session.setActive(true)
 
             // Stop any existing playback
             stopAlarmSound()
@@ -376,8 +424,17 @@ final class AlarmScheduler {
     }
 
     private func resolveSound(_ soundId: String?) -> AlarmSound {
+        // Always use silent sound for AlarmKit - our native AVAudioPlayer handles
+        // the actual audio playback at media volume (not ringer volume).
+        // This prevents AlarmKit from overriding our audio with ringer-volume sound.
+        if Bundle.main.url(forResource: "silent", withExtension: "wav") != nil {
+            print("[AlarmScheduler] Using silent.wav for AlarmKit (media volume audio handled separately)")
+            return .named("silent.wav")
+        }
+
+        // Fallback to actual sound if silent.wav not found (shouldn't happen)
         guard let soundId = soundId else {
-            print("[AlarmScheduler] No soundId provided, using default")
+            print("[AlarmScheduler] No soundId provided and no silent.wav, using default")
             return .default
         }
         let name = soundId.replacingOccurrences(of: ".wav", with: "")
