@@ -33,6 +33,18 @@ interface ExpoAlarmModuleType {
   dismissAlarm(id: string): Promise<void>;
   stopAlarm(id: string, hasChallenge: boolean): Promise<void>;
   extendChallengeDeadline(id: string): Promise<void>;
+  // Audio control (iOS)
+  stopAlarmSound(): void;
+  playAlarmSound(soundId: string, volume: number): void;
+  // Snooze count management (iOS)
+  resetSnoozeCount(id: string): void;
+  canSnooze(id: string, maxSnoozes: number): boolean;
+  // Challenge state (iOS - set by StopAlarmIntent)
+  getPendingChallengeAlarmId(): string | null;
+  getChallengeStartTime(): number | null;
+  clearChallengeState(): void;
+  // Debug
+  getSnoozeIntentLastRun(): { timestamp: number; alarmId: string } | null;
   addListener<K extends keyof ExpoAlarmEvents>(
     eventName: K,
     listener: ExpoAlarmEvents[K]
@@ -183,4 +195,99 @@ export function addChallengeStartedListener(
   callback: (event: ChallengeStartedEvent) => void
 ): Subscription {
   return ExpoAlarmModule.addListener('onChallengeStarted', callback);
+}
+
+// ============================================================================
+// Audio Control (iOS)
+// ============================================================================
+
+/**
+ * Stop the native alarm sound playback.
+ *
+ * iOS only - stops AVFoundation audio playback started by the native alarm scheduler.
+ */
+export function stopAlarmSound(): void {
+  ExpoAlarmModule.stopAlarmSound();
+}
+
+/**
+ * Play an alarm sound at media volume.
+ *
+ * iOS only - uses native AVFoundation with .playback category to play at media volume
+ * instead of ringer volume. This bypasses expo-audio's limitation where playsInSilentMode
+ * still uses ringer volume.
+ *
+ * @param soundId - The sound ID (filename without extension)
+ * @param volume - Volume level 0-1
+ */
+export function playAlarmSound(soundId: string, volume: number): void {
+  ExpoAlarmModule.playAlarmSound(soundId, volume);
+}
+
+// ============================================================================
+// Snooze Count Management (iOS)
+// ============================================================================
+
+/**
+ * Reset the snooze count for an alarm.
+ *
+ * iOS only - call this when an alarm is fully dismissed to reset the snooze limit.
+ */
+export function resetSnoozeCount(id: string): void {
+  ExpoAlarmModule.resetSnoozeCount(id);
+}
+
+/**
+ * Check if more snoozes are available for an alarm.
+ *
+ * iOS only - returns true if the snooze count is below the maximum.
+ */
+export function canSnooze(id: string, maxSnoozes: number = 3): boolean {
+  return ExpoAlarmModule.canSnooze(id, maxSnoozes);
+}
+
+// ============================================================================
+// Challenge State (iOS)
+// ============================================================================
+
+/**
+ * Get the alarm ID for a pending challenge.
+ *
+ * iOS only - returns the alarm ID if the user tapped Stop on the Lock Screen
+ * and the StopAlarmIntent stored challenge state.
+ */
+export function getPendingChallengeAlarmId(): string | null {
+  return ExpoAlarmModule.getPendingChallengeAlarmId();
+}
+
+/**
+ * Get the challenge start time (Unix timestamp in seconds).
+ *
+ * iOS only - returns when the challenge was started by StopAlarmIntent.
+ */
+export function getChallengeStartTime(): number | null {
+  return ExpoAlarmModule.getChallengeStartTime();
+}
+
+/**
+ * Clear the pending challenge state.
+ *
+ * iOS only - call this when the challenge is completed or cancelled.
+ */
+export function clearChallengeState(): void {
+  ExpoAlarmModule.clearChallengeState();
+}
+
+// ============================================================================
+// Debug
+// ============================================================================
+
+/**
+ * Get the last time the snooze intent ran (for debugging).
+ *
+ * iOS only - returns the timestamp and alarm ID if the SnoozeAlarmIntent
+ * executed, or null if it never ran.
+ */
+export function getSnoozeIntentLastRun(): { timestamp: number; alarmId: string } | null {
+  return ExpoAlarmModule.getSnoozeIntentLastRun();
 }

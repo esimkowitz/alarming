@@ -83,6 +83,68 @@ public class ExpoAlarmModule: Module {
         AsyncFunction("extendChallengeDeadline") { (id: String) in
             try await AlarmScheduler.shared.extendChallengeDeadline(id)
         }
+
+        // MARK: - Audio Control
+
+        // Stop native audio playback (for when JS needs to stop alarm sound)
+        Function("stopAlarmSound") {
+            Task { @MainActor in
+                AlarmScheduler.shared.stopAlarmSound()
+            }
+        }
+
+        // Play alarm sound at media volume (bypasses expo-audio's ringer volume issue)
+        Function("playAlarmSound") { (soundId: String, volume: Double) in
+            Task { @MainActor in
+                AlarmScheduler.shared.playSound(soundId: soundId, volume: Float(volume))
+            }
+        }
+
+        // MARK: - Snooze Count Management
+
+        // Reset snooze count for an alarm (call when alarm is fully dismissed)
+        Function("resetSnoozeCount") { (id: String) in
+            SnoozeCountManager.resetSnoozeCount(for: id)
+        }
+
+        // Check if more snoozes are available for an alarm
+        Function("canSnooze") { (id: String, maxSnoozes: Int) -> Bool in
+            SnoozeCountManager.canSnooze(alarmId: id, maxSnoozes: maxSnoozes)
+        }
+
+        // MARK: - Challenge State
+
+        // Get pending challenge alarm ID (set by StopAlarmIntent)
+        Function("getPendingChallengeAlarmId") { () -> String? in
+            UserDefaults.standard.string(forKey: "com.alarming.pendingChallengeAlarmId")
+        }
+
+        // Get challenge start time (set by StopAlarmIntent)
+        Function("getChallengeStartTime") { () -> Double? in
+            let time = UserDefaults.standard.double(forKey: "com.alarming.challengeStartTime")
+            return time > 0 ? time : nil
+        }
+
+        // Clear pending challenge state
+        Function("clearChallengeState") {
+            UserDefaults.standard.removeObject(forKey: "com.alarming.pendingChallengeAlarmId")
+            UserDefaults.standard.removeObject(forKey: "com.alarming.challengeStartTime")
+        }
+
+        // MARK: - Debug: Check if snooze intent ran
+
+        // Get last snooze intent run time (for debugging)
+        Function("getSnoozeIntentLastRun") { () -> [String: Any]? in
+            let time = UserDefaults.standard.double(forKey: "com.alarming.snoozeIntentLastRun")
+            let alarmId = UserDefaults.standard.string(forKey: "com.alarming.snoozeIntentLastAlarmId")
+            if time > 0 {
+                return [
+                    "timestamp": time,
+                    "alarmId": alarmId ?? ""
+                ]
+            }
+            return nil
+        }
     }
 }
 

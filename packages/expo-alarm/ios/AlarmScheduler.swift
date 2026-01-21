@@ -2,6 +2,7 @@ import Foundation
 import AlarmKit
 import ActivityKit
 import SwiftUI
+import AVFoundation
 
 /// Type alias for cleaner code
 typealias AlarmConfig = AlarmManager.AlarmConfiguration<AlarmingMetadata>
@@ -55,13 +56,104 @@ final class AlarmScheduler {
     /// Track challenge snooze timestamps for debouncing
     private var challengeSnoozeTimestamps: [String: Date] = [:]
 
+    /// Audio player for alarm sounds (uses media volume, not ringer volume)
+    private var audioPlayer: AVAudioPlayer?
+
+    /// Track which alarm UUID is currently playing audio
+    private var playingAudioForAlarm: UUID?
+
     private init() {
-        print("[AlarmScheduler] Initializing...")
+        NSLog("[AlarmScheduler] Initializing...")
         // Restore persisted mappings first
         restoreMappings()
+        configureAudioSession()
         // Start observing immediately on init - don't wait for JS
         startObserving()
-        print("[AlarmScheduler] Observation started in init")
+        NSLog("[AlarmScheduler] Observation started in init")
+    }
+
+    // MARK: - Audio Session
+
+    /// Configure audio session for background playback at media volume
+    private func configureAudioSession() {
+        do {
+            let session = AVAudioSession.sharedInstance()
+            // Use .playback category for media volume (not ringer volume)
+            try session.setCategory(.playback, mode: .default, options: [])
+            try session.setActive(true)
+        } catch {
+            print("[AlarmScheduler] Failed to configure audio session: \(error)")
+        }
+    }
+
+    /// Play alarm sound for a given alarm
+    private func playAlarmSound(alarmUUID: UUID) {
+        // Don't play if already playing for this alarm
+        guard playingAudioForAlarm != alarmUUID else { return }
+
+        // Get soundId from our cache
+        let soundId = alarmSoundMap[alarmUUID] ?? "bell"
+        let soundFileName = soundId.hasSuffix(".wav") ? soundId : "\(soundId).wav"
+
+        // Find sound file in bundle
+        guard let soundURL = Bundle.main.url(forResource: soundFileName.replacingOccurrences(of: ".wav", with: ""), withExtension: "wav") else {
+            print("[AlarmScheduler] Sound file not found: \(soundFileName)")
+            return
+        }
+
+        do {
+            // Ensure audio session is active
+            try AVAudioSession.sharedInstance().setActive(true)
+
+            // Create and configure player
+            audioPlayer = try AVAudioPlayer(contentsOf: soundURL)
+            audioPlayer?.numberOfLoops = -1  // Loop indefinitely
+            audioPlayer?.prepareToPlay()
+            audioPlayer?.play()
+
+            playingAudioForAlarm = alarmUUID
+            print("[AlarmScheduler] Playing alarm sound: \(soundFileName)")
+        } catch {
+            print("[AlarmScheduler] Failed to play alarm sound: \(error)")
+        }
+    }
+
+    /// Stop the currently playing alarm sound
+    func stopAlarmSound() {
+        audioPlayer?.stop()
+        audioPlayer = nil
+        playingAudioForAlarm = nil
+    }
+
+    /// Play alarm sound by soundId at specified volume (for JS calls)
+    /// This uses AVFoundation with .playback category for media volume
+    func playSound(soundId: String, volume: Float) {
+        let soundFileName = soundId.hasSuffix(".wav") ? soundId : "\(soundId).wav"
+
+        guard let soundURL = Bundle.main.url(forResource: soundFileName.replacingOccurrences(of: ".wav", with: ""), withExtension: "wav") else {
+            print("[AlarmScheduler] Sound file not found: \(soundFileName)")
+            return
+        }
+
+        do {
+            // Ensure audio session is configured for media volume
+            configureAudioSession()
+            try AVAudioSession.sharedInstance().setActive(true)
+
+            // Stop any existing playback
+            stopAlarmSound()
+
+            // Create and configure player
+            audioPlayer = try AVAudioPlayer(contentsOf: soundURL)
+            audioPlayer?.numberOfLoops = -1  // Loop indefinitely
+            audioPlayer?.volume = volume
+            audioPlayer?.prepareToPlay()
+            audioPlayer?.play()
+
+            print("[AlarmScheduler] Playing sound at media volume: \(soundFileName), volume: \(volume)")
+        } catch {
+            print("[AlarmScheduler] Failed to play sound: \(error)")
+        }
     }
 
     // MARK: - Persistence
@@ -136,18 +228,26 @@ final class AlarmScheduler {
     // MARK: - Scheduling
 
     func scheduleAlarm(_ config: AlarmConfigRecord) async throws {
+        let snoozeEnabled = config.snoozeEnabled ?? true
+        let snoozeDurationMinutes = config.snoozeDurationMinutes ?? 10
+        let maxSnoozes = config.maxSnoozes ?? 3
+
         let metadata = AlarmingMetadata(
             alarmId: config.id,
             label: config.label,
             soundId: config.soundId,
-            snoozeEnabled: config.snoozeEnabled ?? true,
-            snoozeDurationMinutes: config.snoozeDurationMinutes ?? 10,
+            snoozeEnabled: snoozeEnabled,
+            snoozeDurationMinutes: snoozeDurationMinutes,
+            maxSnoozes: maxSnoozes,
             customData: config.data,
             isSnooze: false,
             hour: config.schedule.hour,
             minute: config.schedule.minute,
             repeatDays: config.schedule.repeatDays
         )
+
+        // Reset snooze count when scheduling a new alarm
+        SnoozeCountManager.resetSnoozeCount(for: config.id)
 
         // Create alarm buttons
         let stopButton = AlarmButton(
@@ -156,11 +256,30 @@ final class AlarmScheduler {
             systemImageName: "stop.circle"
         )
 
-        // Create alert presentation
-        let alertPresentation = AlarmPresentation.Alert(
-            title: LocalizedStringResource(stringLiteral: config.label ?? "Alarm"),
-            stopButton: stopButton
+        let snoozeButton = AlarmButton(
+            text: "Snooze",
+            textColor: .white,
+            systemImageName: "moon.zzz"
         )
+
+        // Create alert presentation with both Stop and Snooze buttons
+        // IMPORTANT: secondaryButtonBehavior is REQUIRED when using secondaryButton
+        // .countdown = built-in snooze (system handles it automatically)
+        // .custom = execute our SnoozeAlarmIntent (allows custom duration, snooze tracking)
+        let alertPresentation: AlarmPresentation.Alert
+        if snoozeEnabled {
+            alertPresentation = AlarmPresentation.Alert(
+                title: LocalizedStringResource(stringLiteral: config.label ?? "Alarm"),
+                stopButton: stopButton,
+                secondaryButton: snoozeButton,
+                secondaryButtonBehavior: .custom  // Execute our SnoozeAlarmIntent
+            )
+        } else {
+            alertPresentation = AlarmPresentation.Alert(
+                title: LocalizedStringResource(stringLiteral: config.label ?? "Alarm"),
+                stopButton: stopButton
+            )
+        }
 
         // Create alarm attributes with our metadata
         let attributes = AlarmAttributes<AlarmingMetadata>(
@@ -179,22 +298,41 @@ final class AlarmScheduler {
         // Resolve sound
         let sound = resolveSound(config.soundId)
 
-        // Create the alarm configuration
-        let alarmConfig = AlarmConfig.alarm(
-            schedule: schedule,
-            attributes: attributes,
-            sound: sound
-        )
+        // Create the alarm configuration with StopAlarmIntent and SnoozeAlarmIntent
+        let stopIntent = StopAlarmIntent(alarmId: config.id)
+        let snoozeIntent = SnoozeAlarmIntent(alarmId: config.id)
+
+        let alarmConfig: AlarmConfig
+        if snoozeEnabled {
+            alarmConfig = AlarmConfig.alarm(
+                schedule: schedule,
+                attributes: attributes,
+                stopIntent: stopIntent,
+                secondaryIntent: snoozeIntent,
+                sound: sound
+            )
+        } else {
+            alarmConfig = AlarmConfig.alarm(
+                schedule: schedule,
+                attributes: attributes,
+                stopIntent: stopIntent,
+                sound: sound
+            )
+        }
 
         // Schedule with AlarmKit
+        let newUUID = UUID()
+        print("[AlarmScheduler] Scheduling alarm \(config.id) with UUID \(newUUID), hour: \(config.schedule.hour), minute: \(config.schedule.minute)")
+
         let alarm = try await alarmManager.schedule(
-            id: UUID(),
+            id: newUUID,
             configuration: alarmConfig
         )
 
         // Track the mapping
         alarmIdMap[alarm.id] = config.id
         alarmSoundMap[alarm.id] = config.soundId ?? "bell"
+        print("[AlarmScheduler] Successfully scheduled alarm \(config.id)")
     }
 
     private func createSchedule(hour: Int, minute: Int, repeatDays: [Int]) -> Alarm.Schedule {
@@ -312,12 +450,24 @@ final class AlarmScheduler {
 
     // MARK: - Snooze / Dismiss
 
-    func snoozeAlarm(_ id: String, durationMinutes: Int) async throws {
+    func snoozeAlarm(_ id: String, durationMinutes: Int, maxSnoozes: Int = 3) async throws {
         // Find the alarm
         for await alarms in alarmManager.alarmUpdates {
             for alarm in alarms {
                 if let alarmId = alarmIdMap[alarm.id], alarmId == id {
-                    // Cancel current alarm (AlarmKit stops audio automatically)
+                    // Stop audio playback
+                    if playingAudioForAlarm == alarm.id {
+                        stopAlarmSound()
+                    }
+
+                    // Get original metadata to preserve settings
+                    let originalSoundId = alarmSoundMap[alarm.id] ?? "bell"
+
+                    // Check if more snoozes are allowed
+                    let currentSnoozeCount = SnoozeCountManager.getSnoozeCount(for: id)
+                    let canSnoozeAgain = currentSnoozeCount < maxSnoozes
+
+                    // Cancel current alarm
                     try alarmManager.cancel(id: alarm.id)
                     alertedAlarms.remove(alarm.id)
                     alarmIdMap.removeValue(forKey: alarm.id)
@@ -329,14 +479,36 @@ final class AlarmScheduler {
                         systemImageName: "stop.circle"
                     )
 
-                    let alertPresentation = AlarmPresentation.Alert(
-                        title: LocalizedStringResource(stringLiteral: "Snoozed Alarm"),
-                        stopButton: stopButton
+                    let snoozeButton = AlarmButton(
+                        text: "Snooze",
+                        textColor: .white,
+                        systemImageName: "moon.zzz"
                     )
 
-                    // Create snooze metadata
+                    // Create alert presentation with snooze button if more snoozes available
+                    // IMPORTANT: secondaryButtonBehavior is REQUIRED when using secondaryButton
+                    let alertPresentation: AlarmPresentation.Alert
+                    if canSnoozeAgain {
+                        alertPresentation = AlarmPresentation.Alert(
+                            title: LocalizedStringResource(stringLiteral: "Snoozed Alarm"),
+                            stopButton: stopButton,
+                            secondaryButton: snoozeButton,
+                            secondaryButtonBehavior: .custom
+                        )
+                    } else {
+                        alertPresentation = AlarmPresentation.Alert(
+                            title: LocalizedStringResource(stringLiteral: "Snoozed Alarm"),
+                            stopButton: stopButton
+                        )
+                    }
+
+                    // Create snooze metadata preserving settings
                     let metadata = AlarmingMetadata(
                         alarmId: id,
+                        soundId: originalSoundId,
+                        snoozeEnabled: true,
+                        snoozeDurationMinutes: durationMinutes,
+                        maxSnoozes: maxSnoozes,
                         isSnooze: true
                     )
 
@@ -346,17 +518,34 @@ final class AlarmScheduler {
                         tintColor: .blue
                     )
 
+                    // Create intents
+                    let stopIntent = StopAlarmIntent(alarmId: id)
+                    let snoozeIntent = SnoozeAlarmIntent(alarmId: id)
+
                     // Use timer for snooze (countdown from now)
-                    let snoozeConfig = AlarmConfig.timer(
-                        duration: TimeInterval(durationMinutes * 60),
-                        attributes: attributes
-                    )
+                    // IMPORTANT: When using .custom behavior, we MUST provide secondaryIntent
+                    let snoozeConfig: AlarmConfig
+                    if canSnoozeAgain {
+                        snoozeConfig = AlarmConfig.timer(
+                            duration: TimeInterval(durationMinutes * 60),
+                            attributes: attributes,
+                            stopIntent: stopIntent,
+                            secondaryIntent: snoozeIntent
+                        )
+                    } else {
+                        snoozeConfig = AlarmConfig.timer(
+                            duration: TimeInterval(durationMinutes * 60),
+                            attributes: attributes,
+                            stopIntent: stopIntent
+                        )
+                    }
 
                     let newAlarm = try await alarmManager.schedule(
                         id: UUID(),
                         configuration: snoozeConfig
                     )
                     alarmIdMap[newAlarm.id] = id
+                    alarmSoundMap[newAlarm.id] = originalSoundId
                     return
                 }
             }
@@ -368,10 +557,22 @@ final class AlarmScheduler {
         for await alarms in alarmManager.alarmUpdates {
             for alarm in alarms {
                 if let alarmId = alarmIdMap[alarm.id], alarmId == id {
-                    // Cancel the alarm (AlarmKit stops audio automatically)
+                    // Stop audio playback
+                    if playingAudioForAlarm == alarm.id {
+                        stopAlarmSound()
+                    }
+
+                    // Cancel the alarm
                     try alarmManager.cancel(id: alarm.id)
                     alertedAlarms.remove(alarm.id)
                     alarmIdMap.removeValue(forKey: alarm.id)
+
+                    // Reset snooze count when alarm is dismissed
+                    SnoozeCountManager.resetSnoozeCount(for: id)
+
+                    // Clear any pending challenge state
+                    UserDefaults.standard.removeObject(forKey: "com.alarming.pendingChallengeAlarmId")
+                    UserDefaults.standard.removeObject(forKey: "com.alarming.challengeStartTime")
 
                     // Note: For repeating alarms, AlarmKit should automatically
                     // reschedule them. If not, we'd need to store the original
@@ -500,20 +701,28 @@ final class AlarmScheduler {
 
                     switch alarm.state {
                     case .alerting:
-                        // Alarm is currently firing - AlarmKit handles audio natively
+                        // Alarm is currently firing
                         if !alertedAlarms.contains(alarm.id) {
                             alertedAlarms.insert(alarm.id)
+                            // Play alarm sound using AVFoundation (media volume)
+                            playAlarmSound(alarmUUID: alarm.id)
                             // Emit JS event
                             emitAlarmFired(alarmId: alarmId)
                         }
 
                     case .countdown:
                         // Alarm is scheduled/waiting OR was just snoozed
+                        // Stop audio if this alarm was playing
+                        if playingAudioForAlarm == alarm.id {
+                            stopAlarmSound()
+                        }
                         alertedAlarms.remove(alarm.id)
 
                     default:
-                        // Alarm dismissed or other state
-                        break
+                        // Alarm dismissed or other state - stop audio
+                        if playingAudioForAlarm == alarm.id {
+                            stopAlarmSound()
+                        }
                     }
                 }
             }
