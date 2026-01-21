@@ -33,6 +33,7 @@ export async function scheduleAlarm(alarm: Alarm): Promise<void> {
     soundId: alarm.soundId,
     snoozeEnabled: alarm.maxSnoozes > 0,
     snoozeDurationMinutes: alarm.snoozeDurationMinutes,
+    challengeType: alarm.challengeType,
     data: {
       challengeType: alarm.challengeType,
       challengeConfig: alarm.challengeConfig,

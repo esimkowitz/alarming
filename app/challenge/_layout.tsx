@@ -1,9 +1,8 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { StyleSheet, View, Text, Pressable } from 'react-native';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { StyleSheet, View, Text } from 'react-native';
+import { Stack, useLocalSearchParams } from 'expo-router';
 
 import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
-import { dismissAlarm } from '@/lib/scheduling';
 import * as ExpoAlarm from 'expo-alarm';
 
 /**
@@ -12,10 +11,9 @@ import * as ExpoAlarm from 'expo-alarm';
  * Audio continues playing (handled by AlarmKit natively) until challenge is completed.
  */
 export default function ChallengeLayout() {
-  const router = useRouter();
   const { alarmId } = useLocalSearchParams<{ alarmId: string }>();
 
-  const { activeAlarm, completeChallenge, extendChallengeDeadline } = useActiveAlarmStore();
+  const { activeAlarm, extendChallengeDeadline } = useActiveAlarmStore();
   const [remainingSeconds, setRemainingSeconds] = useState(60);
 
   // Track last interaction time for JS-side debouncing
@@ -56,20 +54,6 @@ export default function ChallengeLayout() {
     }
   }, [alarmId, extendChallengeDeadline]);
 
-  // Handle challenge completion
-  const handleComplete = useCallback(async () => {
-    if (!alarmId) return;
-
-    // Dismiss the alarm (AlarmKit stops audio)
-    await dismissAlarm(alarmId);
-    completeChallenge();
-
-    // Navigate home
-    if (router.canGoBack()) {
-      router.dismissAll();
-    }
-    router.replace('/');
-  }, [alarmId, completeChallenge, router]);
 
   // Format remaining time
   const formatTime = (seconds: number) => {
@@ -105,11 +89,6 @@ export default function ChallengeLayout() {
         <Stack.Screen name="qr" options={{ title: 'Scan QR Code' }} />
         <Stack.Screen name="nfc" options={{ title: 'Tap NFC Tag' }} />
       </Stack>
-
-      {/* Temporary completion button - placeholder until real challenges are implemented */}
-      <Pressable style={styles.completeButton} onPress={handleComplete}>
-        <Text style={styles.completeButtonText}>Complete Challenge</Text>
-      </Pressable>
     </View>
   );
 }
@@ -135,20 +114,5 @@ const styles = StyleSheet.create({
   },
   countdownUrgent: {
     color: '#ff3b30',
-  },
-  completeButton: {
-    position: 'absolute',
-    bottom: 50,
-    left: 20,
-    right: 20,
-    backgroundColor: '#34c759',
-    paddingVertical: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  completeButtonText: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: '600',
   },
 });
