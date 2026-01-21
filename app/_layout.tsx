@@ -19,7 +19,10 @@ import {
   useAlarmEvent,
   type AlarmFiredEvent,
 } from '@/lib/scheduling';
-import { playAlarmSound } from '@/lib/audio/player';
+import {
+  addChallengeStartedListener,
+  type ChallengeStartedEvent,
+} from 'expo-alarm';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -77,22 +80,35 @@ export default function RootLayout() {
     // Set active alarm state
     useActiveAlarmStore.getState().startAlarm(alarmId);
 
-    try {
-      // On iOS, native AVFoundation handles audio playback (uses media volume)
-      // On Android, the foreground service handles audio
-      // JS-side audio is not needed anymore
+    // AlarmKit handles audio natively on iOS
+    // On Android, the foreground service handles audio
+    // Navigate to ringing screen
+    router.push(`/ringing/${alarmId}`);
+  }, []);
 
-      // Navigate to ringing screen
-      router.push(`/ringing/${alarmId}`);
-    } catch (error) {
-      console.error('Failed to handle alarm:', error);
-      // Still navigate to ringing screen
-      router.push(`/ringing/${alarmId}`);
-    }
+  // Handle challenge started event (user tapped Stop with challenge configured)
+  const handleChallengeStarted = useCallback((event: ChallengeStartedEvent) => {
+    const { alarmId } = event;
+
+    // Find the alarm to get challenge type
+    const alarm = useAlarmsStore.getState().alarms.find((a) => a.id === alarmId);
+    if (!alarm || !alarm.challengeType || alarm.challengeType === 'none') return;
+
+    // Enter challenge mode in the store
+    useActiveAlarmStore.getState().startChallengeMode();
+
+    // Navigate to challenge screen
+    router.push(`/challenge/${alarm.challengeType}?alarmId=${alarmId}`);
   }, []);
 
   // Listen for alarm events
   useAlarmEvent(handleAlarmFired);
+
+  // Listen for challenge started events
+  useEffect(() => {
+    const subscription = addChallengeStartedListener(handleChallengeStarted);
+    return () => subscription.remove();
+  }, [handleChallengeStarted]);
 
   useEffect(() => {
     if (error) throw error;

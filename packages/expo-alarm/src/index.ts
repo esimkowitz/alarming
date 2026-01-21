@@ -11,8 +11,14 @@ import type {
 export * from './ExpoAlarm.types';
 export { useAlarmEvent } from './useAlarmEvent';
 
+export interface ChallengeStartedEvent {
+  alarmId: string;
+  deadline: number; // Unix timestamp in milliseconds
+}
+
 type ExpoAlarmEvents = {
   onAlarmFired: (event: AlarmFiredEvent) => void;
+  onChallengeStarted: (event: ChallengeStartedEvent) => void;
 };
 
 interface ExpoAlarmModuleType {
@@ -25,7 +31,8 @@ interface ExpoAlarmModuleType {
   getScheduledAlarm(id: string): Promise<ScheduledAlarm | null>;
   snoozeAlarm(id: string, durationMinutes: number): Promise<void>;
   dismissAlarm(id: string): Promise<void>;
-  stopAlarmSound(): void;
+  stopAlarm(id: string, hasChallenge: boolean): Promise<void>;
+  extendChallengeDeadline(id: string): Promise<void>;
   addListener<K extends keyof ExpoAlarmEvents>(
     eventName: K,
     listener: ExpoAlarmEvents[K]
@@ -125,13 +132,32 @@ export async function dismissAlarm(id: string): Promise<void> {
   return ExpoAlarmModule.dismissAlarm(id);
 }
 
+// ============================================================================
+// Challenge-Aware Stop
+// ============================================================================
+
 /**
- * Stop the native alarm sound playback.
+ * Stop an alarm with challenge awareness.
  *
- * iOS only - stops AVFoundation audio playback started by the native alarm scheduler.
+ * - If hasChallenge is false: dismisses immediately
+ * - If hasChallenge is true: schedules a 60s "challenge snooze" and emits onChallengeStarted
+ *
+ * @param id - The alarm ID
+ * @param hasChallenge - Whether the alarm has a challenge configured
  */
-export function stopAlarmSound(): void {
-  ExpoAlarmModule.stopAlarmSound();
+export async function stopAlarm(id: string, hasChallenge: boolean): Promise<void> {
+  return ExpoAlarmModule.stopAlarm(id, hasChallenge);
+}
+
+/**
+ * Extend the challenge deadline by rescheduling the 60s timer.
+ * Call this when the user interacts with the challenge to prevent timeout.
+ * Includes debouncing (2s minimum between extensions).
+ *
+ * @param id - The alarm ID
+ */
+export async function extendChallengeDeadline(id: string): Promise<void> {
+  return ExpoAlarmModule.extendChallengeDeadline(id);
 }
 
 // ============================================================================
@@ -145,4 +171,16 @@ export function stopAlarmSound(): void {
  */
 export function addAlarmFiredListener(callback: (event: AlarmFiredEvent) => void): Subscription {
   return ExpoAlarmModule.addListener('onAlarmFired', callback);
+}
+
+/**
+ * Add a listener for when a challenge snooze is scheduled.
+ * This is emitted when stopAlarm is called with hasChallenge=true.
+ *
+ * @returns A subscription that can be removed with `.remove()`
+ */
+export function addChallengeStartedListener(
+  callback: (event: ChallengeStartedEvent) => void
+): Subscription {
+  return ExpoAlarmModule.addListener('onChallengeStarted', callback);
 }

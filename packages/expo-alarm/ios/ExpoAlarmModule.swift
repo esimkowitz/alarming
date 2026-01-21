@@ -9,13 +9,16 @@ public class ExpoAlarmModule: Module {
     public func definition() -> ModuleDefinition {
         Name("ExpoAlarm")
 
-        Events("onAlarmFired")
+        Events("onAlarmFired", "onChallengeStarted")
 
         // Initialize scheduler and event forwarding
         OnCreate {
             Task { @MainActor in
                 AlarmScheduler.shared.onAlarmFired = { [weak self] event in
                     self?.sendEvent("onAlarmFired", event)
+                }
+                AlarmScheduler.shared.onChallengeStarted = { [weak self] event in
+                    self?.sendEvent("onChallengeStarted", event)
                 }
                 AlarmScheduler.shared.startObserving()
             }
@@ -71,11 +74,14 @@ public class ExpoAlarmModule: Module {
             try await AlarmScheduler.shared.dismissAlarm(id)
         }
 
-        // Stop native audio playback (for when JS needs to stop alarm sound)
-        Function("stopAlarmSound") {
-            Task { @MainActor in
-                AlarmScheduler.shared.stopAlarmSound()
-            }
+        // MARK: - Challenge-Aware Stop
+
+        AsyncFunction("stopAlarm") { (id: String, hasChallenge: Bool) in
+            try await AlarmScheduler.shared.stopAlarm(id, hasChallenge: hasChallenge)
+        }
+
+        AsyncFunction("extendChallengeDeadline") { (id: String) in
+            try await AlarmScheduler.shared.extendChallengeDeadline(id)
         }
     }
 }
