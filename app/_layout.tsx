@@ -158,34 +158,10 @@ function RootLayoutNav() {
           }}
         />
         <Stack.Screen
-          name="challenge/qr"
+          name="challenge"
           options={{
-            title: 'Scan QR Code',
             headerShown: false,
-            gestureEnabled: false,
-          }}
-        />
-        <Stack.Screen
-          name="challenge/nfc"
-          options={{
-            title: 'Scan NFC Tag',
-            headerShown: false,
-            gestureEnabled: false,
-          }}
-        />
-        <Stack.Screen
-          name="challenge/math"
-          options={{
-            title: 'Math Challenge',
-            headerShown: false,
-            gestureEnabled: false,
-          }}
-        />
-        <Stack.Screen
-          name="challenge/memory"
-          options={{
-            title: 'Memory Game',
-            headerShown: false,
+            presentation: 'fullScreenModal',
             gestureEnabled: false,
           }}
         />
