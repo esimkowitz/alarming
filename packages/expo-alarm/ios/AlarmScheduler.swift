@@ -3,6 +3,7 @@ import AlarmKit
 import ActivityKit
 import SwiftUI
 import AVFoundation
+import AppIntents
 
 /// Type alias for cleaner code
 typealias AlarmConfig = AlarmManager.AlarmConfiguration<AlarmingMetadata>
@@ -298,8 +299,12 @@ final class AlarmScheduler {
         // Resolve sound
         let sound = resolveSound(config.soundId)
 
-        // Create the alarm configuration with StopAlarmIntent and SnoozeAlarmIntent
-        let stopIntent = StopAlarmIntent(alarmId: config.id)
+        // Create the alarm configuration with appropriate stop intent and SnoozeAlarmIntent
+        // Choose stop intent based on whether alarm has a challenge configured
+        let hasChallenge = config.challengeType != nil && config.challengeType != "none"
+        let stopIntent: any LiveActivityIntent = hasChallenge
+            ? StopAlarmWithChallengeIntent(alarmId: config.id)
+            : StopAlarmNoChallengeIntent(alarmId: config.id)
         let snoozeIntent = SnoozeAlarmIntent(alarmId: config.id)
 
         let alarmConfig: AlarmConfig

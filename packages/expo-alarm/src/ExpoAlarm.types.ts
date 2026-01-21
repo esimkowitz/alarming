@@ -29,6 +29,8 @@ export interface AlarmConfig {
   snoozeDurationMinutes?: number;
   /** Maximum number of snoozes allowed (default: 3, iOS only) */
   maxSnoozes?: number;
+  /** Challenge type for this alarm (iOS only - determines stop button behavior) */
+  challengeType?: 'none' | 'qr' | 'nfc' | 'math' | 'memory';
   /** Custom data passed back when alarm fires */
   data?: Record<string, unknown>;
 }

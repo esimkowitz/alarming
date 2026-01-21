@@ -2,26 +2,24 @@ import AppIntents
 import AlarmKit
 import UIKit
 
+// MARK: - StopAlarmWithChallengeIntent
+
 /**
- * App Intent for the Stop button on the AlarmKit Lock Screen UI.
+ * App Intent for the Stop button when the alarm HAS a challenge configured.
  *
  * When tapped, this intent:
- * 1. Opens the app to the challenge screen
+ * 1. Opens the app to the challenge screen (openAppWhenRun = true)
  * 2. Stores challenge state for the countdown timer
  * 3. The challenge screen shows a 60s countdown before audio resumes
  *
  * Uses LiveActivityIntent which is required for AlarmKit intents.
- * Includes openAppWhenRun to bring app to foreground.
- *
- * Note: The alarmId is passed as a String (not @Parameter) because AlarmKit
- * serializes the intent when scheduling. We store a copy per-alarm.
  */
 @available(iOS 26.0, *)
-public struct StopAlarmIntent: LiveActivityIntent {
+public struct StopAlarmWithChallengeIntent: LiveActivityIntent {
     public static var title: LocalizedStringResource = "Stop Alarm"
     public static var description = IntentDescription("Stop the alarm and open the challenge screen")
 
-    // Open the app when this intent runs
+    // Open the app when this intent runs - required for challenge flow
     public static var openAppWhenRun: Bool = true
 
     /// The alarm ID to stop - stored as a simple property, not @Parameter
@@ -38,7 +36,7 @@ public struct StopAlarmIntent: LiveActivityIntent {
 
     @MainActor
     public func perform() async throws -> some IntentResult {
-        print("[StopAlarmIntent] Performing for alarm: \(alarmId)")
+        print("[StopAlarmWithChallengeIntent] Performing for alarm: \(alarmId)")
 
         // Store the alarm ID for the challenge screen to pick up
         if !alarmId.isEmpty {
@@ -55,13 +53,50 @@ public struct StopAlarmIntent: LiveActivityIntent {
     }
 }
 
+// MARK: - StopAlarmNoChallengeIntent
+
 /**
- * Helper to create a StopAlarmIntent for use with AlarmKit scheduling.
+ * App Intent for the Stop button when the alarm has NO challenge configured.
+ *
+ * When tapped, this intent dismisses the alarm directly without opening the app.
+ * This provides a seamless experience - user taps Stop and the alarm silently dismisses.
+ *
+ * Uses LiveActivityIntent which is required for AlarmKit intents.
  */
 @available(iOS 26.0, *)
-extension StopAlarmIntent {
-    /// Create an intent configured for a specific alarm
-    public static func intent(for alarmId: String) -> StopAlarmIntent {
-        return StopAlarmIntent(alarmId: alarmId)
+public struct StopAlarmNoChallengeIntent: LiveActivityIntent {
+    public static var title: LocalizedStringResource = "Dismiss Alarm"
+    public static var description = IntentDescription("Dismiss the alarm without opening the app")
+
+    // Do NOT open the app - just dismiss silently
+    public static var openAppWhenRun: Bool = false
+
+    /// The alarm ID to dismiss
+    public var alarmId: String
+
+    public init() {
+        self.alarmId = ""
+    }
+
+    public init(alarmId: String) {
+        self.alarmId = alarmId
+    }
+
+    @MainActor
+    public func perform() async throws -> some IntentResult {
+        print("[StopAlarmNoChallengeIntent] Dismissing alarm: \(alarmId)")
+
+        if !alarmId.isEmpty {
+            // Dismiss directly without opening the app
+            try await AlarmScheduler.shared.dismissAlarm(alarmId)
+        }
+
+        return .result()
     }
 }
+
+// MARK: - Backward Compatibility
+
+/// Type alias for backward compatibility - maps to the challenge version
+@available(iOS 26.0, *)
+public typealias StopAlarmIntent = StopAlarmWithChallengeIntent

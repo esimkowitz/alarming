@@ -21,8 +21,11 @@ import {
 } from '@/lib/scheduling';
 import {
   addChallengeStartedListener,
+  getPendingChallengeAlarmId,
+  clearChallengeState,
   type ChallengeStartedEvent,
 } from 'expo-alarm';
+import * as Linking from 'expo-linking';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -109,6 +112,58 @@ export default function RootLayout() {
     const subscription = addChallengeStartedListener(handleChallengeStarted);
     return () => subscription.remove();
   }, [handleChallengeStarted]);
+
+  // Handle deep link for stop intent (alarming://challenge/stop?alarmId={id})
+  const handleDeepLink = useCallback((url: string) => {
+    const parsed = Linking.parse(url);
+    // Check for challenge stop intent: alarming://challenge/stop?alarmId={id}
+    if (parsed.path === 'challenge/stop' && parsed.queryParams?.alarmId) {
+      const alarmId = parsed.queryParams.alarmId as string;
+      const alarm = useAlarmsStore.getState().alarms.find((a) => a.id === alarmId);
+
+      if (alarm?.challengeType && alarm.challengeType !== 'none') {
+        // Start challenge mode and navigate directly to challenge screen
+        useActiveAlarmStore.getState().startChallengeMode();
+        router.replace(`/challenge/${alarm.challengeType}?alarmId=${alarmId}`);
+        clearChallengeState();
+      }
+    }
+  }, []);
+
+  // Listen for deep links (app opened from stop intent)
+  useEffect(() => {
+    if (!dbReady) return;
+
+    // Handle URL when app opens from stop intent
+    async function handleInitialURL() {
+      const url = await Linking.getInitialURL();
+      if (url) handleDeepLink(url);
+    }
+
+    // Handle URL when app is already open
+    const subscription = Linking.addEventListener('url', ({ url }) => {
+      handleDeepLink(url);
+    });
+
+    handleInitialURL();
+    return () => subscription.remove();
+  }, [dbReady, handleDeepLink]);
+
+  // Fallback: Check for pending challenge from UserDefaults on app resume
+  // (in case deep link wasn't received due to race conditions)
+  useEffect(() => {
+    if (!dbReady) return;
+
+    const pendingAlarmId = getPendingChallengeAlarmId();
+    if (pendingAlarmId) {
+      const alarm = useAlarmsStore.getState().alarms.find((a) => a.id === pendingAlarmId);
+      if (alarm?.challengeType && alarm.challengeType !== 'none') {
+        useActiveAlarmStore.getState().startChallengeMode();
+        router.replace(`/challenge/${alarm.challengeType}?alarmId=${pendingAlarmId}`);
+        clearChallengeState();
+      }
+    }
+  }, [dbReady]);
 
   useEffect(() => {
     if (error) throw error;
