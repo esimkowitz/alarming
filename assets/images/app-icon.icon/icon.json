@@ -58,7 +58,7 @@
           "image-name" : "icon.png",
           "name" : "alarming-icon",
           "position" : {
-            "scale" : 1.5,
+            "scale" : 0.8,
             "translation-in-points" : [
               0,
               -28.672138508589
