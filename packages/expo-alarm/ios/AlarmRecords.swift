@@ -42,5 +42,8 @@ struct AlarmConfigRecord: Record {
     var snoozeDurationMinutes: Int?
 
     @Field
+    var maxSnoozes: Int?
+
+    @Field
     var data: [String: Any]?
 }
