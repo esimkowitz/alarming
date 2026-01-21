@@ -22,7 +22,6 @@ import {
   requestNotificationPermissions,
   refreshAllNotificationWindows,
 } from '@/lib/scheduling';
-import { playAlarmSound } from '@/lib/audio/player';
 import * as ExpoAlarm from 'expo-alarm';
 
 export { ErrorBoundary } from 'expo-router';
@@ -71,6 +70,17 @@ export default function RootLayout() {
     }
   }, [dbReady]);
 
+  // Listen for Stop button pressed on Lock Screen UI (works when app is running)
+  useEffect(() => {
+    const subscription = ExpoAlarm.addStopPressedListener((event) => {
+      console.log('[RootLayout] Stop pressed for alarm:', event.alarmId);
+      // Navigate to challenge screen
+      router.push(`/challenge/stop?alarmId=${event.alarmId}`);
+    });
+
+    return () => subscription.remove();
+  }, []);
+
   // Initialize alarm system
   useEffect(() => {
     if (!dbReady) return;
@@ -96,7 +106,9 @@ export default function RootLayout() {
 
           // Schedule notification rolling window for iOS
           if (Platform.OS === 'ios') {
+            console.log('[initializeAlarms] Scheduling notification rolling windows...');
             await refreshAllNotificationWindows(alarms);
+            console.log('[initializeAlarms] Notification windows scheduled');
           }
         }
       } catch (error) {

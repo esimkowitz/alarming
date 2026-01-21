@@ -41,11 +41,16 @@ public struct StopAlarmIntent: LiveActivityIntent {
         print("[StopAlarmIntent] Performing for alarm: \(alarmId)")
 
         // Store the alarm ID for the challenge screen to pick up
+        // This is the fallback for cold start scenarios
         if !alarmId.isEmpty {
             UserDefaults.standard.set(alarmId, forKey: "com.alarming.pendingChallengeAlarmId")
             UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "com.alarming.challengeStartTime")
 
-            // Open the app via deep link to the challenge screen
+            // Emit JS event - this is the primary mechanism when app is running
+            AlarmEventEmitter.emitStopPressed(alarmId: alarmId)
+
+            // Open the app via deep link (brings app to foreground)
+            // Note: openAppWhenRun should handle this, but explicit open ensures it works
             if let url = URL(string: "alarming://challenge/stop?alarmId=\(alarmId)") {
                 await UIApplication.shared.open(url)
             }

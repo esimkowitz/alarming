@@ -9,11 +9,15 @@ public class ExpoAlarmModule: Module {
     public func definition() -> ModuleDefinition {
         Name("ExpoAlarm")
 
-        Events("onAlarmFired")
+        Events("onAlarmFired", "onStopPressed")
 
         // Initialize scheduler and event forwarding
         OnCreate { [weak self] in
             NSLog("[ExpoAlarmModule] OnCreate starting")
+            // Initialize the event emitter so external code (like StopAlarmIntent) can emit events
+            if let module = self {
+                AlarmEventEmitter.initialize(module)
+            }
             Task { @MainActor in
                 NSLog("[ExpoAlarmModule] OnCreate Task starting on MainActor")
                 AlarmScheduler.shared.onAlarmFired = { event in
@@ -57,6 +61,13 @@ public class ExpoAlarmModule: Module {
 
         AsyncFunction("cancelAlarm") { (id: String) in
             try await AlarmScheduler.shared.cancelAlarm(id)
+        }
+
+        // Cancel only the AlarmKit alarm (not notifications)
+        // Called from notification handler when notification successfully wakes app
+        // to prevent AlarmKit's audio session from interrupting JS audio
+        AsyncFunction("cancelAlarmKitOnly") { (id: String) in
+            try await AlarmScheduler.shared.cancelAlarmKitOnly(id)
         }
 
         AsyncFunction("cancelAllAlarms") {
@@ -157,7 +168,14 @@ public enum AlarmEventEmitter {
         self.module = module
     }
 
+    /// Emit an alarm fired event
     public static func emit(_ event: [String: Any]) {
         module?.sendEvent("onAlarmFired", event)
+    }
+
+    /// Emit an onStopPressed event (when Stop button is tapped on Lock Screen)
+    public static func emitStopPressed(alarmId: String) {
+        NSLog("[AlarmEventEmitter] Emitting onStopPressed for alarmId: %@", alarmId)
+        module?.sendEvent("onStopPressed", ["alarmId": alarmId])
     }
 }

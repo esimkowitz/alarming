@@ -100,19 +100,26 @@ export async function scheduleRollingWindow(alarm: Alarm): Promise<string[]> {
     return [];
   }
 
+  console.log('[Notifications] scheduleRollingWindow for alarm:', alarm.id, 'hour:', alarm.hour, 'minute:', alarm.minute);
+
   // Cancel existing notifications for this alarm first
   await cancelAlarmNotifications(alarm.id);
 
   const occurrences = calculateNextOccurrences(alarm, WINDOW_DAYS);
+  console.log('[Notifications] Calculated', occurrences.length, 'occurrences');
+
   const notificationIds: string[] = [];
 
   for (const date of occurrences) {
+    console.log('[Notifications] Scheduling notification for:', date.toISOString());
     const id = await scheduleAlarmNotification(alarm, date);
     if (id) {
       notificationIds.push(id);
+      console.log('[Notifications] Scheduled notification:', id);
     }
   }
 
+  console.log('[Notifications] Scheduled', notificationIds.length, 'notifications total');
   return notificationIds;
 }
 
@@ -176,13 +183,19 @@ export function calculateNextOccurrences(alarm: Alarm, days: number): Date[] {
   const now = new Date();
   const endDate = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
 
+  console.log('[Notifications] calculateNextOccurrences - now:', now.toLocaleString(), 'alarm time:', alarm.hour + ':' + alarm.minute);
+
   // Start from today
   let checkDate = new Date(now);
   checkDate.setHours(alarm.hour, alarm.minute, 0, 0);
 
+  console.log('[Notifications] checkDate after setHours:', checkDate.toLocaleString());
+  console.log('[Notifications] checkDate <= now?', checkDate.getTime() <= now.getTime());
+
   // If today's time has passed, start from tomorrow
   if (checkDate.getTime() <= now.getTime()) {
     checkDate.setDate(checkDate.getDate() + 1);
+    console.log('[Notifications] Moved to tomorrow:', checkDate.toLocaleString());
   }
 
   while (checkDate <= endDate) {

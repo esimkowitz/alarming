@@ -14,7 +14,7 @@ import {
   scheduleRollingWindow,
   cancelAlarmNotifications,
   cancelAllAlarmNotifications,
-} from './notifications';
+} from './notificationsAdapter';
 
 /**
  * Schedule an alarm using the native alarm system.

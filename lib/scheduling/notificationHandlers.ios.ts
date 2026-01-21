@@ -3,12 +3,16 @@
  *
  * When a notification fires, it wakes the app and starts media volume
  * audio playback before AlarmKit fires (5 seconds later).
+ *
+ * After starting audio, we cancel the pending AlarmKit alarm to prevent
+ * its audio session from interrupting our media volume playback.
  */
 
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { playAlarmSound } from '../audio/player';
+import * as ExpoAlarm from 'expo-alarm';
 
 // Store listeners for cleanup
 let notificationReceivedListener: Notifications.EventSubscription | null = null;
@@ -43,11 +47,12 @@ export function initializeNotificationHandlers(
 
       // If this is an alarm wake-up notification, start audio immediately
       if (data?.type === 'alarm-wakeup') {
+        const alarmId = data.alarmId as string;
         const soundId = (data.soundId as string) || 'bell';
         const volume = (data.volume as number) ?? 1;
 
         console.log('[NotificationHandlers] *** ALARM NOTIFICATION FIRING ***');
-        console.log('[NotificationHandlers] soundId:', soundId, 'volume:', volume);
+        console.log('[NotificationHandlers] alarmId:', alarmId, 'soundId:', soundId, 'volume:', volume);
         console.log('[NotificationHandlers] Starting JS audio playback...');
 
         // Start media volume audio
@@ -55,10 +60,30 @@ export function initializeNotificationHandlers(
 
         console.log('[NotificationHandlers] JS audio started');
 
+        // Cancel the AlarmKit alarm to prevent its audio session from
+        // interrupting our media volume playback. AlarmKit is scheduled
+        // to fire 5s after this notification as a fallback.
+        try {
+          console.log('[NotificationHandlers] Canceling AlarmKit alarm to prevent interruption...');
+          await ExpoAlarm.cancelAlarmKitOnly(alarmId);
+          console.log('[NotificationHandlers] AlarmKit alarm canceled');
+        } catch (error) {
+          console.warn('[NotificationHandlers] Failed to cancel AlarmKit:', error);
+          // Continue anyway - AlarmKit may not have been scheduled or already fired
+        }
+
+        // Dismiss this notification from notification center
+        try {
+          await Notifications.dismissNotificationAsync(notification.request.identifier);
+          console.log('[NotificationHandlers] Notification dismissed from notification center');
+        } catch (error) {
+          console.warn('[NotificationHandlers] Failed to dismiss notification:', error);
+        }
+
         // Notify callback if registered
         if (onAlarmNotificationFired) {
           onAlarmNotificationFired({
-            alarmId: data.alarmId as string,
+            alarmId,
             soundId,
             volume,
           });

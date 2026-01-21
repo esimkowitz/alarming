@@ -11,8 +11,16 @@ import type {
 export * from './ExpoAlarm.types';
 export { useAlarmEvent } from './useAlarmEvent';
 
+/**
+ * Event emitted when Stop button is pressed on Lock Screen UI.
+ */
+export interface StopPressedEvent {
+  alarmId: string;
+}
+
 type ExpoAlarmEvents = {
   onAlarmFired: (event: AlarmFiredEvent) => void;
+  onStopPressed: (event: StopPressedEvent) => void;
 };
 
 interface ExpoAlarmModuleType {
@@ -20,6 +28,7 @@ interface ExpoAlarmModuleType {
   requestAuthorization(): Promise<AuthorizationStatus>;
   scheduleAlarm(config: AlarmConfig): Promise<void>;
   cancelAlarm(id: string): Promise<void>;
+  cancelAlarmKitOnly(id: string): Promise<void>;
   cancelAllAlarms(): Promise<void>;
   getScheduledAlarms(): Promise<ScheduledAlarm[]>;
   getScheduledAlarm(id: string): Promise<ScheduledAlarm | null>;
@@ -88,6 +97,16 @@ export async function scheduleAlarm(config: AlarmConfig): Promise<void> {
  */
 export async function cancelAlarm(id: string): Promise<void> {
   return ExpoAlarmModule.cancelAlarm(id);
+}
+
+/**
+ * Cancel only the AlarmKit alarm (not notifications).
+ *
+ * iOS only - called from notification handler when notification successfully
+ * wakes app to prevent AlarmKit's audio session from interrupting JS audio.
+ */
+export async function cancelAlarmKitOnly(id: string): Promise<void> {
+  return ExpoAlarmModule.cancelAlarmKitOnly(id);
 }
 
 /**
@@ -237,4 +256,17 @@ export function getSnoozeIntentLastRun(): { timestamp: number; alarmId: string }
  */
 export function addAlarmFiredListener(callback: (event: AlarmFiredEvent) => void): Subscription {
   return ExpoAlarmModule.addListener('onAlarmFired', callback);
+}
+
+/**
+ * Add a listener for when Stop button is pressed on Lock Screen UI.
+ *
+ * iOS/Android - called when user taps Stop on:
+ * - iOS: AlarmKit Lock Screen UI or Live Activity
+ * - Android: Alarm notification
+ *
+ * @returns A subscription that can be removed with `.remove()`
+ */
+export function addStopPressedListener(callback: (event: StopPressedEvent) => void): Subscription {
+  return ExpoAlarmModule.addListener('onStopPressed', callback);
 }

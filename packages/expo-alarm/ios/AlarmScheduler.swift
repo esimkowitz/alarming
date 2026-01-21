@@ -3,6 +3,9 @@ import AlarmKit
 import ActivityKit
 import SwiftUI
 import AVFoundation
+import ExpoModulesCore
+import UserNotifications
+import EXNotifications
 
 /// Type alias for cleaner code
 typealias AlarmConfig = AlarmManager.AlarmConfiguration<AlarmingMetadata>
@@ -13,9 +16,13 @@ typealias AlarmSound = AlertConfiguration.AlertSound
  * Handles scheduling, cancellation, queries, and alarm state observation.
  *
  * AlarmKit requires @MainActor isolation for all interactions.
+ *
+ * Also implements NotificationDelegate to intercept expo-notifications
+ * when the app is foregrounded/backgrounded, allowing us to start
+ * media volume audio and cancel AlarmKit before it fires.
  */
 @MainActor
-final class AlarmScheduler {
+final class AlarmScheduler: NotificationDelegate {
     static let shared = AlarmScheduler()
 
     private let alarmManager = AlarmManager.shared
@@ -56,6 +63,12 @@ final class AlarmScheduler {
     /// AVAudioEngine for keeping audio session alive in background
     private var audioEngine: AVAudioEngine?
 
+    /// Player node for playing alarm sounds through the engine
+    private var alarmPlayerNode: AVAudioPlayerNode?
+
+    /// Audio file currently scheduled for playback
+    private var currentAudioFile: AVAudioFile?
+
     /// Track if our background audio session is active
     private var isBackgroundAudioSessionActive: Bool = false
 
@@ -68,7 +81,93 @@ final class AlarmScheduler {
         initializeBackgroundAudioSession()
         // Start observing immediately on init - don't wait for JS
         startObserving()
-        NSLog("[AlarmScheduler] Observation started in init")
+        NSLog("[AlarmScheduler] Observation started, now registering for notifications...")
+        // Register for notification events to handle background wake-up
+        registerForNotifications()
+        NSLog("[AlarmScheduler] Init complete")
+    }
+
+    // MARK: - Native Notification Handling (NotificationDelegate)
+
+    /// Track if we've registered for notifications
+    private var isRegisteredForNotifications = false
+
+    /// Register as a delegate of expo-notifications' NotificationCenterManager.
+    /// This allows us to intercept notifications before they're presented,
+    /// start media volume audio, and cancel AlarmKit.
+    private func registerForNotifications() {
+        NSLog("[AlarmScheduler] registerForNotifications() called")
+
+        // Defer registration slightly to ensure NotificationCenterManager is ready
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard let self = self, !self.isRegisteredForNotifications else { return }
+
+            NSLog("[AlarmScheduler] Attempting to register with NotificationCenterManager...")
+
+            // Register with expo-notifications' custom manager (NOT NSNotificationCenter)
+            let manager = NotificationCenterManager.shared
+            NSLog("[AlarmScheduler] Got NotificationCenterManager.shared")
+            manager.addDelegate(self)
+            self.isRegisteredForNotifications = true
+            NSLog("[AlarmScheduler] Successfully registered as NotificationCenterManager delegate")
+        }
+    }
+
+    /// Called by expo-notifications when a notification is about to be presented.
+    /// We use this to intercept alarm-wakeup notifications and start audio.
+    /// Returns true if we handled the notification, false to let other handlers process it.
+    nonisolated func willPresent(
+        _ notification: UNNotification,
+        completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) -> Bool {
+        NSLog("[AlarmScheduler] willPresent called for notification: %@", notification.request.identifier)
+
+        let content = notification.request.content
+        let userInfo = content.userInfo
+
+        // Check if this is our alarm-wakeup notification
+        guard let data = userInfo["data"] as? [String: Any] ?? userInfo as? [String: Any],
+              let type = data["type"] as? String,
+              type == "alarm-wakeup",
+              let alarmId = data["alarmId"] as? String else {
+            NSLog("[AlarmScheduler] Not an alarm-wakeup notification, letting other handlers process")
+            return false  // Let expo-notifications JS handler process it
+        }
+
+        NSLog("[AlarmScheduler] *** ALARM NOTIFICATION INTERCEPTED ***")
+        NSLog("[AlarmScheduler] alarmId: %@", alarmId)
+
+        // Get sound settings from notification data
+        let soundId = (data["soundId"] as? String) ?? "bell"
+        let volume = (data["volume"] as? Double) ?? 1.0
+
+        // Start audio and cancel AlarmKit on MainActor
+        Task { @MainActor in
+            // Start audio playback at media volume
+            NSLog("[AlarmScheduler] Starting audio: %@, volume: %f", soundId, volume)
+            AlarmScheduler.shared.playSound(soundId: soundId, volume: Float(volume))
+
+            // Cancel AlarmKit alarm to prevent its audio session from interrupting
+            do {
+                try await AlarmScheduler.shared.cancelAlarmKitOnly(alarmId)
+                NSLog("[AlarmScheduler] AlarmKit alarm cancelled after notification")
+            } catch {
+                NSLog("[AlarmScheduler] Failed to cancel AlarmKit: %@", error.localizedDescription)
+            }
+
+            // Emit JS event for navigation
+            let event: [String: Any] = [
+                "id": alarmId,
+                "firedAt": Int64(Date().timeIntervalSince1970 * 1000),
+                "isSnooze": false,
+                "data": NSNull()
+            ]
+            AlarmScheduler.shared.onAlarmFired?(event)
+        }
+
+        // Don't show notification banner since we're handling the alarm
+        completionHandler([])
+        return true  // We handled this notification
     }
 
     // MARK: - Persistence
@@ -123,8 +222,7 @@ final class AlarmScheduler {
     }
 
     /// Initialize AVAudioEngine to keep audio session alive in background.
-    /// This is a proof-of-concept to test if an active audio session (without playing audio)
-    /// allows the app to receive notification events while backgrounded.
+    /// This engine is also used to play alarm sounds at media volume.
     private func initializeBackgroundAudioSession() {
         NSLog("[AlarmScheduler] Initializing background audio session...")
 
@@ -136,13 +234,15 @@ final class AlarmScheduler {
                 return
             }
 
-            // Connect a silent player node - AVAudioEngine requires at least one node
-            let silentPlayer = AVAudioPlayerNode()
-            engine.attach(silentPlayer)
+            // Create player node for alarm sounds
+            let playerNode = AVAudioPlayerNode()
+            engine.attach(playerNode)
+            alarmPlayerNode = playerNode
 
-            // Connect player to main mixer (required for engine to be valid)
-            let format = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 2)
-            engine.connect(silentPlayer, to: engine.mainMixerNode, format: format)
+            // Connect player to main mixer using the mixer's output format
+            // This allows automatic format conversion for any input audio
+            let mixerFormat = engine.mainMixerNode.outputFormat(forBus: 0)
+            engine.connect(playerNode, to: engine.mainMixerNode, format: mixerFormat)
 
             // Prepare the engine (allocates resources)
             engine.prepare()
@@ -163,71 +263,108 @@ final class AlarmScheduler {
         // Don't play if already playing for this alarm
         guard playingAudioForAlarm != alarmUUID else { return }
 
-        // Get soundId from our cache
+        // Get soundId from our cache and delegate to playSound
         let soundId = alarmSoundMap[alarmUUID] ?? "bell"
-        let soundFileName = soundId.hasSuffix(".wav") ? soundId : "\(soundId).wav"
-
-        // Find sound file in bundle
-        guard let soundURL = Bundle.main.url(forResource: soundFileName.replacingOccurrences(of: ".wav", with: ""), withExtension: "wav") else {
-            print("[AlarmScheduler] Sound file not found: \(soundFileName)")
-            return
-        }
-
-        do {
-            // Ensure audio session is active with playback category (media volume)
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
-            try session.setActive(true)
-
-            // Create and configure player
-            audioPlayer = try AVAudioPlayer(contentsOf: soundURL)
-            audioPlayer?.numberOfLoops = -1  // Loop indefinitely
-            audioPlayer?.prepareToPlay()
-            audioPlayer?.play()
-
-            playingAudioForAlarm = alarmUUID
-            print("[AlarmScheduler] Playing alarm sound: \(soundFileName)")
-        } catch {
-            print("[AlarmScheduler] Failed to play alarm sound: \(error)")
-        }
+        playSound(soundId: soundId, volume: 1.0)
+        playingAudioForAlarm = alarmUUID
     }
 
     /// Stop the currently playing alarm sound
     func stopAlarmSound() {
+        NSLog("[AlarmScheduler] stopAlarmSound() called")
+        // Log call stack to see who's calling this
+        Thread.callStackSymbols.prefix(10).forEach { NSLog("[AlarmScheduler] %@", $0) }
+
+        alarmPlayerNode?.stop()
         audioPlayer?.stop()
         audioPlayer = nil
         playingAudioForAlarm = nil
+        currentAudioFile = nil
     }
 
-    /// Play alarm sound by soundId at specified volume (for JS calls)
-    /// This uses AVFoundation with .playback category for media volume
+    /// Play alarm sound by soundId at specified volume
+    /// Uses the existing AVAudioEngine to avoid audio session conflicts with AlarmKit
     func playSound(soundId: String, volume: Float) {
         let soundFileName = soundId.hasSuffix(".wav") ? soundId : "\(soundId).wav"
 
         guard let soundURL = Bundle.main.url(forResource: soundFileName.replacingOccurrences(of: ".wav", with: ""), withExtension: "wav") else {
-            print("[AlarmScheduler] Sound file not found: \(soundFileName)")
+            NSLog("[AlarmScheduler] Sound file not found: %@", soundFileName)
+            return
+        }
+
+        guard let engine = audioEngine, let playerNode = alarmPlayerNode else {
+            NSLog("[AlarmScheduler] AVAudioEngine not initialized, cannot play sound")
+            return
+        }
+
+        // Stop any existing playback
+        stopAlarmSound()
+
+        do {
+            // Load the audio file
+            let audioFile = try AVAudioFile(forReading: soundURL)
+            currentAudioFile = audioFile
+
+            // Reconnect the player node with the audio file's format
+            // This ensures channel count and sample rate match
+            engine.disconnectNodeOutput(playerNode)
+            engine.connect(playerNode, to: engine.mainMixerNode, format: audioFile.processingFormat)
+
+            // Set volume on the player node
+            playerNode.volume = volume
+
+            // Schedule the buffer for looping playback
+            scheduleLoopingPlayback(file: audioFile, playerNode: playerNode)
+
+            // Start playback
+            if !playerNode.isPlaying {
+                playerNode.play()
+            }
+
+            NSLog("[AlarmScheduler] Playing sound via AVAudioEngine: %@, volume: %f, channels: %d",
+                  soundFileName, volume, audioFile.processingFormat.channelCount)
+            NSLog("[AlarmScheduler] Engine running: %@, playerNode playing: %@",
+                  engine.isRunning ? "YES" : "NO",
+                  playerNode.isPlaying ? "YES" : "NO")
+
+            // Monitor engine state for a few seconds
+            Task { @MainActor in
+                for i in 1...5 {
+                    try? await Task.sleep(nanoseconds: 1_000_000_000)  // 1 second
+                    if let eng = self.audioEngine, let node = self.alarmPlayerNode {
+                        NSLog("[AlarmScheduler] +%ds - Engine running: %@, playerNode playing: %@",
+                              i, eng.isRunning ? "YES" : "NO", node.isPlaying ? "YES" : "NO")
+                    }
+                }
+            }
+        } catch {
+            NSLog("[AlarmScheduler] Failed to play sound: %@", error.localizedDescription)
+        }
+    }
+
+    /// Schedule audio file for looping playback
+    private func scheduleLoopingPlayback(file: AVAudioFile, playerNode: AVAudioPlayerNode) {
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)) else {
+            NSLog("[AlarmScheduler] Failed to create audio buffer")
             return
         }
 
         do {
-            // Ensure audio session is active with playback category (media volume)
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
-            try session.setActive(true)
-
-            // Stop any existing playback
-            stopAlarmSound()
-
-            // Create and configure player
-            audioPlayer = try AVAudioPlayer(contentsOf: soundURL)
-            audioPlayer?.numberOfLoops = -1  // Loop indefinitely
-            audioPlayer?.volume = volume
-            audioPlayer?.prepareToPlay()
-            audioPlayer?.play()
-
-            print("[AlarmScheduler] Playing sound at media volume: \(soundFileName), volume: \(volume)")
+            try file.read(into: buffer)
         } catch {
-            print("[AlarmScheduler] Failed to play sound: \(error)")
+            NSLog("[AlarmScheduler] Failed to read audio file into buffer: %@", error.localizedDescription)
+            return
+        }
+
+        NSLog("[AlarmScheduler] Scheduling buffer with .loops option, buffer frameLength: %u", buffer.frameLength)
+
+        // Schedule buffer with completion handler to detect if looping stops
+        playerNode.scheduleBuffer(buffer, at: nil, options: .loops) { [weak self] in
+            NSLog("[AlarmScheduler] Buffer playback completed (should not happen with .loops!)")
+            // Check engine state
+            if let engine = self?.audioEngine {
+                NSLog("[AlarmScheduler] Engine running: %@", engine.isRunning ? "YES" : "NO")
+            }
         }
     }
 
@@ -468,6 +605,35 @@ final class AlarmScheduler {
         }
     }
 
+    /// Cancel only the AlarmKit alarm (not notifications).
+    /// Called from notification handler when notification successfully wakes app
+    /// to prevent AlarmKit's audio session from interrupting JS audio.
+    func cancelAlarmKitOnly(_ id: String) async throws {
+        NSLog("[AlarmScheduler] cancelAlarmKitOnly called for id: %@", id)
+        cancelingAlarms.insert(id)
+        defer { cancelingAlarms.remove(id) }
+
+        // Find and cancel the AlarmKit alarm
+        for await alarms in alarmManager.alarmUpdates {
+            for alarm in alarms {
+                if let alarmId = alarmIdMap[alarm.id], alarmId == id {
+                    NSLog("[AlarmScheduler] Found AlarmKit alarm UUID %@ for id %@, canceling", alarm.id.uuidString, id)
+                    try alarmManager.cancel(id: alarm.id)
+                    // Keep mappings so we can reschedule if needed
+                    // Just clear the alerted state
+                    alertedAlarms.remove(alarm.id)
+                    // Remove from map since it's canceled
+                    alarmIdMap.removeValue(forKey: alarm.id)
+                    alarmSoundMap.removeValue(forKey: alarm.id)
+                    NSLog("[AlarmScheduler] AlarmKit alarm canceled successfully")
+                    return
+                }
+            }
+            break // Only check once
+        }
+        NSLog("[AlarmScheduler] No AlarmKit alarm found for id: %@", id)
+    }
+
     func cancelAllAlarms() async {
         print("[AlarmScheduler] cancelAllAlarms called")
         for await alarms in alarmManager.alarmUpdates {
@@ -696,10 +862,35 @@ final class AlarmScheduler {
                         // Alarm is currently firing
                         if !alertedAlarms.contains(alarm.id) {
                             alertedAlarms.insert(alarm.id)
-                            // Play alarm sound using AVFoundation (media volume)
-                            playAlarmSound(alarmUUID: alarm.id)
-                            // Emit JS event
-                            emitAlarmFired(alarmId: alarmId)
+
+                            // Capture values before canceling (cancel removes from maps)
+                            let soundId = alarmSoundMap[alarm.id] ?? "bell"
+                            let alarmUUID = alarm.id
+                            let capturedAlarmId = alarmId
+
+                            NSLog("[AlarmScheduler] Alarm alerting - canceling AlarmKit to free audio session")
+
+                            // Cancel AlarmKit alarm FIRST to terminate its audio session.
+                            // AlarmKit's audio session takes precedence even when playing silence,
+                            // so we must cancel it before starting our media volume audio.
+                            do {
+                                try alarmManager.cancel(id: alarmUUID)
+                                NSLog("[AlarmScheduler] AlarmKit alarm canceled successfully")
+                            } catch {
+                                NSLog("[AlarmScheduler] Failed to cancel AlarmKit: %@", error.localizedDescription)
+                            }
+
+                            // Clean up mappings (alarm is now canceled)
+                            alarmIdMap.removeValue(forKey: alarmUUID)
+                            alarmSoundMap.removeValue(forKey: alarmUUID)
+
+                            // Start audio immediately using our existing AVAudioEngine session
+                            // No delay needed since we're not activating a new session
+                            NSLog("[AlarmScheduler] Starting audio via AVAudioEngine: %@", soundId)
+                            playSound(soundId: soundId, volume: 1.0)
+
+                            // Emit JS event so UI can navigate
+                            emitAlarmFired(alarmId: capturedAlarmId)
                         }
 
                     case .countdown:
