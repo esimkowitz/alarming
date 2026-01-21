@@ -113,22 +113,29 @@ public class ExpoAlarmModule: Module {
         }
 
         // MARK: - Challenge State
+        // These use App Group shared UserDefaults so intents can communicate with the main app
 
         // Get pending challenge alarm ID (set by StopAlarmIntent)
         Function("getPendingChallengeAlarmId") { () -> String? in
-            UserDefaults.standard.string(forKey: "com.alarming.pendingChallengeAlarmId")
+            let sharedDefaults = UserDefaults(suiteName: "group.app.alarming")
+            let value = sharedDefaults?.string(forKey: "com.alarming.pendingChallengeAlarmId")
+            print("[ExpoAlarmModule] getPendingChallengeAlarmId: \(value ?? "nil"), sharedDefaults exists: \(sharedDefaults != nil)")
+            return value
         }
 
         // Get challenge start time (set by StopAlarmIntent)
         Function("getChallengeStartTime") { () -> Double? in
-            let time = UserDefaults.standard.double(forKey: "com.alarming.challengeStartTime")
+            let sharedDefaults = UserDefaults(suiteName: "group.app.alarming")
+            let time = sharedDefaults?.double(forKey: "com.alarming.challengeStartTime") ?? 0
             return time > 0 ? time : nil
         }
 
         // Clear pending challenge state
         Function("clearChallengeState") {
-            UserDefaults.standard.removeObject(forKey: "com.alarming.pendingChallengeAlarmId")
-            UserDefaults.standard.removeObject(forKey: "com.alarming.challengeStartTime")
+            let sharedDefaults = UserDefaults(suiteName: "group.app.alarming")
+            sharedDefaults?.removeObject(forKey: "com.alarming.pendingChallengeAlarmId")
+            sharedDefaults?.removeObject(forKey: "com.alarming.challengeStartTime")
+            sharedDefaults?.synchronize()
         }
 
         // MARK: - Debug: Check if snooze intent ran

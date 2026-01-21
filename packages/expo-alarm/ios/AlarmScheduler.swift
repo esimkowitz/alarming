@@ -575,9 +575,10 @@ final class AlarmScheduler {
                     // Reset snooze count when alarm is dismissed
                     SnoozeCountManager.resetSnoozeCount(for: id)
 
-                    // Clear any pending challenge state
-                    UserDefaults.standard.removeObject(forKey: "com.alarming.pendingChallengeAlarmId")
-                    UserDefaults.standard.removeObject(forKey: "com.alarming.challengeStartTime")
+                    // Clear any pending challenge state (use App Group shared defaults)
+                    let sharedDefaults = UserDefaults(suiteName: "group.app.alarming")
+                    sharedDefaults?.removeObject(forKey: "com.alarming.pendingChallengeAlarmId")
+                    sharedDefaults?.removeObject(forKey: "com.alarming.challengeStartTime")
 
                     // Note: For repeating alarms, AlarmKit should automatically
                     // reschedule them. If not, we'd need to store the original
@@ -645,9 +646,12 @@ final class AlarmScheduler {
                         tintColor: .orange // Orange to indicate challenge mode
                     )
 
+                    let stopIntent = StopAlarmIntent(alarmId: id)
+
                     let challengeConfig = AlarmConfig.timer(
                         duration: challengeSnoozeDuration,
-                        attributes: attributes
+                        attributes: attributes,
+                        stopIntent: stopIntent
                     )
 
                     let newAlarm = try await alarmManager.schedule(

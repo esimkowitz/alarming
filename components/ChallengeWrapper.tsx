@@ -68,12 +68,11 @@ export function ChallengeWrapper({ title, subtitle, children }: ChallengeWrapper
     // Update store
     completeChallenge();
 
-    // Navigate back
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      router.replace('/');
+    // Navigate home (dismiss any modals first, then replace to home)
+    if (router.canDismiss()) {
+      router.dismissAll();
     }
+    router.replace('/');
   }, [alarmId, completeChallenge, router]);
 
   // Format remaining time

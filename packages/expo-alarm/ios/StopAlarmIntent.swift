@@ -22,8 +22,8 @@ public struct StopAlarmWithChallengeIntent: LiveActivityIntent {
     // Open the app when this intent runs - required for challenge flow
     public static var openAppWhenRun: Bool = true
 
-    /// The alarm ID to stop - stored as a simple property, not @Parameter
-    /// This is set at creation time and serialized with the intent
+    /// The alarm ID to stop - must use @Parameter for serialization
+    @Parameter(title: "Alarm ID")
     public var alarmId: String
 
     public init() {
@@ -39,9 +39,13 @@ public struct StopAlarmWithChallengeIntent: LiveActivityIntent {
         print("[StopAlarmWithChallengeIntent] Performing for alarm: \(alarmId)")
 
         // Store the alarm ID for the challenge screen to pick up
+        // Use App Group shared UserDefaults so the main app can read it
         if !alarmId.isEmpty {
-            UserDefaults.standard.set(alarmId, forKey: "com.alarming.pendingChallengeAlarmId")
-            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "com.alarming.challengeStartTime")
+            let sharedDefaults = UserDefaults(suiteName: "group.app.alarming")
+            sharedDefaults?.set(alarmId, forKey: "com.alarming.pendingChallengeAlarmId")
+            sharedDefaults?.set(Date().timeIntervalSince1970, forKey: "com.alarming.challengeStartTime")
+            sharedDefaults?.synchronize()
+            print("[StopAlarmWithChallengeIntent] Stored pending challenge in App Group defaults")
 
             // Open the app via deep link to the challenge screen
             if let url = URL(string: "alarming://challenge/stop?alarmId=\(alarmId)") {
@@ -71,7 +75,8 @@ public struct StopAlarmNoChallengeIntent: LiveActivityIntent {
     // Do NOT open the app - just dismiss silently
     public static var openAppWhenRun: Bool = false
 
-    /// The alarm ID to dismiss
+    /// The alarm ID to dismiss - must use @Parameter for serialization
+    @Parameter(title: "Alarm ID")
     public var alarmId: String
 
     public init() {
