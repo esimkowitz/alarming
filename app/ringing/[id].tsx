@@ -4,8 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { useAlarmsStore } from '@/lib/stores/alarms';
 import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
-import { stopAlarmSound as stopJsAlarmSound } from '@/lib/audio/player';
-import { snoozeAlarm, dismissAlarm } from '@/lib/scheduling';
+import { snoozeAlarm } from '@/lib/scheduling';
 import * as ExpoAlarm from 'expo-alarm';
 import { formatTime } from '@/lib/utils/time';
 import type { Alarm } from '@/lib/types';
@@ -32,19 +31,10 @@ export default function RingingScreen() {
   }, [id, alarms]);
 
   // Start alarm state on mount
-  // Note: Audio is handled elsewhere:
-  // - iOS: _layout.tsx starts audio when alarm event fires
-  // - Android: AlarmService (native) handles audio playback
+  // Note: Audio is handled by AlarmKit natively - no JS audio needed
   useEffect(() => {
     if (!alarm || !id) return;
-
     startAlarm(id);
-
-    return () => {
-      // Cleanup audio when screen unmounts (for iOS)
-      stopJsAlarmSound();
-      ExpoAlarm.stopAlarmSound(); // Stop native AVFoundation audio
-    };
   }, [alarm, id, startAlarm]);
 
   // Update clock every second
@@ -62,11 +52,7 @@ export default function RingingScreen() {
     // Increment snooze count in store
     storeSnooze();
 
-    // Stop audio (both JS and native)
-    stopJsAlarmSound();
-    ExpoAlarm.stopAlarmSound();
-
-    // Schedule snooze with native alarm system
+    // Schedule snooze with native alarm system (AlarmKit stops audio when alarm is canceled)
     await snoozeAlarm(alarm.id, alarm.snoozeDurationMinutes);
 
     // Navigate back to home
@@ -77,32 +63,34 @@ export default function RingingScreen() {
     }
   }, [alarm, activeAlarm, storeSnooze, router]);
 
-  const handleDismiss = useCallback(async () => {
+  const handleStop = useCallback(async () => {
     if (!alarm) return;
 
-    // Check if challenge is required
-    if (alarm.challengeType && alarm.challengeType !== 'none') {
-      // Navigate to challenge screen
-      router.push(`/challenge/${alarm.challengeType}?alarmId=${alarm.id}`);
-      return;
-    }
+    const hasChallenge = alarm.challengeType && alarm.challengeType !== 'none';
 
-    // No challenge - dismiss immediately
-    stopJsAlarmSound();
-    ExpoAlarm.stopAlarmSound(); // Stop native AVFoundation audio
-    await dismissAlarm(alarm.id);
-    storeDismiss();
+    // Call native stopAlarm with challenge awareness
+    // - If hasChallenge: schedules 60s challenge snooze + emits event to navigate to challenge
+    // - If no challenge: dismisses immediately
+    await ExpoAlarm.stopAlarm(alarm.id, !!hasChallenge);
 
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      router.replace('/');
+    // If no challenge, we dismissed - navigate home
+    if (!hasChallenge) {
+      storeDismiss();
+      if (router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace('/');
+      }
     }
+    // If challenge, the event listener in _layout.tsx will handle navigation
   }, [alarm, storeDismiss, router]);
 
   // Calculate remaining snoozes
+  // Snooze is disabled when:
+  // 1. No snoozes remaining (existing logic)
+  // 2. OR user is in challenge mode (tapped Stop with challenge, now re-ringing)
   const snoozesRemaining = alarm ? alarm.maxSnoozes - (activeAlarm?.snoozeCount ?? 0) : 0;
-  const canSnooze = snoozesRemaining > 0;
+  const canSnooze = snoozesRemaining > 0 && !activeAlarm?.inChallengeMode;
 
   // Format current time
   const timeString = formatTime(currentTime.getHours(), currentTime.getMinutes());
@@ -134,9 +122,9 @@ export default function RingingScreen() {
           </Pressable>
         )}
 
-        <Pressable style={[styles.button, styles.dismissButton]} onPress={handleDismiss}>
+        <Pressable style={[styles.button, styles.dismissButton]} onPress={handleStop}>
           <Text style={styles.dismissButtonText}>
-            {alarm.challengeType && alarm.challengeType !== 'none' ? 'Start Challenge' : 'Dismiss'}
+            {alarm.challengeType && alarm.challengeType !== 'none' ? 'Stop' : 'Dismiss'}
           </Text>
         </Pressable>
       </View>
