@@ -19,7 +19,13 @@ import {
   useAlarmEvent,
   type AlarmFiredEvent,
 } from '@/lib/scheduling';
-import { playAlarmSound } from '@/lib/audio/player';
+import {
+  addChallengeStartedListener,
+  getPendingChallengeAlarmId,
+  clearChallengeState,
+  scheduleChallengeSnooze,
+  type ChallengeStartedEvent,
+} from 'expo-alarm';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -74,25 +80,89 @@ export default function RootLayout() {
     const alarm = useAlarmsStore.getState().alarms.find((a) => a.id === alarmId);
     if (!alarm) return;
 
+    // Check if we're in an active challenge (deadline not yet passed)
+    const activeAlarm = useActiveAlarmStore.getState().activeAlarm;
+    if (activeAlarm?.alarmId === alarmId && activeAlarm.inChallengeMode) {
+      const deadline = activeAlarm.challengeDeadline
+        ? new Date(activeAlarm.challengeDeadline).getTime()
+        : 0;
+
+      // If deadline is in the future, user is actively doing challenge - skip this event
+      if (deadline > Date.now()) {
+        return;
+      }
+
+      // Challenge timed out! Update store state before allowing re-ring
+      useActiveAlarmStore.getState().challengeTimeout();
+    }
+
+    // If there's a pending challenge from stop intent (app opened via deep link),
+    // skip the ringing screen - expo-router will handle routing to stop.tsx
+    const pendingChallengeId = getPendingChallengeAlarmId();
+    if (pendingChallengeId === alarmId) {
+      console.log('[AlarmFired] Pending challenge detected, skipping ringing screen');
+      return;
+    }
+
     // Set active alarm state
     useActiveAlarmStore.getState().startAlarm(alarmId);
 
-    try {
-      // On iOS, native AVFoundation handles audio playback (uses media volume)
-      // On Android, the foreground service handles audio
-      // JS-side audio is not needed anymore
+    // AlarmKit handles audio natively on iOS
+    // On Android, the foreground service handles audio
+    // Navigate to ringing screen
+    router.push(`/ringing/${alarmId}`);
+  }, []);
 
-      // Navigate to ringing screen
-      router.push(`/ringing/${alarmId}`);
-    } catch (error) {
-      console.error('Failed to handle alarm:', error);
-      // Still navigate to ringing screen
-      router.push(`/ringing/${alarmId}`);
-    }
+  // Handle challenge started event (user tapped Stop with challenge configured)
+  const handleChallengeStarted = useCallback((event: ChallengeStartedEvent) => {
+    const { alarmId } = event;
+
+    // Find the alarm to get challenge type and sound
+    const alarm = useAlarmsStore.getState().alarms.find((a) => a.id === alarmId);
+    if (!alarm || !alarm.challengeType || alarm.challengeType === 'none') return;
+
+    // Enter challenge mode in the store
+    useActiveAlarmStore.getState().startChallengeMode();
+
+    // Schedule the 60-second challenge snooze timer
+    const soundId = alarm.soundId ?? 'bell';
+    scheduleChallengeSnooze(alarmId, soundId).catch((error) => {
+      console.warn('[ChallengeStarted] Failed to schedule challenge snooze:', error);
+    });
+
+    // Navigate to challenge screen
+    router.push(`/challenge/${alarm.challengeType}?alarmId=${alarmId}`);
   }, []);
 
   // Listen for alarm events
   useAlarmEvent(handleAlarmFired);
+
+  // Listen for challenge started events
+  useEffect(() => {
+    const subscription = addChallengeStartedListener(handleChallengeStarted);
+    return () => subscription.remove();
+  }, [handleChallengeStarted]);
+
+  // Deep links are handled automatically by expo-router via app/challenge/stop.tsx
+  // This fallback checks UserDefaults in case the route handler missed it
+  useEffect(() => {
+    if (!dbReady) return;
+
+    const pendingAlarmId = getPendingChallengeAlarmId();
+    console.log('[Fallback] Pending alarm ID from UserDefaults:', pendingAlarmId);
+    if (pendingAlarmId) {
+      const alarm = useAlarmsStore.getState().alarms.find((a) => a.id === pendingAlarmId);
+      console.log('[Fallback] Found alarm:', alarm?.id, 'challengeType:', alarm?.challengeType);
+      if (alarm?.challengeType && alarm.challengeType !== 'none') {
+        console.log('[Fallback] Navigating to challenge screen');
+        // Initialize active alarm state first (required before startChallengeMode)
+        useActiveAlarmStore.getState().startAlarm(pendingAlarmId);
+        useActiveAlarmStore.getState().startChallengeMode();
+        router.replace(`/challenge/${alarm.challengeType}?alarmId=${pendingAlarmId}`);
+        clearChallengeState();
+      }
+    }
+  }, [dbReady]);
 
   useEffect(() => {
     if (error) throw error;
@@ -142,34 +212,10 @@ function RootLayoutNav() {
           }}
         />
         <Stack.Screen
-          name="challenge/qr"
+          name="challenge"
           options={{
-            title: 'Scan QR Code',
             headerShown: false,
-            gestureEnabled: false,
-          }}
-        />
-        <Stack.Screen
-          name="challenge/nfc"
-          options={{
-            title: 'Scan NFC Tag',
-            headerShown: false,
-            gestureEnabled: false,
-          }}
-        />
-        <Stack.Screen
-          name="challenge/math"
-          options={{
-            title: 'Math Challenge',
-            headerShown: false,
-            gestureEnabled: false,
-          }}
-        />
-        <Stack.Screen
-          name="challenge/memory"
-          options={{
-            title: 'Memory Game',
-            headerShown: false,
+            presentation: 'fullScreenModal',
             gestureEnabled: false,
           }}
         />

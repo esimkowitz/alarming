@@ -54,7 +54,7 @@ tasks:
       - generate
       - build:plugin
     cmds:
-      - pnpm expo run:ios
+      - pnpm expo run:ios {{.CLI_ARGS}}
 
   ios:device:
     desc: Build and run iOS app on physical device
@@ -62,7 +62,25 @@ tasks:
       - generate
       - build:plugin
     cmds:
-      - pnpm expo run:ios --device
+      - pnpm expo run:ios --device {{.CLI_ARGS}}
+
+  ios:clean:
+    desc: Clean rebuild and run iOS app
+    deps:
+      - generate
+      - build:plugin
+    cmds:
+      - pnpm expo prebuild --clean --platform ios
+      - pnpm expo run:ios {{.CLI_ARGS}}
+
+  ios:device:clean:
+    desc: Clean rebuild and run iOS app on physical device
+    deps:
+      - generate
+      - build:plugin
+    cmds:
+      - pnpm expo prebuild --clean --platform ios
+      - pnpm expo run:ios --device {{.CLI_ARGS}}
 
   android:
     desc: Build and run Android app
@@ -70,7 +88,7 @@ tasks:
       - generate
       - build:plugin
     cmds:
-      - pnpm expo run:android
+      - pnpm expo run:android {{.CLI_ARGS}}
 
   android:device:
     desc: Build and run Android app on physical device
@@ -78,7 +96,30 @@ tasks:
       - generate
       - build:plugin
     cmds:
-      - pnpm expo run:android --device
+      - pnpm expo run:android --device {{.CLI_ARGS}}
+
+  android:clean:
+    desc: Clean rebuild and run Android app
+    deps:
+      - generate
+      - build:plugin
+    cmds:
+      - pnpm expo prebuild --clean --platform android
+      - pnpm expo run:android {{.CLI_ARGS}}
+
+  android:device:clean:
+    desc: Clean rebuild and run Android app on physical device
+    deps:
+      - generate
+      - build:plugin
+    cmds:
+      - pnpm expo prebuild --clean --platform android
+      - pnpm expo run:android --device {{.CLI_ARGS}}
+
+  clean:
+    desc: Clean native builds and regenerate with expo prebuild
+    cmds:
+      - pnpm expo prebuild --clean {{.CLI_ARGS}}
 
   typecheck:
     desc: Run TypeScript type checking

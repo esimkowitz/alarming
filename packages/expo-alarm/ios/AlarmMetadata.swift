@@ -25,6 +25,9 @@ struct AlarmingMetadata: AlarmMetadata {
     /// Snooze duration in minutes
     let snoozeDurationMinutes: Int
 
+    /// Maximum number of snoozes allowed (default 3)
+    let maxSnoozes: Int
+
     /// Custom data passed back when alarm fires (JSON encoded)
     let customDataJson: String?
 
@@ -42,6 +45,7 @@ struct AlarmingMetadata: AlarmMetadata {
         soundId: String? = nil,
         snoozeEnabled: Bool = true,
         snoozeDurationMinutes: Int = 10,
+        maxSnoozes: Int = 3,
         customData: [String: Any]? = nil,
         isSnooze: Bool = false,
         hour: Int = 0,
@@ -53,6 +57,7 @@ struct AlarmingMetadata: AlarmMetadata {
         self.soundId = soundId
         self.snoozeEnabled = snoozeEnabled
         self.snoozeDurationMinutes = snoozeDurationMinutes
+        self.maxSnoozes = maxSnoozes
         self.isSnooze = isSnooze
         self.hour = hour
         self.minute = minute

@@ -29,6 +29,10 @@ export interface ActiveAlarmState {
   snoozeCount: number;
   isMuted: boolean;
   challengeStartedAt: string | null;
+  // Challenge mode state (when user taps Stop with a challenge configured)
+  inChallengeMode: boolean;
+  challengeDeadline: string | null; // ISO timestamp for 60s timeout
+  challengeAttempts: number; // Count of challenge timeout re-rings
 }
 
 // Settings/defaults

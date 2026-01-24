@@ -33,6 +33,7 @@ export async function scheduleAlarm(alarm: Alarm): Promise<void> {
     soundId: alarm.soundId,
     snoozeEnabled: alarm.maxSnoozes > 0,
     snoozeDurationMinutes: alarm.snoozeDurationMinutes,
+    challengeType: alarm.challengeType,
     data: {
       challengeType: alarm.challengeType,
       challengeConfig: alarm.challengeConfig,
@@ -107,6 +108,30 @@ export async function snoozeAlarm(alarmId: string, durationMinutes?: number): Pr
  */
 export async function dismissAlarm(alarmId: string): Promise<void> {
   await ExpoAlarm.dismissAlarm(alarmId);
+}
+
+/**
+ * Stop an alarm with challenge awareness.
+ *
+ * - If hasChallenge is false: dismisses immediately
+ * - If hasChallenge is true: schedules a 60s "challenge snooze" and emits onChallengeStarted
+ *
+ * @param alarmId - The alarm ID
+ * @param hasChallenge - Whether the alarm has a challenge configured
+ */
+export async function stopAlarm(alarmId: string, hasChallenge: boolean): Promise<void> {
+  await ExpoAlarm.stopAlarm(alarmId, hasChallenge);
+}
+
+/**
+ * Extend the challenge deadline by rescheduling the 60s timer.
+ * Call this when the user interacts with the challenge to prevent timeout.
+ * The native side includes debouncing (2s minimum between extensions).
+ *
+ * @param alarmId - The alarm ID
+ */
+export async function extendChallengeDeadline(alarmId: string): Promise<void> {
+  await ExpoAlarm.extendChallengeDeadline(alarmId);
 }
 
 /**
