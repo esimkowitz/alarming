@@ -354,8 +354,8 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
   const timeDate = new Date();
   timeDate.setHours(hour, minute, 0, 0);
 
-  // iOS 26 uses transparent background for Liquid Glass effect
-  const backgroundColor = isIOS26 ? 'transparent' : colors.background;
+  // Let iOS apply native Liquid Glass styling (don't override to transparent)
+  const backgroundColor = colors.background;
 
   return (
     <View style={[styles.container, { backgroundColor }]}>
@@ -461,14 +461,7 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
               value={String(snoozeDurationMinutes)}
               onValueChange={(value) => setSnoozeDurationMinutes(Number(value))}
               options={SNOOZE_DURATION_OPTIONS}
-            />
-            <View style={[styles.rowDivider, { backgroundColor: colors.separator }]} />
-            <Select
-              label="Maximum"
-              title="Maximum Snoozes"
-              value={String(maxSnoozes)}
-              onValueChange={(value) => setMaxSnoozes(Number(value))}
-              options={MAX_SNOOZES_OPTIONS}
+              pickerWidth={145}
             />
           </View>
         </View>
@@ -522,8 +515,11 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
                   })
                 }
                 options={MATH_DIFFICULTY_OPTIONS}
+                pickerWidth={185}
               />
-              <View style={[styles.rowDivider, { backgroundColor: colors.separator }]} />
+            </View>
+            <View style={{ height: 12 }} />
+            <View style={[styles.groupedRows, { backgroundColor: colors.card }]}>
               <Select
                 label="Problems"
                 title="Number of Problems"
@@ -532,6 +528,7 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
                   setChallengeConfig({ ...challengeConfig, mathCount: Number(value) })
                 }
                 options={MATH_COUNT_OPTIONS}
+                pickerWidth={150}
               />
             </View>
           </View>
@@ -554,6 +551,7 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
                   })
                 }
                 options={MEMORY_GRID_OPTIONS}
+                pickerWidth={185}
               />
             </View>
           </View>
@@ -704,7 +702,7 @@ const styles = StyleSheet.create({
   },
   groupedRows: {
     borderRadius: 10,
-    overflow: 'hidden',
+    // Note: overflow: 'hidden' removed - causes @expo/ui Host layout bugs
   },
   rowDivider: {
     height: StyleSheet.hairlineWidth,

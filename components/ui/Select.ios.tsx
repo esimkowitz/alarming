@@ -1,43 +1,50 @@
-import { MaterialIcons } from '@expo/vector-icons';
-import { ActionSheetIOS, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Host, Picker } from '@expo/ui/swift-ui';
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
 import Colors from '@/constants/Colors';
 import { useColorScheme } from '../useColorScheme';
 import type { SelectProps } from './Select';
 
-export function Select({ value, onValueChange, options, title, label }: SelectProps) {
+export function Select({ value, onValueChange, options, label, pickerWidth }: SelectProps) {
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
+  const [ready, setReady] = useState(false);
 
-  const selectedOption = options.find((o) => o.value === value);
-  const displayValue = selectedOption?.label ?? value;
+  // Delay render to fix @expo/ui Host initial layout bug
+  useEffect(() => {
+    const timer = setTimeout(() => setReady(true), 100);
+    return () => clearTimeout(timer);
+  }, []);
 
-  const handlePress = () => {
-    const optionLabels = options.map((o) => o.label);
-    const cancelIndex = options.length;
-
-    ActionSheetIOS.showActionSheetWithOptions(
-      {
-        options: [...optionLabels, 'Cancel'],
-        cancelButtonIndex: cancelIndex,
-        title,
-      },
-      (buttonIndex) => {
-        if (buttonIndex !== cancelIndex && options[buttonIndex]) {
-          onValueChange(options[buttonIndex].value);
-        }
-      }
-    );
-  };
+  const selectedIndex = options.findIndex((o) => o.value === value);
 
   return (
-    <Pressable style={styles.row} onPress={handlePress}>
-      <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
-      <View style={styles.right}>
-        <Text style={[styles.value, { color: colors.secondaryText }]}>{displayValue}</Text>
-        <MaterialIcons name="chevron-right" size={20} color={colors.secondaryText} />
-      </View>
-    </Pressable>
+    <View style={styles.row}>
+      <Text style={[styles.label, { color: colors.text, flexShrink: 1 }]} numberOfLines={1}>
+        {label}
+      </Text>
+      {/* Fixed width + delayed render workaround for @expo/ui Host layout bug */}
+      {ready ? (
+        <Host
+          style={{ width: pickerWidth, height: 34, marginRight: -16 }}
+          colorScheme={colorScheme}
+          matchContents={!pickerWidth}
+        >
+          <Picker
+            options={options.map((o) => o.label)}
+            selectedIndex={selectedIndex >= 0 ? selectedIndex : 0}
+            onOptionSelected={(e) => {
+              const opt = options[e.nativeEvent.index];
+              if (opt) onValueChange(opt.value);
+            }}
+            variant="menu"
+          />
+        </Host>
+      ) : (
+        <View style={{ width: pickerWidth, height: 34, marginRight: -16 }} />
+      )}
+    </View>
   );
 }
 
@@ -51,14 +58,6 @@ const styles = StyleSheet.create({
     minHeight: 44,
   },
   label: {
-    fontSize: 17,
-  },
-  right: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  value: {
     fontSize: 17,
   },
 });
