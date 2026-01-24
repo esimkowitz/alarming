@@ -84,6 +84,10 @@ public class ExpoAlarmModule: Module {
             try await AlarmScheduler.shared.extendChallengeDeadline(id)
         }
 
+        AsyncFunction("scheduleChallengeSnooze") { (id: String, soundId: String) in
+            try await AlarmScheduler.shared.scheduleChallengeSnooze(id, soundId: soundId)
+        }
+
         // MARK: - Audio Control
 
         // Stop native audio playback (for when JS needs to stop alarm sound)

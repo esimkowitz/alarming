@@ -33,6 +33,7 @@ interface ExpoAlarmModuleType {
   dismissAlarm(id: string): Promise<void>;
   stopAlarm(id: string, hasChallenge: boolean): Promise<void>;
   extendChallengeDeadline(id: string): Promise<void>;
+  scheduleChallengeSnooze(id: string, soundId: string): Promise<void>;
   // Audio control (iOS)
   stopAlarmSound(): void;
   playAlarmSound(soundId: string, volume: number): void;
@@ -170,6 +171,17 @@ export async function stopAlarm(id: string, hasChallenge: boolean): Promise<void
  */
 export async function extendChallengeDeadline(id: string): Promise<void> {
   return ExpoAlarmModule.extendChallengeDeadline(id);
+}
+
+/**
+ * Schedule a 60-second challenge snooze timer.
+ * Call this when entering challenge mode to set up the re-ring if user doesn't complete.
+ *
+ * @param id - The alarm ID
+ * @param soundId - The sound ID to play when the timer fires
+ */
+export async function scheduleChallengeSnooze(id: string, soundId: string): Promise<void> {
+  return ExpoAlarmModule.scheduleChallengeSnooze(id, soundId);
 }
 
 // ============================================================================

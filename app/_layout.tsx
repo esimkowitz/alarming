@@ -23,6 +23,7 @@ import {
   addChallengeStartedListener,
   getPendingChallengeAlarmId,
   clearChallengeState,
+  scheduleChallengeSnooze,
   type ChallengeStartedEvent,
 } from 'expo-alarm';
 
@@ -79,10 +80,20 @@ export default function RootLayout() {
     const alarm = useAlarmsStore.getState().alarms.find((a) => a.id === alarmId);
     if (!alarm) return;
 
-    // If we're already in challenge mode for this alarm (from deep link), skip ringing screen
+    // Check if we're in an active challenge (deadline not yet passed)
     const activeAlarm = useActiveAlarmStore.getState().activeAlarm;
     if (activeAlarm?.alarmId === alarmId && activeAlarm.inChallengeMode) {
-      return;
+      const deadline = activeAlarm.challengeDeadline
+        ? new Date(activeAlarm.challengeDeadline).getTime()
+        : 0;
+
+      // If deadline is in the future, user is actively doing challenge - skip this event
+      if (deadline > Date.now()) {
+        return;
+      }
+
+      // Challenge timed out! Update store state before allowing re-ring
+      useActiveAlarmStore.getState().challengeTimeout();
     }
 
     // If there's a pending challenge from stop intent (app opened via deep link),
@@ -106,12 +117,18 @@ export default function RootLayout() {
   const handleChallengeStarted = useCallback((event: ChallengeStartedEvent) => {
     const { alarmId } = event;
 
-    // Find the alarm to get challenge type
+    // Find the alarm to get challenge type and sound
     const alarm = useAlarmsStore.getState().alarms.find((a) => a.id === alarmId);
     if (!alarm || !alarm.challengeType || alarm.challengeType === 'none') return;
 
     // Enter challenge mode in the store
     useActiveAlarmStore.getState().startChallengeMode();
+
+    // Schedule the 60-second challenge snooze timer
+    const soundId = alarm.soundId ?? 'bell';
+    scheduleChallengeSnooze(alarmId, soundId).catch((error) => {
+      console.warn('[ChallengeStarted] Failed to schedule challenge snooze:', error);
+    });
 
     // Navigate to challenge screen
     router.push(`/challenge/${alarm.challengeType}?alarmId=${alarmId}`);
