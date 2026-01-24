@@ -4,7 +4,7 @@ import { useLocalSearchParams, router } from 'expo-router';
 
 import { useAlarmsStore } from '@/lib/stores';
 import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
-import { clearChallengeState } from 'expo-alarm';
+import { clearChallengeState, scheduleChallengeSnooze } from 'expo-alarm';
 
 /**
  * Deep link handler for stop intent: alarming://challenge/stop?alarmId={id}
@@ -40,6 +40,14 @@ export default function StopIntentHandler() {
     useActiveAlarmStore.getState().startChallengeMode();
     // Clear the pending challenge state from UserDefaults
     clearChallengeState();
+
+    // Schedule the 60-second challenge snooze timer
+    // This will re-ring if the user doesn't complete the challenge in time
+    const soundId = alarm.soundId ?? 'bell';
+    console.log('[StopIntent] Scheduling challenge snooze with soundId:', soundId);
+    scheduleChallengeSnooze(alarmId, soundId).catch((error) => {
+      console.warn('[StopIntent] Failed to schedule challenge snooze:', error);
+    });
 
     console.log('[StopIntent] Redirecting to challenge:', alarm.challengeType);
     // Navigate to the actual challenge screen

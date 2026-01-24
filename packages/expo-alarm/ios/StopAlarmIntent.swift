@@ -47,6 +47,9 @@ public struct StopAlarmWithChallengeIntent: LiveActivityIntent {
             sharedDefaults?.synchronize()
             print("[StopAlarmWithChallengeIntent] Stored pending challenge in App Group defaults")
 
+            // The challenge snooze timer will be scheduled by JS when it enters challenge mode
+            // JS has access to the alarm's soundId from the store
+
             // Open the app via deep link to the challenge screen
             if let url = URL(string: "alarming://challenge/stop?alarmId=\(alarmId)") {
                 await UIApplication.shared.open(url)

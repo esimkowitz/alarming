@@ -593,14 +593,15 @@ final class AlarmScheduler {
     // MARK: - Challenge-Aware Stop
 
     /// Stop alarm with challenge awareness.
-    /// - If hasChallenge is true: Schedule a 60s "challenge snooze" and emit onChallengeStarted
+    /// - If hasChallenge is true: Emit onChallengeStarted event (JS will schedule the challenge snooze)
     /// - If hasChallenge is false: Dismiss the alarm immediately
     func stopAlarm(_ id: String, hasChallenge: Bool) async throws {
         if hasChallenge {
-            // Schedule 60s challenge snooze
-            try await scheduleChallengeSnooze(id)
+            // Stop any playing audio - JS will start the challenge flow
+            stopAlarmSound()
 
             // Emit event to JS to show challenge screen
+            // JS will call scheduleChallengeSnooze with the alarm's soundId
             let event: [String: Any] = [
                 "alarmId": id,
                 "deadline": Int64((Date().timeIntervalSince1970 + challengeSnoozeDuration) * 1000)
@@ -612,59 +613,67 @@ final class AlarmScheduler {
         }
     }
 
-    /// Schedule a 60-second challenge snooze timer
-    private func scheduleChallengeSnooze(_ id: String) async throws {
-        // Find and cancel the current alarm
+    /// Schedule a 60-second challenge snooze timer.
+    /// Called from JS with the soundId passed directly - no need to look up existing alarms.
+    func scheduleChallengeSnooze(_ id: String, soundId: String) async throws {
+        print("[AlarmScheduler] scheduleChallengeSnooze called for alarm \(id), soundId: \(soundId)")
+
+        // Cancel any existing challenge snooze for this alarm (in case of reschedule)
         for await alarms in alarmManager.alarmUpdates {
             for alarm in alarms {
                 if let alarmId = alarmIdMap[alarm.id], alarmId == id {
-                    // Cancel current alarm
                     try alarmManager.cancel(id: alarm.id)
                     alertedAlarms.remove(alarm.id)
                     alarmIdMap.removeValue(forKey: alarm.id)
-
-                    // Schedule challenge snooze timer
-                    let stopButton = AlarmButton(
-                        text: "Stop",
-                        textColor: .white,
-                        systemImageName: "stop.circle"
-                    )
-
-                    let alertPresentation = AlarmPresentation.Alert(
-                        title: LocalizedStringResource(stringLiteral: "Complete Challenge"),
-                        stopButton: stopButton
-                    )
-
-                    let metadata = AlarmingMetadata(
-                        alarmId: id,
-                        isSnooze: true // Treated as snooze for re-ring purposes
-                    )
-
-                    let attributes = AlarmAttributes<AlarmingMetadata>(
-                        presentation: AlarmPresentation(alert: alertPresentation),
-                        metadata: metadata,
-                        tintColor: .orange // Orange to indicate challenge mode
-                    )
-
-                    let stopIntent = StopAlarmIntent(alarmId: id)
-
-                    let challengeConfig = AlarmConfig.timer(
-                        duration: challengeSnoozeDuration,
-                        attributes: attributes,
-                        stopIntent: stopIntent
-                    )
-
-                    let newAlarm = try await alarmManager.schedule(
-                        id: UUID(),
-                        configuration: challengeConfig
-                    )
-                    alarmIdMap[newAlarm.id] = id
-                    challengeSnoozeTimestamps[id] = Date()
-                    return
+                    alarmSoundMap.removeValue(forKey: alarm.id)
+                    print("[AlarmScheduler] Cancelled existing alarm \(alarm.id)")
                 }
             }
-            break
+            break // Only check once
         }
+
+        // Stop any playing audio
+        stopAlarmSound()
+
+        // Schedule challenge snooze timer
+        let stopButton = AlarmButton(
+            text: "Stop",
+            textColor: .white,
+            systemImageName: "stop.circle"
+        )
+
+        let alertPresentation = AlarmPresentation.Alert(
+            title: LocalizedStringResource(stringLiteral: "Complete Challenge"),
+            stopButton: stopButton
+        )
+
+        let metadata = AlarmingMetadata(
+            alarmId: id,
+            isSnooze: true // Treated as snooze for re-ring purposes
+        )
+
+        let attributes = AlarmAttributes<AlarmingMetadata>(
+            presentation: AlarmPresentation(alert: alertPresentation),
+            metadata: metadata,
+            tintColor: .orange // Orange to indicate challenge mode
+        )
+
+        let stopIntent = StopAlarmIntent(alarmId: id)
+
+        let challengeConfig = AlarmConfig.timer(
+            duration: challengeSnoozeDuration,
+            attributes: attributes,
+            stopIntent: stopIntent
+        )
+
+        let newAlarm = try await alarmManager.schedule(
+            id: UUID(),
+            configuration: challengeConfig
+        )
+        alarmIdMap[newAlarm.id] = id
+        alarmSoundMap[newAlarm.id] = soundId
+        challengeSnoozeTimestamps[id] = Date()
+        print("[AlarmScheduler] Scheduled challenge snooze timer: \(newAlarm.id) for \(challengeSnoozeDuration)s, state: \(newAlarm.state)")
     }
 
     /// Extend the challenge deadline by rescheduling the 60s timer.
@@ -679,8 +688,20 @@ final class AlarmScheduler {
             }
         }
 
-        // Reschedule the challenge snooze
-        try await scheduleChallengeSnooze(id)
+        // Find the soundId from the existing alarm mapping
+        var soundId = "bell"
+        for await alarms in alarmManager.alarmUpdates {
+            for alarm in alarms {
+                if let alarmId = alarmIdMap[alarm.id], alarmId == id {
+                    soundId = alarmSoundMap[alarm.id] ?? "bell"
+                    break
+                }
+            }
+            break
+        }
+
+        // Reschedule the challenge snooze with the same soundId
+        try await scheduleChallengeSnooze(id, soundId: soundId)
     }
 
     // MARK: - Observation
