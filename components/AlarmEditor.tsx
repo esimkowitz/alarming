@@ -461,7 +461,7 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
               value={String(snoozeDurationMinutes)}
               onValueChange={(value) => setSnoozeDurationMinutes(Number(value))}
               options={SNOOZE_DURATION_OPTIONS}
-              pickerWidth={145}
+              fieldName="snoozeDuration"
             />
           </View>
         </View>
@@ -515,7 +515,7 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
                   })
                 }
                 options={MATH_DIFFICULTY_OPTIONS}
-                pickerWidth={185}
+                fieldName="mathDifficulty"
               />
             </View>
             <View style={{ height: 12 }} />
@@ -528,7 +528,7 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
                   setChallengeConfig({ ...challengeConfig, mathCount: Number(value) })
                 }
                 options={MATH_COUNT_OPTIONS}
-                pickerWidth={150}
+                fieldName="mathCount"
               />
             </View>
           </View>
@@ -551,7 +551,7 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
                   })
                 }
                 options={MEMORY_GRID_OPTIONS}
-                pickerWidth={185}
+                fieldName="memoryGridSize"
               />
             </View>
           </View>

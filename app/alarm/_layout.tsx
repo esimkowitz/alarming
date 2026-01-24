@@ -16,6 +16,7 @@ export default function AlarmLayout() {
       <Stack.Screen name="new" options={{ title: 'New Alarm' }} />
       <Stack.Screen name="[id]" options={{ title: 'Edit Alarm' }} />
       <Stack.Screen name="sound" options={{ title: 'Alarm Sound' }} />
+      <Stack.Screen name="select" options={{ title: 'Select' }} />
     </Stack>
   );
 }

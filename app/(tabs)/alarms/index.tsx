@@ -1,3 +1,4 @@
+import { useMemo, useCallback } from 'react';
 import { StyleSheet, View, Text, FlatList, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -21,14 +22,25 @@ export default function AlarmsScreen() {
   const colors = Colors[colorScheme];
   const insets = useSafeAreaInsets();
 
-  const { alarms, toggleAlarm, deleteAlarm } = useAlarmsStore();
+  // Use granular selectors to avoid re-renders when unrelated state changes
+  const alarms = useAlarmsStore((state) => state.alarms);
+  const toggleAlarm = useAlarmsStore((state) => state.toggleAlarm);
+  const deleteAlarm = useAlarmsStore((state) => state.deleteAlarm);
 
   // Position FAB above the tab bar
   // insets.bottom doesn't include tab bar, so we add it manually
   const fabBottom = insets.bottom + TAB_BAR_HEIGHT + FAB_MARGIN;
 
-  const sortedAlarms = [...alarms].sort(
-    (a, b) => a.hour * 60 + a.minute - (b.hour * 60 + b.minute)
+  // Memoize sorted list to avoid O(n log n) sorting on every render
+  const sortedAlarms = useMemo(
+    () => [...alarms].sort((a, b) => a.hour * 60 + a.minute - (b.hour * 60 + b.minute)),
+    [alarms]
+  );
+
+  // Memoize callbacks to prevent AlarmListItem re-renders
+  const handlePress = useCallback(
+    (id: string) => router.push(`/alarm/${id}`),
+    [router]
   );
 
   if (alarms.length === 0) {
@@ -63,7 +75,7 @@ export default function AlarmsScreen() {
           <AlarmListItem
             alarm={item}
             onToggle={toggleAlarm}
-            onPress={(id) => router.push(`/alarm/${id}`)}
+            onPress={handlePress}
             onDelete={deleteAlarm}
           />
         )}

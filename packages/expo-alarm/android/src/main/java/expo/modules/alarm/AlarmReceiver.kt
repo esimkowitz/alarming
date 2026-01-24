@@ -13,6 +13,7 @@ class AlarmReceiver : BroadcastReceiver() {
     companion object {
         private const val TAG = "AlarmReceiver"
         const val ACTION_ALARM_FIRED = "expo.modules.alarm.ALARM_FIRED"
+        const val ACTION_CHALLENGE_SNOOZE_FIRED = "expo.modules.alarm.CHALLENGE_SNOOZE_FIRED"
 
         const val EXTRA_ALARM_ID = "alarm_id"
         const val EXTRA_ALARM_LABEL = "alarm_label"
@@ -20,12 +21,14 @@ class AlarmReceiver : BroadcastReceiver() {
         const val EXTRA_SNOOZE_ENABLED = "snooze_enabled"
         const val EXTRA_SNOOZE_DURATION = "snooze_duration"
         const val EXTRA_IS_SNOOZE = "is_snooze"
+        const val EXTRA_IS_CHALLENGE_RERING = "is_challenge_rering"
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         Log.d(TAG, "onReceive: action=${intent.action}")
         when (intent.action) {
             ACTION_ALARM_FIRED -> handleAlarmFired(context, intent)
+            ACTION_CHALLENGE_SNOOZE_FIRED -> handleChallengeSnoozeTimeout(context, intent)
             Intent.ACTION_BOOT_COMPLETED -> handleBootCompleted(context)
             "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" -> {
                 // Permission state changed - reschedule alarms if now authorized
@@ -82,7 +85,7 @@ class AlarmReceiver : BroadcastReceiver() {
         launchApp(context, alarmId)
     }
 
-    private fun launchApp(context: Context, alarmId: String) {
+    private fun launchApp(context: Context, alarmId: String, isChallengeRering: Boolean = false) {
         // Launch AlarmActivity which has lock screen flags and will forward to main app
         val launchIntent = Intent(context, AlarmActivity::class.java).apply {
             addFlags(
@@ -92,15 +95,65 @@ class AlarmReceiver : BroadcastReceiver() {
             )
             putExtra(EXTRA_ALARM_ID, alarmId)
             putExtra("alarmRinging", true)
+            putExtra(EXTRA_IS_CHALLENGE_RERING, isChallengeRering)
         }
 
-        Log.d(TAG, "launchApp: Starting AlarmActivity for alarm $alarmId")
+        Log.d(TAG, "launchApp: Starting AlarmActivity for alarm $alarmId, isChallengeRering=$isChallengeRering")
         try {
             context.startActivity(launchIntent)
             Log.d(TAG, "launchApp: AlarmActivity started successfully")
         } catch (e: Exception) {
             Log.e(TAG, "launchApp: Failed to start AlarmActivity", e)
         }
+    }
+
+    /**
+     * Handle challenge snooze timeout - the user didn't complete the challenge in time.
+     * Re-rings the alarm to wake them up again.
+     */
+    private fun handleChallengeSnoozeTimeout(context: Context, intent: Intent) {
+        val alarmId = intent.getStringExtra(EXTRA_ALARM_ID) ?: run {
+            Log.e(TAG, "handleChallengeSnoozeTimeout: No alarm ID in intent!")
+            return
+        }
+        val soundId = intent.getStringExtra(EXTRA_SOUND_ID)
+
+        Log.d(TAG, "handleChallengeSnoozeTimeout: Challenge timeout for alarm $alarmId, re-ringing with sound $soundId")
+
+        // Start foreground service for audio playback and notification
+        val serviceIntent = Intent(context, AlarmService::class.java).apply {
+            action = AlarmService.ACTION_START
+            putExtra(EXTRA_ALARM_ID, alarmId)
+            putExtra(EXTRA_ALARM_LABEL, "Complete Challenge")
+            putExtra(EXTRA_SOUND_ID, soundId)
+            putExtra(EXTRA_IS_SNOOZE, false)
+            putExtra(EXTRA_IS_CHALLENGE_RERING, true)
+        }
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.startForegroundService(serviceIntent)
+            } else {
+                context.startService(serviceIntent)
+            }
+            Log.d(TAG, "AlarmService started for challenge re-ring")
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to start AlarmService for challenge re-ring", e)
+        }
+
+        // Emit event to JavaScript indicating challenge timeout (app needs to handle this)
+        AlarmEventEmitter.emit(
+            mapOf(
+                "id" to alarmId,
+                "firedAt" to System.currentTimeMillis(),
+                "isSnooze" to false,
+                "isChallengeRering" to true,
+                "data" to null
+            )
+        )
+
+        // Launch the app
+        launchApp(context, alarmId, isChallengeRering = true)
     }
 
     private fun handleBootCompleted(context: Context) {
