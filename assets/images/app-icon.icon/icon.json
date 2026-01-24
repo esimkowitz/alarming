@@ -5,7 +5,7 @@
       "blend-mode-specializations" : [
         {
           "appearance" : "tinted",
-          "value" : "plus-darker"
+          "value" : "normal"
         }
       ],
       "blur-material-specializations" : [
@@ -26,7 +26,7 @@
             },
             {
               "appearance" : "tinted",
-              "value" : "plus-darker"
+              "value" : "normal"
             }
           ],
           "fill-specializations" : [
@@ -35,7 +35,7 @@
             },
             {
               "appearance" : "tinted",
-              "value" : "none"
+              "value" : "automatic"
             }
           ],
           "glass-specializations" : [
@@ -57,6 +57,12 @@
           ],
           "image-name" : "icon.png",
           "name" : "alarming-icon",
+          "opacity-specializations" : [
+            {
+              "appearance" : "tinted",
+              "value" : 1
+            }
+          ],
           "position" : {
             "scale" : 0.8,
             "translation-in-points" : [
@@ -119,8 +125,8 @@
         {
           "appearance" : "tinted",
           "value" : {
-            "enabled" : false,
-            "value" : 0.5
+            "enabled" : true,
+            "value" : 0.2
           }
         }
       ]
