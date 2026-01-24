@@ -10,13 +10,17 @@ class ExpoAlarmModule : Module() {
         get() = appContext.reactContext ?: throw IllegalStateException("React context not available")
 
     private val scheduler: AlarmScheduler by lazy {
-        AlarmScheduler(context)
+        AlarmScheduler(context).also { it.eventEmitter = ::emitChallengeStarted }
+    }
+
+    private val storage: AlarmStorage by lazy {
+        AlarmStorage(context)
     }
 
     override fun definition() = ModuleDefinition {
         Name("ExpoAlarm")
 
-        Events("onAlarmFired")
+        Events("onAlarmFired", "onChallengeStarted")
 
         // Initialize event emitter for AlarmReceiver to use
         OnCreate {
@@ -64,6 +68,32 @@ class ExpoAlarmModule : Module() {
         AsyncFunction("dismissAlarm") { id: String ->
             scheduler.dismissAlarm(id)
         }
+
+        // MARK: - Challenge Support
+
+        AsyncFunction("stopAlarm") { id: String, hasChallenge: Boolean ->
+            scheduler.stopAlarm(id, hasChallenge)
+        }
+
+        AsyncFunction("extendChallengeDeadline") { id: String ->
+            scheduler.extendChallengeDeadline(id)
+        }
+
+        AsyncFunction("scheduleChallengeSnooze") { id: String, soundId: String ->
+            scheduler.scheduleChallengeSnooze(id, soundId)
+        }
+
+        Function("getPendingChallengeAlarmId") {
+            storage.getPendingChallengeAlarmId()
+        }
+
+        Function("getChallengeStartTime") {
+            storage.getChallengeStartTime()
+        }
+
+        Function("clearChallengeState") {
+            scheduler.clearChallengeState()
+        }
     }
 
     /**
@@ -71,6 +101,15 @@ class ExpoAlarmModule : Module() {
      */
     fun emitAlarmFired(event: Map<String, Any?>) {
         sendEvent("onAlarmFired", event)
+    }
+
+    /**
+     * Emit challenge started event to JavaScript
+     */
+    private fun emitChallengeStarted(eventName: String, event: Map<String, Any?>) {
+        if (eventName == "onChallengeStarted") {
+            sendEvent("onChallengeStarted", event)
+        }
     }
 }
 

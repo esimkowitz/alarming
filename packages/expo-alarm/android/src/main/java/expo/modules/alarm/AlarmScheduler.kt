@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import android.util.Log
 import expo.modules.kotlin.Promise
 import java.util.Calendar
 
@@ -15,6 +16,17 @@ import java.util.Calendar
 class AlarmScheduler(private val context: Context) {
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
     private val storage = AlarmStorage(context)
+
+    companion object {
+        private const val TAG = "AlarmScheduler"
+        // Challenge snooze duration (fixed at 60 seconds, matching iOS)
+        private const val CHALLENGE_SNOOZE_DURATION_MS = 60_000L
+        // Debounce for challenge deadline extensions (2 seconds)
+        private const val EXTENSION_DEBOUNCE_MS = 2_000L
+    }
+
+    // Track last challenge extension time per alarm (in-memory, cleared on app restart)
+    private val challengeExtensionTimestamps = mutableMapOf<String, Long>()
 
     // MARK: - Authorization
 
@@ -255,6 +267,193 @@ class AlarmScheduler(private val context: Context) {
             action = AlarmService.ACTION_STOP
         }
         context.startService(serviceIntent)
+    }
+
+    // MARK: - Challenge Support
+
+    /**
+     * Event emitter reference for sending events to JS.
+     * Set by ExpoAlarmModule during initialization.
+     */
+    var eventEmitter: ((String, Map<String, Any?>) -> Unit)? = null
+
+    /**
+     * Stop alarm with optional challenge handoff.
+     *
+     * If hasChallenge is false, this is equivalent to dismissAlarm.
+     * If hasChallenge is true:
+     * - Stops the alarm sound
+     * - Stores challenge state for JS to retrieve
+     * - Emits onChallengeStarted event
+     * - Does NOT dismiss/reschedule the alarm yet (JS will call scheduleChallengeSnooze)
+     */
+    fun stopAlarm(id: String, hasChallenge: Boolean) {
+        Log.d(TAG, "stopAlarm: id=$id, hasChallenge=$hasChallenge")
+
+        if (!hasChallenge) {
+            // No challenge - just dismiss normally
+            dismissAlarm(id)
+            return
+        }
+
+        // Challenge flow: stop sound but keep alarm in pending state
+        stopAlarmService()
+
+        // Get sound ID from stored alarm for challenge re-ring
+        val alarm = storage.getAlarm(id)
+        val soundId = alarm?.soundId
+
+        // Store challenge state
+        storage.setPendingChallenge(id, soundId)
+
+        // Calculate deadline (60s from now)
+        val deadline = System.currentTimeMillis() + CHALLENGE_SNOOZE_DURATION_MS
+
+        // Emit challenge started event to JS
+        eventEmitter?.invoke("onChallengeStarted", mapOf(
+            "alarmId" to id,
+            "startTime" to System.currentTimeMillis(),
+            "deadline" to deadline
+        ))
+
+        Log.d(TAG, "Challenge started for alarm $id, deadline in ${CHALLENGE_SNOOZE_DURATION_MS}ms")
+    }
+
+    /**
+     * Schedule the challenge snooze timer.
+     * This sets an alarm to re-ring after 60 seconds if the challenge isn't completed.
+     */
+    fun scheduleChallengeSnooze(id: String, soundId: String) {
+        Log.d(TAG, "scheduleChallengeSnooze: id=$id, soundId=$soundId")
+
+        // Cancel any existing pending alarm for this ID first
+        cancelChallengeSnooze(id)
+
+        val triggerTime = System.currentTimeMillis() + CHALLENGE_SNOOZE_DURATION_MS
+
+        // Create intent for challenge snooze timeout
+        val intent = Intent(context, AlarmReceiver::class.java).apply {
+            action = AlarmReceiver.ACTION_CHALLENGE_SNOOZE_FIRED
+            putExtra(AlarmReceiver.EXTRA_ALARM_ID, id)
+            putExtra(AlarmReceiver.EXTRA_SOUND_ID, soundId)
+        }
+
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            "challenge_$id".hashCode(),  // Use different hash to not conflict with main alarm
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        // Schedule the alarm (using setExactAndAllowWhileIdle for reliable delivery)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            alarmManager.setExactAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                triggerTime,
+                pendingIntent
+            )
+        } else {
+            alarmManager.setExact(
+                AlarmManager.RTC_WAKEUP,
+                triggerTime,
+                pendingIntent
+            )
+        }
+
+        // Track extension timestamp
+        challengeExtensionTimestamps[id] = System.currentTimeMillis()
+
+        Log.d(TAG, "Challenge snooze scheduled for alarm $id at $triggerTime")
+    }
+
+    /**
+     * Extend the challenge deadline by rescheduling the snooze timer.
+     * Has a 2-second debounce to prevent rapid re-scheduling.
+     */
+    fun extendChallengeDeadline(id: String) {
+        val now = System.currentTimeMillis()
+        val lastExtension = challengeExtensionTimestamps[id]
+
+        // Debounce: ignore if last extension was less than 2 seconds ago
+        if (lastExtension != null && (now - lastExtension) < EXTENSION_DEBOUNCE_MS) {
+            Log.d(TAG, "extendChallengeDeadline: debounced for alarm $id")
+            return
+        }
+
+        Log.d(TAG, "extendChallengeDeadline: id=$id")
+
+        // Get the sound ID from storage
+        val soundId = storage.getChallengeSnoozeSoundId() ?: run {
+            Log.w(TAG, "No challenge snooze sound ID found for alarm $id")
+            return
+        }
+
+        // Cancel current and reschedule
+        scheduleChallengeSnooze(id, soundId)
+    }
+
+    /**
+     * Cancel the challenge snooze timer (called when challenge is completed).
+     */
+    private fun cancelChallengeSnooze(id: String) {
+        val intent = Intent(context, AlarmReceiver::class.java).apply {
+            action = AlarmReceiver.ACTION_CHALLENGE_SNOOZE_FIRED
+        }
+
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            "challenge_$id".hashCode(),
+            intent,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        pendingIntent?.let {
+            alarmManager.cancel(it)
+            it.cancel()
+            Log.d(TAG, "Cancelled challenge snooze for alarm $id")
+        }
+
+        // Clear extension tracking
+        challengeExtensionTimestamps.remove(id)
+    }
+
+    /**
+     * Clear challenge state after successful completion.
+     * Also cancels any pending challenge snooze timer and reschedules repeating alarms.
+     */
+    fun clearChallengeState() {
+        val pendingId = storage.getPendingChallengeAlarmId()
+        if (pendingId != null) {
+            // Cancel the challenge snooze timer
+            cancelChallengeSnooze(pendingId)
+
+            // If repeating alarm, schedule next occurrence
+            val alarm = storage.getAlarm(pendingId)
+            if (alarm != null && alarm.repeatDays.isNotEmpty()) {
+                val config = AlarmConfigRecord().apply {
+                    this.id = pendingId
+                    this.schedule = AlarmScheduleRecord().apply {
+                        this.type = "relative"
+                        this.hour = alarm.hour
+                        this.minute = alarm.minute
+                        this.repeatDays = alarm.repeatDays
+                    }
+                    this.label = alarm.label
+                    this.soundId = alarm.soundId
+                    this.snoozeEnabled = alarm.snoozeEnabled
+                    this.snoozeDurationMinutes = alarm.snoozeDurationMinutes
+                    this.data = alarm.data
+                }
+                scheduleAlarm(config)
+            } else if (alarm != null) {
+                // One-time alarm - remove from storage
+                storage.removeAlarm(pendingId)
+            }
+        }
+
+        // Clear the challenge state
+        storage.clearChallengeState()
+        Log.d(TAG, "Challenge state cleared")
     }
 
     // MARK: - Boot Rescheduling

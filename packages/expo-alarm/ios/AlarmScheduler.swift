@@ -23,18 +23,22 @@ final class AlarmScheduler {
 
     /// Cache of scheduled alarms (UUID -> our alarm ID)
     /// Persisted to UserDefaults to survive app termination
-    private var alarmIdMap: [UUID: String] = [:] {
-        didSet { persistMappings() }
-    }
+    private var alarmIdMap: [UUID: String] = [:]
 
     /// Cache of alarm sound IDs (UUID -> soundId)
     /// Persisted to UserDefaults to survive app termination
-    private var alarmSoundMap: [UUID: String] = [:] {
-        didSet { persistMappings() }
-    }
+    private var alarmSoundMap: [UUID: String] = [:]
+
+    /// Reverse index for O(1) lookups (our alarm ID -> UUID)
+    /// Derived from alarmIdMap, also persisted
+    private var appIdToUUID: [String: UUID] = [:]
 
     private let mappingsKey = "com.alarming.alarmMappings"
     private let soundsKey = "com.alarming.alarmSounds"
+    private let reverseIndexKey = "com.alarming.reverseIndex"
+
+    /// Flag to batch persistence (avoid writing to UserDefaults on every change)
+    private var needsPersistence = false
 
     /// Track which alarms we've already emitted JS events for
     private var alertedAlarms: Set<UUID> = []
@@ -159,6 +163,27 @@ final class AlarmScheduler {
 
     // MARK: - Persistence
 
+    /// Mark mappings as dirty and schedule a batched persist
+    /// This avoids writing to UserDefaults on every single change
+    private func markDirty() {
+        guard !needsPersistence else { return }
+        needsPersistence = true
+        Task { @MainActor in
+            // Debounce: wait 100ms before persisting
+            try? await Task.sleep(for: .milliseconds(100))
+            guard self.needsPersistence else { return }
+            self.persistMappings()
+            self.needsPersistence = false
+        }
+    }
+
+    /// Force immediate persistence (call when app is about to background)
+    func flushPersistence() {
+        guard needsPersistence else { return }
+        persistMappings()
+        needsPersistence = false
+    }
+
     /// Persist alarm mappings to UserDefaults
     private func persistMappings() {
         let defaults = UserDefaults.standard
@@ -166,9 +191,12 @@ final class AlarmScheduler {
         // Convert UUID keys to strings for serialization
         let idMapStrings = Dictionary(uniqueKeysWithValues: alarmIdMap.map { ($0.key.uuidString, $0.value) })
         let soundMapStrings = Dictionary(uniqueKeysWithValues: alarmSoundMap.map { ($0.key.uuidString, $0.value) })
+        // Reverse index: app ID -> UUID string
+        let reverseIndexStrings = Dictionary(uniqueKeysWithValues: appIdToUUID.map { ($0.key, $0.value.uuidString) })
 
         defaults.set(idMapStrings, forKey: mappingsKey)
         defaults.set(soundMapStrings, forKey: soundsKey)
+        defaults.set(reverseIndexStrings, forKey: reverseIndexKey)
         print("[AlarmScheduler] Persisted \(alarmIdMap.count) alarm mappings")
     }
 
@@ -190,7 +218,25 @@ final class AlarmScheduler {
             })
         }
 
-        print("[AlarmScheduler] Restored \(alarmIdMap.count) alarm mappings, \(alarmSoundMap.count) sound mappings")
+        // Restore reverse index, or rebuild from alarmIdMap
+        // Use explicit loop to handle potential duplicates (keep the last value)
+        if let reverseIndexStrings = defaults.dictionary(forKey: reverseIndexKey) as? [String: String] {
+            appIdToUUID = [:]
+            for (key, value) in reverseIndexStrings {
+                guard let uuid = UUID(uuidString: value) else { continue }
+                appIdToUUID[key] = uuid
+            }
+        } else {
+            // Rebuild reverse index from alarmIdMap (migration for existing users)
+            // Use explicit loop to handle duplicates - if multiple UUIDs map to same alarmId,
+            // keep the last one (which is likely the most recent)
+            appIdToUUID = [:]
+            for (uuid, alarmId) in alarmIdMap {
+                appIdToUUID[alarmId] = uuid
+            }
+        }
+
+        print("[AlarmScheduler] Restored \(alarmIdMap.count) alarm mappings, \(alarmSoundMap.count) sound mappings, \(appIdToUUID.count) reverse index entries")
     }
 
     // MARK: - Authorization
@@ -334,9 +380,11 @@ final class AlarmScheduler {
             configuration: alarmConfig
         )
 
-        // Track the mapping
+        // Track the mappings (including reverse index for O(1) lookups)
         alarmIdMap[alarm.id] = config.id
         alarmSoundMap[alarm.id] = config.soundId ?? "bell"
+        appIdToUUID[config.id] = alarm.id
+        markDirty()
         print("[AlarmScheduler] Successfully scheduled alarm \(config.id)")
     }
 
@@ -384,19 +432,18 @@ final class AlarmScheduler {
         cancelingAlarms.insert(id)
         defer { cancelingAlarms.remove(id) }
 
-        // Find the AlarmKit alarm with this ID
-        for await alarms in alarmManager.alarmUpdates {
-            for alarm in alarms {
-                if let alarmId = alarmIdMap[alarm.id], alarmId == id {
-                    try alarmManager.cancel(id: alarm.id)
-                    alarmIdMap.removeValue(forKey: alarm.id)
-                    alarmSoundMap.removeValue(forKey: alarm.id)
-                    alertedAlarms.remove(alarm.id)
-                    return
-                }
-            }
-            break // Only check once
+        // O(1) lookup using reverse index
+        guard let uuid = appIdToUUID[id] else {
+            print("[AlarmScheduler] cancelAlarm: No UUID found for alarm \(id)")
+            return
         }
+
+        try alarmManager.cancel(id: uuid)
+        alarmIdMap.removeValue(forKey: uuid)
+        alarmSoundMap.removeValue(forKey: uuid)
+        appIdToUUID.removeValue(forKey: id)
+        alertedAlarms.remove(uuid)
+        markDirty()
     }
 
     func cancelAllAlarms() async {
@@ -407,12 +454,14 @@ final class AlarmScheduler {
                     try? alarmManager.cancel(id: alarm.id)
                     alarmIdMap.removeValue(forKey: alarm.id)
                     alarmSoundMap.removeValue(forKey: alarm.id)
+                    appIdToUUID.removeValue(forKey: alarmId)
                     alertedAlarms.remove(alarm.id)
                 }
             }
             break
         }
         cancelingAlarms.removeAll()
+        markDirty()
     }
 
     // MARK: - Queries
@@ -456,138 +505,144 @@ final class AlarmScheduler {
     // MARK: - Snooze / Dismiss
 
     func snoozeAlarm(_ id: String, durationMinutes: Int, maxSnoozes: Int = 3) async throws {
-        // Find the alarm
-        for await alarms in alarmManager.alarmUpdates {
-            for alarm in alarms {
-                if let alarmId = alarmIdMap[alarm.id], alarmId == id {
-                    // Stop audio playback
-                    if playingAudioForAlarm == alarm.id {
-                        stopAlarmSound()
-                    }
-
-                    // Get original metadata to preserve settings
-                    let originalSoundId = alarmSoundMap[alarm.id] ?? "bell"
-
-                    // Check if more snoozes are allowed
-                    let currentSnoozeCount = SnoozeCountManager.getSnoozeCount(for: id)
-                    let canSnoozeAgain = currentSnoozeCount < maxSnoozes
-
-                    // Cancel current alarm
-                    try alarmManager.cancel(id: alarm.id)
-                    alertedAlarms.remove(alarm.id)
-                    alarmIdMap.removeValue(forKey: alarm.id)
-
-                    // Schedule a timer for snooze duration
-                    let stopButton = AlarmButton(
-                        text: "Stop",
-                        textColor: .white,
-                        systemImageName: "stop.circle"
-                    )
-
-                    let snoozeButton = AlarmButton(
-                        text: "Snooze",
-                        textColor: .white,
-                        systemImageName: "moon.zzz"
-                    )
-
-                    // Create alert presentation with snooze button if more snoozes available
-                    // IMPORTANT: secondaryButtonBehavior is REQUIRED when using secondaryButton
-                    let alertPresentation: AlarmPresentation.Alert
-                    if canSnoozeAgain {
-                        alertPresentation = AlarmPresentation.Alert(
-                            title: LocalizedStringResource(stringLiteral: "Snoozed Alarm"),
-                            stopButton: stopButton,
-                            secondaryButton: snoozeButton,
-                            secondaryButtonBehavior: .custom
-                        )
-                    } else {
-                        alertPresentation = AlarmPresentation.Alert(
-                            title: LocalizedStringResource(stringLiteral: "Snoozed Alarm"),
-                            stopButton: stopButton
-                        )
-                    }
-
-                    // Create snooze metadata preserving settings
-                    let metadata = AlarmingMetadata(
-                        alarmId: id,
-                        soundId: originalSoundId,
-                        snoozeEnabled: true,
-                        snoozeDurationMinutes: durationMinutes,
-                        maxSnoozes: maxSnoozes,
-                        isSnooze: true
-                    )
-
-                    let attributes = AlarmAttributes<AlarmingMetadata>(
-                        presentation: AlarmPresentation(alert: alertPresentation),
-                        metadata: metadata,
-                        tintColor: .blue
-                    )
-
-                    // Create intents
-                    let stopIntent = StopAlarmIntent(alarmId: id)
-                    let snoozeIntent = SnoozeAlarmIntent(alarmId: id)
-
-                    // Use timer for snooze (countdown from now)
-                    // IMPORTANT: When using .custom behavior, we MUST provide secondaryIntent
-                    let snoozeConfig: AlarmConfig
-                    if canSnoozeAgain {
-                        snoozeConfig = AlarmConfig.timer(
-                            duration: TimeInterval(durationMinutes * 60),
-                            attributes: attributes,
-                            stopIntent: stopIntent,
-                            secondaryIntent: snoozeIntent
-                        )
-                    } else {
-                        snoozeConfig = AlarmConfig.timer(
-                            duration: TimeInterval(durationMinutes * 60),
-                            attributes: attributes,
-                            stopIntent: stopIntent
-                        )
-                    }
-
-                    let newAlarm = try await alarmManager.schedule(
-                        id: UUID(),
-                        configuration: snoozeConfig
-                    )
-                    alarmIdMap[newAlarm.id] = id
-                    alarmSoundMap[newAlarm.id] = originalSoundId
-                    return
-                }
-            }
-            break
+        // O(1) lookup using reverse index
+        guard let uuid = appIdToUUID[id] else {
+            print("[AlarmScheduler] snoozeAlarm: No UUID found for alarm \(id)")
+            return
         }
+
+        // Stop audio playback if this alarm is playing
+        if playingAudioForAlarm == uuid {
+            stopAlarmSound()
+        }
+
+        // Get original metadata to preserve settings
+        let originalSoundId = alarmSoundMap[uuid] ?? "bell"
+
+        // Check if more snoozes are allowed
+        let currentSnoozeCount = SnoozeCountManager.getSnoozeCount(for: id)
+        let canSnoozeAgain = currentSnoozeCount < maxSnoozes
+
+        // Cancel current alarm
+        try alarmManager.cancel(id: uuid)
+        alertedAlarms.remove(uuid)
+        alarmIdMap.removeValue(forKey: uuid)
+        alarmSoundMap.removeValue(forKey: uuid)
+        appIdToUUID.removeValue(forKey: id)
+
+        // Schedule a timer for snooze duration
+        let stopButton = AlarmButton(
+            text: "Stop",
+            textColor: .white,
+            systemImageName: "stop.circle"
+        )
+
+        let snoozeButton = AlarmButton(
+            text: "Snooze",
+            textColor: .white,
+            systemImageName: "moon.zzz"
+        )
+
+        // Create alert presentation with snooze button if more snoozes available
+        // IMPORTANT: secondaryButtonBehavior is REQUIRED when using secondaryButton
+        let alertPresentation: AlarmPresentation.Alert
+        if canSnoozeAgain {
+            alertPresentation = AlarmPresentation.Alert(
+                title: LocalizedStringResource(stringLiteral: "Snoozed Alarm"),
+                stopButton: stopButton,
+                secondaryButton: snoozeButton,
+                secondaryButtonBehavior: .custom
+            )
+        } else {
+            alertPresentation = AlarmPresentation.Alert(
+                title: LocalizedStringResource(stringLiteral: "Snoozed Alarm"),
+                stopButton: stopButton
+            )
+        }
+
+        // Create snooze metadata preserving settings
+        let metadata = AlarmingMetadata(
+            alarmId: id,
+            soundId: originalSoundId,
+            snoozeEnabled: true,
+            snoozeDurationMinutes: durationMinutes,
+            maxSnoozes: maxSnoozes,
+            isSnooze: true
+        )
+
+        let attributes = AlarmAttributes<AlarmingMetadata>(
+            presentation: AlarmPresentation(alert: alertPresentation),
+            metadata: metadata,
+            tintColor: .blue
+        )
+
+        // Create intents
+        let stopIntent = StopAlarmIntent(alarmId: id)
+        let snoozeIntent = SnoozeAlarmIntent(alarmId: id)
+
+        // Use timer for snooze (countdown from now)
+        // IMPORTANT: When using .custom behavior, we MUST provide secondaryIntent
+        let snoozeConfig: AlarmConfig
+        if canSnoozeAgain {
+            snoozeConfig = AlarmConfig.timer(
+                duration: TimeInterval(durationMinutes * 60),
+                attributes: attributes,
+                stopIntent: stopIntent,
+                secondaryIntent: snoozeIntent
+            )
+        } else {
+            snoozeConfig = AlarmConfig.timer(
+                duration: TimeInterval(durationMinutes * 60),
+                attributes: attributes,
+                stopIntent: stopIntent
+            )
+        }
+
+        let newAlarm = try await alarmManager.schedule(
+            id: UUID(),
+            configuration: snoozeConfig
+        )
+        alarmIdMap[newAlarm.id] = id
+        alarmSoundMap[newAlarm.id] = originalSoundId
+        appIdToUUID[id] = newAlarm.id
+        markDirty()
     }
 
     func dismissAlarm(_ id: String) async throws {
-        for await alarms in alarmManager.alarmUpdates {
-            for alarm in alarms {
-                if let alarmId = alarmIdMap[alarm.id], alarmId == id {
-                    // Stop audio playback
-                    if playingAudioForAlarm == alarm.id {
-                        stopAlarmSound()
-                    }
-
-                    // Cancel the alarm
-                    try alarmManager.cancel(id: alarm.id)
-                    alertedAlarms.remove(alarm.id)
-                    alarmIdMap.removeValue(forKey: alarm.id)
-
-                    // Reset snooze count when alarm is dismissed
-                    SnoozeCountManager.resetSnoozeCount(for: id)
-
-                    // Clear any pending challenge state (use App Group shared defaults)
-                    let sharedDefaults = UserDefaults(suiteName: "group.app.alarming")
-                    sharedDefaults?.removeObject(forKey: "com.alarming.pendingChallengeAlarmId")
-                    sharedDefaults?.removeObject(forKey: "com.alarming.challengeStartTime")
-
-                    // Note: For repeating alarms, AlarmKit should automatically
-                    // reschedule them. If not, we'd need to store the original
-                    // schedule config and reschedule manually.
-                    return
-                }
-            }
-            break
+        // O(1) lookup using reverse index
+        guard let uuid = appIdToUUID[id] else {
+            print("[AlarmScheduler] dismissAlarm: No UUID found for alarm \(id)")
+            return
         }
+
+        // Stop audio playback if this alarm is playing
+        if playingAudioForAlarm == uuid {
+            stopAlarmSound()
+        }
+
+        // Cancel the alarm
+        try alarmManager.cancel(id: uuid)
+        alertedAlarms.remove(uuid)
+        alarmIdMap.removeValue(forKey: uuid)
+        alarmSoundMap.removeValue(forKey: uuid)
+        appIdToUUID.removeValue(forKey: id)
+
+        // Reset snooze count when alarm is dismissed
+        SnoozeCountManager.resetSnoozeCount(for: id)
+
+        // Clean up challenge snooze timestamp (prevent memory leak)
+        challengeSnoozeTimestamps.removeValue(forKey: id)
+
+        // Clear any pending challenge state (use App Group shared defaults)
+        let sharedDefaults = UserDefaults(suiteName: "group.app.alarming")
+        sharedDefaults?.removeObject(forKey: "com.alarming.pendingChallengeAlarmId")
+        sharedDefaults?.removeObject(forKey: "com.alarming.challengeStartTime")
+
+        markDirty()
+
+        // Note: For repeating alarms, AlarmKit should automatically
+        // reschedule them. If not, we'd need to store the original
+        // schedule config and reschedule manually.
     }
 
     // MARK: - Challenge-Aware Stop
@@ -618,18 +673,14 @@ final class AlarmScheduler {
     func scheduleChallengeSnooze(_ id: String, soundId: String) async throws {
         print("[AlarmScheduler] scheduleChallengeSnooze called for alarm \(id), soundId: \(soundId)")
 
-        // Cancel any existing challenge snooze for this alarm (in case of reschedule)
-        for await alarms in alarmManager.alarmUpdates {
-            for alarm in alarms {
-                if let alarmId = alarmIdMap[alarm.id], alarmId == id {
-                    try alarmManager.cancel(id: alarm.id)
-                    alertedAlarms.remove(alarm.id)
-                    alarmIdMap.removeValue(forKey: alarm.id)
-                    alarmSoundMap.removeValue(forKey: alarm.id)
-                    print("[AlarmScheduler] Cancelled existing alarm \(alarm.id)")
-                }
-            }
-            break // Only check once
+        // Cancel any existing challenge snooze for this alarm using O(1) lookup
+        if let uuid = appIdToUUID[id] {
+            try alarmManager.cancel(id: uuid)
+            alertedAlarms.remove(uuid)
+            alarmIdMap.removeValue(forKey: uuid)
+            alarmSoundMap.removeValue(forKey: uuid)
+            appIdToUUID.removeValue(forKey: id)
+            print("[AlarmScheduler] Cancelled existing alarm \(uuid)")
         }
 
         // Stop any playing audio
@@ -672,12 +723,14 @@ final class AlarmScheduler {
         )
         alarmIdMap[newAlarm.id] = id
         alarmSoundMap[newAlarm.id] = soundId
+        appIdToUUID[id] = newAlarm.id
         challengeSnoozeTimestamps[id] = Date()
+        markDirty()
         print("[AlarmScheduler] Scheduled challenge snooze timer: \(newAlarm.id) for \(challengeSnoozeDuration)s, state: \(newAlarm.state)")
     }
 
     /// Extend the challenge deadline by rescheduling the 60s timer.
-    /// Includes debouncing: only reschedules if >5 seconds remain on current timer.
+    /// Includes debouncing: only reschedules if >2 seconds since last extension.
     func extendChallengeDeadline(_ id: String) async throws {
         // Check debounce - only extend if it's been at least 2 seconds since last extension
         if let lastExtension = challengeSnoozeTimestamps[id] {
@@ -688,16 +741,12 @@ final class AlarmScheduler {
             }
         }
 
-        // Find the soundId from the existing alarm mapping
-        var soundId = "bell"
-        for await alarms in alarmManager.alarmUpdates {
-            for alarm in alarms {
-                if let alarmId = alarmIdMap[alarm.id], alarmId == id {
-                    soundId = alarmSoundMap[alarm.id] ?? "bell"
-                    break
-                }
-            }
-            break
+        // O(1) lookup for soundId using reverse index
+        let soundId: String
+        if let uuid = appIdToUUID[id] {
+            soundId = alarmSoundMap[uuid] ?? "bell"
+        } else {
+            soundId = "bell"
         }
 
         // Reschedule the challenge snooze with the same soundId
