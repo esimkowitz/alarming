@@ -14,6 +14,8 @@ export type SelectProps = {
   title?: string;
   /** Label shown on the left side of the row */
   label: string;
+  /** Fixed width for iOS native picker (workaround for @expo/ui Host layout bug) */
+  pickerWidth?: number;
 };
 
 // Platform-specific implementations in Select.ios.tsx and Select.android.tsx
