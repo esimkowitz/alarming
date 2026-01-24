@@ -1,6 +1,5 @@
-import { StyleSheet, View, Text } from 'react-native';
+import { StyleSheet, View, Text, FlatList, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 
@@ -34,27 +33,31 @@ export default function AlarmsScreen() {
 
   if (alarms.length === 0) {
     return (
-      <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <View style={styles.emptyState}>
+      <>
+        <ScrollView
+          style={{ backgroundColor: colors.background }}
+          contentContainerStyle={styles.emptyState}
+          contentInsetAdjustmentBehavior="automatic"
+        >
           <MaterialIcons name="alarm" size={64} color={colors.secondaryText} />
           <Text style={[styles.title, { color: colors.text }]}>No alarms yet</Text>
           <Text style={[styles.subtitle, { color: colors.secondaryText }]}>
             Tap + to create your first alarm
           </Text>
-        </View>
+        </ScrollView>
         <FAB
           icon="plus"
           style={[styles.fab, { bottom: fabBottom }]}
           onPress={() => router.push('/alarm/new')}
           accessibilityLabel="Add alarm"
         />
-      </View>
+      </>
     );
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <FlashList
+    <>
+      <FlatList
         data={sortedAlarms}
         renderItem={({ item }) => (
           <AlarmListItem
@@ -66,6 +69,7 @@ export default function AlarmsScreen() {
         )}
         keyExtractor={(item) => item.id}
         contentInsetAdjustmentBehavior="automatic"
+        style={{ backgroundColor: colors.background }}
         ItemSeparatorComponent={() => (
           <View style={[styles.separator, { backgroundColor: colors.separator }]} />
         )}
@@ -76,14 +80,11 @@ export default function AlarmsScreen() {
         onPress={() => router.push('/alarm/new')}
         accessibilityLabel="Add alarm"
       />
-    </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
   emptyState: {
     flex: 1,
     alignItems: 'center',

@@ -7,6 +7,8 @@ export {
   getScheduledAlarms,
   snoozeAlarm,
   dismissAlarm,
+  stopAlarm,
+  extendChallengeDeadline,
   requestAlarmPermissions,
   getAlarmPermissionStatus,
   hasAlarmPermissions,

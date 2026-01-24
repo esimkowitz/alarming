@@ -1,70 +1,86 @@
-import { useCallback } from 'react';
-import { StyleSheet, View, Pressable, Text, Alert, Platform } from 'react-native';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useState, useCallback, useRef } from 'react';
+import { StyleSheet, View, Text } from 'react-native';
+import { Stack, useLocalSearchParams } from 'expo-router';
 
-import { stopAlarmSound as stopJsAlarmSound } from '@/lib/audio/player';
-import { dismissAlarm } from '@/lib/scheduling';
 import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
 import * as ExpoAlarm from 'expo-alarm';
 
+/**
+ * Challenge layout with countdown timer and completion handling.
+ * Challenge completion is mandatory - no skip button.
+ * Audio continues playing (handled by AlarmKit natively) until challenge is completed.
+ */
 export default function ChallengeLayout() {
-  const router = useRouter();
   const { alarmId } = useLocalSearchParams<{ alarmId: string }>();
-  const { dismiss: storeDismiss } = useActiveAlarmStore();
 
-  const handleEmergencyDismiss = useCallback(async () => {
-    Alert.alert(
-      'Skip Challenge?',
-      'Are you sure you want to dismiss the alarm without completing the challenge?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Dismiss Alarm',
-          style: 'destructive',
-          onPress: async () => {
-            // Stop audio on both platforms
-            stopJsAlarmSound();
-            ExpoAlarm.stopAlarmSound(); // Stop native AVFoundation audio
+  const { activeAlarm, extendChallengeDeadline } = useActiveAlarmStore();
+  const [remainingSeconds, setRemainingSeconds] = useState(60);
 
-            // On Android, also stop the native service
-            if (Platform.OS === 'android' && alarmId) {
-              try {
-                await ExpoAlarm.dismissAlarm(alarmId);
-              } catch (e) {
-                // Ignore errors - service may already be stopped
-              }
-            }
+  // Track last interaction time for JS-side debouncing
+  const lastInteractionRef = useRef<number>(0);
 
-            // Dismiss in scheduling system
-            if (alarmId) {
-              await dismissAlarm(alarmId);
-            }
+  // Update countdown timer
+  useEffect(() => {
+    if (!activeAlarm?.challengeDeadline) return;
 
-            // Update store
-            storeDismiss();
+    const updateRemaining = () => {
+      const deadline = new Date(activeAlarm.challengeDeadline!).getTime();
+      const now = Date.now();
+      const remaining = Math.max(0, Math.ceil((deadline - now) / 1000));
+      setRemainingSeconds(remaining);
+    };
 
-            // Navigate home
-            if (router.canGoBack()) {
-              router.dismissAll();
-            }
-            router.replace('/');
-          },
-        },
-      ]
-    );
-  }, [alarmId, storeDismiss, router]);
+    updateRemaining();
+    const interval = setInterval(updateRemaining, 1000);
+
+    return () => clearInterval(interval);
+  }, [activeAlarm?.challengeDeadline]);
+
+  // Handle user interaction - extend deadline (debounced)
+  const handleInteraction = useCallback(async () => {
+    if (!alarmId) return;
+
+    // JS-side debounce: 2 seconds between extensions
+    const now = Date.now();
+    if (now - lastInteractionRef.current < 2000) return;
+    lastInteractionRef.current = now;
+
+    // Update store and call native
+    extendChallengeDeadline();
+    try {
+      await ExpoAlarm.extendChallengeDeadline(alarmId);
+    } catch (error) {
+      console.warn('Failed to extend challenge deadline:', error);
+    }
+  }, [alarmId, extendChallengeDeadline]);
+
+
+  // Format remaining time
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
 
   return (
-    <View style={styles.container}>
+    <View style={styles.container} onTouchStart={handleInteraction}>
       <Stack
         screenOptions={{
           headerShown: true,
           headerStyle: { backgroundColor: '#000' },
           headerTintColor: '#fff',
-          headerRight: () => (
-            <Pressable onPress={handleEmergencyDismiss} style={styles.dismissButton}>
-              <Text style={styles.dismissText}>Skip</Text>
-            </Pressable>
+          headerTitle: () => (
+            <View style={styles.headerTitle}>
+              <Text style={styles.headerTitleText}>Challenge</Text>
+              <Text
+                style={[
+                  styles.countdown,
+                  remainingSeconds <= 10 && styles.countdownUrgent,
+                ]}
+              >
+                {formatTime(remainingSeconds)}
+              </Text>
+            </View>
           ),
         }}
       >
@@ -82,13 +98,21 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#000',
   },
-  dismissButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+  headerTitle: {
+    alignItems: 'center',
   },
-  dismissText: {
-    color: '#ff3b30',
-    fontSize: 16,
+  headerTitleText: {
+    color: '#fff',
+    fontSize: 17,
     fontWeight: '600',
+  },
+  countdown: {
+    color: '#ff9500',
+    fontSize: 14,
+    fontWeight: '500',
+    marginTop: 2,
+  },
+  countdownUrgent: {
+    color: '#ff3b30',
   },
 });

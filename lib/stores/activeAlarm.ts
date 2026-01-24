@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import type { ActiveAlarmState } from '../types';
 
+const CHALLENGE_TIMEOUT_MS = 60 * 1000; // 60 seconds
+
 interface ActiveAlarmStore {
   activeAlarm: ActiveAlarmState | null;
 
@@ -10,18 +12,42 @@ interface ActiveAlarmStore {
   startChallenge: () => void;
   dismiss: () => void;
   setMuted: (muted: boolean) => void;
+
+  // Challenge mode actions
+  startChallengeMode: () => void;
+  extendChallengeDeadline: () => void;
+  challengeTimeout: () => void;
+  completeChallenge: () => void;
 }
 
 export const useActiveAlarmStore = create<ActiveAlarmStore>((set, get) => ({
   activeAlarm: null,
 
   startAlarm: (alarmId) => {
+    const current = get().activeAlarm;
+
+    // If we're re-ringing after a challenge timeout, preserve challenge mode state
+    if (current?.alarmId === alarmId && current.inChallengeMode) {
+      set({
+        activeAlarm: {
+          ...current,
+          challengeAttempts: current.challengeAttempts + 1,
+          challengeDeadline: null, // Clear deadline until user taps Stop again
+        },
+      });
+      return;
+    }
+
+    // Fresh alarm start
     set({
       activeAlarm: {
         alarmId,
         snoozeCount: 0,
         isMuted: false,
         challengeStartedAt: null,
+        inChallengeMode: false,
+        challengeDeadline: null,
+        challengeAttempts: 0,
       },
     });
   },
@@ -65,5 +91,57 @@ export const useActiveAlarmStore = create<ActiveAlarmStore>((set, get) => ({
         isMuted: muted,
       },
     });
+  },
+
+  // Challenge mode: Enter when user taps Stop with a challenge configured
+  startChallengeMode: () => {
+    const current = get().activeAlarm;
+    if (!current) return;
+
+    const deadline = new Date(Date.now() + CHALLENGE_TIMEOUT_MS).toISOString();
+
+    set({
+      activeAlarm: {
+        ...current,
+        inChallengeMode: true,
+        challengeDeadline: deadline,
+        challengeStartedAt: new Date().toISOString(),
+      },
+    });
+  },
+
+  // Extend the challenge deadline (called when user interacts with challenge)
+  extendChallengeDeadline: () => {
+    const current = get().activeAlarm;
+    if (!current || !current.inChallengeMode) return;
+
+    const deadline = new Date(Date.now() + CHALLENGE_TIMEOUT_MS).toISOString();
+
+    set({
+      activeAlarm: {
+        ...current,
+        challengeDeadline: deadline,
+      },
+    });
+  },
+
+  // Called when challenge times out (alarm will re-ring)
+  challengeTimeout: () => {
+    const current = get().activeAlarm;
+    if (!current) return;
+
+    set({
+      activeAlarm: {
+        ...current,
+        challengeDeadline: null,
+        // inChallengeMode stays true - user can't snooze after starting a challenge
+        // challengeAttempts will be incremented when startAlarm is called on re-ring
+      },
+    });
+  },
+
+  // Called when user successfully completes the challenge
+  completeChallenge: () => {
+    set({ activeAlarm: null });
   },
 }));

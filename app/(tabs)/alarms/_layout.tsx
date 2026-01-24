@@ -48,6 +48,7 @@ export default function AlarmsLayout() {
           headerTransparent: Platform.OS === 'ios',
           headerBlurEffect: isIOS26 ? undefined : 'regular',
           headerLargeTitleShadowVisible: false,
+          headerTitleStyle: { fontSize: 20 },
           ...(Platform.OS === 'ios' ? (isIOS26 ? ios26HeaderRight : legacyHeaderRight) : {}),
         }}
       />

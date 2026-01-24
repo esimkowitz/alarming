@@ -11,5 +11,10 @@
       "Bash(echo:*)",
       "Bash(git diff:*)"
     ]
+  },
+  "enabledPlugins": {
+    "swift-lsp@claude-plugins-official": true,
+    "typescript-lsp@claude-plugins-official": true,
+    "kotlin-lsp@claude-plugins-official": true
   }
 }
