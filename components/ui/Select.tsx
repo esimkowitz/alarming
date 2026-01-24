@@ -10,10 +10,12 @@ export type SelectProps = {
   onValueChange: (value: string) => void;
   /** Available options to choose from */
   options: SelectOption[];
-  /** Title shown in iOS action sheet */
+  /** Title shown at the top of the selection page */
   title?: string;
   /** Label shown on the left side of the row */
   label: string;
+  /** Unique field name to identify this Select when returning from selection page */
+  fieldName: string;
 };
 
 // Platform-specific implementations in Select.ios.tsx and Select.android.tsx

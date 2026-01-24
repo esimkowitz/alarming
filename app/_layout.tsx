@@ -185,13 +185,13 @@ function RootLayoutNav() {
   const colorScheme = useColorScheme();
   const isIOS26 = Platform.OS === 'ios' && isIOS26OrLater();
 
-  // iOS 26+ uses modal (pageSheet) presentation - full-screen sheet sliding up from bottom
+  // iOS 26+: Use fullScreenModal so ActionSheetIOS dimming works properly
+  // (pageSheet modals clip the action sheet's dimming overlay)
   const alarmPresentationOptions = isIOS26
     ? {
         headerShown: false,
-        presentation: 'modal' as const,
+        presentation: 'fullScreenModal' as const,
         gestureDirection: 'vertical' as const,
-        contentStyle: { backgroundColor: 'transparent' },
       }
     : {
         headerShown: false,
@@ -218,6 +218,10 @@ function RootLayoutNav() {
             presentation: 'fullScreenModal',
             gestureEnabled: false,
           }}
+        />
+        <Stack.Screen
+          name="expo-ui-bug-demo"
+          options={alarmPresentationOptions}
         />
       </Stack>
     </ThemeWrapper>
