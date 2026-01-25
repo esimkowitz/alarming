@@ -38,10 +38,7 @@ export default function AlarmsScreen() {
   );
 
   // Memoize callbacks to prevent AlarmListItem re-renders
-  const handlePress = useCallback(
-    (id: string) => router.push(`/alarm/${id}`),
-    [router]
-  );
+  const handlePress = useCallback((id: string) => router.push(`/alarm/${id}`), [router]);
 
   if (alarms.length === 0) {
     return (

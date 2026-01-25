@@ -219,10 +219,7 @@ function RootLayoutNav() {
             gestureEnabled: false,
           }}
         />
-        <Stack.Screen
-          name="expo-ui-bug-demo"
-          options={alarmPresentationOptions}
-        />
+        <Stack.Screen name="expo-ui-bug-demo" options={alarmPresentationOptions} />
       </Stack>
     </ThemeWrapper>
   );

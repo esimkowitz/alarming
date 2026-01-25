@@ -18,9 +18,7 @@ module.exports = function withCustomAndroidStyles(config) {
 
         // Remove colorPrimary override to let Material3 handle light/dark mode automatically
         if (appTheme.item) {
-          appTheme.item = appTheme.item.filter(
-            (item) => item.$.name !== 'colorPrimary'
-          );
+          appTheme.item = appTheme.item.filter((item) => item.$.name !== 'colorPrimary');
         }
       }
     }

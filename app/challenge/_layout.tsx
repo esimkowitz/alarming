@@ -54,7 +54,6 @@ export default function ChallengeLayout() {
     }
   }, [alarmId, extendChallengeDeadline]);
 
-
   // Format remaining time
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -72,12 +71,7 @@ export default function ChallengeLayout() {
           headerTitle: () => (
             <View style={styles.headerTitle}>
               <Text style={styles.headerTitleText}>Challenge</Text>
-              <Text
-                style={[
-                  styles.countdown,
-                  remainingSeconds <= 10 && styles.countdownUrgent,
-                ]}
-              >
+              <Text style={[styles.countdown, remainingSeconds <= 10 && styles.countdownUrgent]}>
                 {formatTime(remainingSeconds)}
               </Text>
             </View>

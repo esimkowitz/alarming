@@ -3,7 +3,16 @@ import { useHeaderHeight } from '@react-navigation/elements';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, TextInput, View, Text, useColorScheme, ScrollView } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+  Text,
+  useColorScheme,
+  ScrollView,
+} from 'react-native';
 import Colors from '@/constants/Colors';
 import { FAB } from '@/components/FAB';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -136,7 +145,14 @@ export function AlarmEditorTest({ mode, alarmId }: AlarmEditorTestProps) {
         </View>
 
         {/* Picker - minimal */}
-        <View style={{ padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View
+          style={{
+            padding: 16,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
           <Text style={{ fontSize: 17, color: colors.text }}>Duration</Text>
           <Host matchContents colorScheme={colorScheme}>
             <Picker

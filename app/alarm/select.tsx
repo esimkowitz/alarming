@@ -18,7 +18,12 @@ export default function SelectScreen() {
   const headerHeight = useHeaderHeight();
   const isIOS26 = Platform.OS === 'ios' && isIOS26OrLater();
 
-  const { title, value, options: optionsJson, fieldName } = useLocalSearchParams<{
+  const {
+    title,
+    value,
+    options: optionsJson,
+    fieldName,
+  } = useLocalSearchParams<{
     title: string;
     value: string;
     options: string;

@@ -14,16 +14,12 @@
       "deploymentTarget": "26.0",
       "icon": "./assets/images/app-icon.icon",
       "infoPlist": {
-        "UIBackgroundModes": [
-          "processing",
-          "fetch",
-          "audio"
-        ]
+        "UIBackgroundModes": ["processing", "fetch", "audio"]
       }
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "foregroundImage": "./assets/images/adaptive-icon.png"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": true,
