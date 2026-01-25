@@ -4,6 +4,14 @@ const expoConfig = require('eslint-config-expo/flat');
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['node_modules/', '.expo/', 'android/', 'ios/', 'dist/', 'lib/sounds.generated.ts', '**/build/'],
+    ignores: [
+      'node_modules/',
+      '.expo/',
+      'android/',
+      'ios/',
+      'dist/',
+      'lib/sounds.generated.ts',
+      '**/build/',
+    ],
   },
 ]);

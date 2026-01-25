@@ -6,7 +6,14 @@ const OPTIONS = ['5 minutes', '10 minutes', '15 minutes'];
 export function TestPicker() {
   const colorScheme = useColorScheme() ?? 'light';
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16 }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: 16,
+      }}
+    >
       <Text style={{ fontSize: 17 }}>Imported component</Text>
       <Host matchContents colorScheme={colorScheme}>
         <Picker
