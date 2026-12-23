@@ -1,7 +1,7 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { Stack, useIsFocused, useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
+import { useNavigationState } from 'expo-router/react-navigation';
 import { useEffect, useRef, useState } from 'react';
 import {
   AppState,
@@ -15,6 +15,8 @@ import {
 } from 'react-native';
 
 import { BigButton } from '@/components/BigButton';
+import { HeaderButton } from '@/components/HeaderButton';
+import { LightStatusBar } from '@/components/LightStatusBar';
 import { WakeLayout } from '@/components/WakeLayout';
 import { useColorScheme } from '@/components/useColorScheme';
 import { usePageLayout } from '@/components/usePageLayout';
@@ -58,6 +60,7 @@ function Scan({ isAllowed }: { isAllowed: boolean }) {
   const router = useRouter();
   const { insets, window, isWide, width, paddingTop } = usePageLayout();
   const isFocused = useIsFocused();
+  const isFirst = useNavigationState((state) => state.index) === 0;
   const [isLit, setIsLit] = useState(false);
   const [known, setKnown] = useState<string | null>(null);
 
@@ -135,13 +138,17 @@ function Scan({ isAllowed }: { isAllowed: boolean }) {
       <Stack.Screen
         options={{
           headerTintColor: Scanner.text,
-          ...(Platform.OS === 'android'
-            ? { headerStyle: { backgroundColor: Scanner.background } }
-            : { statusBarStyle: 'light' }),
+          // In the column of an iPhone Duo iOS asks this page, and otherwise the tabs below it
+          ...(Platform.OS === 'ios'
+            ? { statusBarStyle: 'light' }
+            : { headerStyle: { backgroundColor: Scanner.background } }),
         }}
       />
-      {/* On Android the option above would stay for every screen after this one */}
-      {Platform.OS === 'android' && isFocused && <StatusBar style="light" />}
+      {isFocused && <LightStatusBar />}
+      {/* Without the page before it, such as from a link, iOS shows no way back */}
+      {Platform.OS === 'ios' && isFirst && (
+        <HeaderButton title="Cancel" onPress={() => router.back()} />
+      )}
       {isWide ? (
         <>
           <View style={styles.wideCamera}>{camera}</View>
@@ -178,9 +185,9 @@ function CameraIsOff({ canAsk, onAllow }: { canAsk: boolean; onAllow: () => void
       <Stack.Screen
         options={{
           headerTintColor: wake.text,
-          ...(Platform.OS === 'android'
-            ? { headerStyle: { backgroundColor: wake.check } }
-            : { statusBarStyle: 'auto' }),
+          ...(Platform.OS === 'ios'
+            ? { statusBarStyle: 'auto' }
+            : { headerStyle: { backgroundColor: wake.check } }),
         }}
       />
       <WakeLayout

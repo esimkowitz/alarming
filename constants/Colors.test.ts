@@ -35,6 +35,7 @@ describe.each<ColorSchemeName>(['light', 'dark'])('%s mode', (scheme) => {
   test('text is readable on every band, challenge and code', () => {
     const surfaces = [
       ...Object.values(colors.bands),
+      colors.bandOff,
       ...Object.values(colors.challenges),
       ...colors.codes,
       colors.chosen,
@@ -42,6 +43,14 @@ describe.each<ColorSchemeName>(['light', 'dark'])('%s mode', (scheme) => {
     for (const { background, text } of surfaces) {
       expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  test('both tabs are readable on Android', () => {
+    const { background, text, selected, indicator } = colors.androidTabs;
+    expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
+    // Its name is on the bar, and its symbol on the pill
+    expect(contrast(selected, background)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(selected, indicator)).toBeGreaterThanOrEqual(4.5);
   });
 
   test('marks that are not filled can be seen', () => {

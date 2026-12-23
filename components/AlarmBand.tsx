@@ -40,7 +40,7 @@ interface AlarmBandProps {
   onDelete: (id: string) => void;
 }
 
-/** One alarm: a full-width band in the colour of the sky when it rings. An outline while it is off. */
+/** One alarm: a full-width band in the colour of the sky when it rings. Pale, with an outlined time, while it is off. */
 export const AlarmBand = memo(function AlarmBand({
   alarm,
   now,
@@ -52,7 +52,7 @@ export const AlarmBand = memo(function AlarmBand({
   const insets = useSafeAreaInsets();
   const { background, text } = alarm.enabled
     ? colors.bands[bandFor(alarm.hour, alarm.minute)]
-    : { background: colors.background, text: colors.secondaryText };
+    : colors.bandOff;
 
   const wakeCheckAt = useActiveAlarmStore(({ activeAlarm }) =>
     activeAlarm?.alarmId === alarm.id ? activeAlarm.wakeCheckAt : null

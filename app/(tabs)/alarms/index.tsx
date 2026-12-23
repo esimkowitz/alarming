@@ -75,17 +75,24 @@ function NextAlarm({ alarms, now }: { alarms: Alarm[]; now: Date }) {
   const colors = Colors[useColorScheme()];
   const next = nextAlarm(alarms, now);
 
-  // It leans out of the corner of the screen, except where an iPhone Duo has its status icons. There
-  // it is all in view, in the space beside the text.
+  // It leans out of the corner of the screen, except where all of it fits next to the text: on an
+  // iPhone Duo, which has its status icons in that corner, and on unfolded phones and tablets.
   const width = useWindowDimensions().width - insets.right;
   const hasSideColumn = insets.right > 0;
-  const besideText = width - PAGE_MARGIN - TEXT_SHARE * (width - 2 * PAGE_MARGIN) - 8;
-  const clockSize = hasSideColumn ? Math.min(268, besideText / (1 - 2 * CLOCK_EMPTY.side)) : 268;
-  const clockPosition = hasSideColumn
+  const isWhole = hasSideColumn || width >= 600;
+
+  // On an iPhone Duo the status icons are beside it, and elsewhere above it
+  const top = hasSideColumn ? 0 : insets.top;
+  const edge = hasSideColumn ? 8 : PAGE_MARGIN;
+  const besideText = width - PAGE_MARGIN - TEXT_SHARE * (width - 2 * PAGE_MARGIN) - edge;
+  const clockSize = isWhole
+    ? Math.min(268, HEADER_HEIGHT + 16 - top, besideText / (1 - 2 * CLOCK_EMPTY.side))
+    : 268;
+  const clockPosition = isWhole
     ? {
         // As much space above its bells as below its feet
-        top: (HEADER_HEIGHT - clockSize) / 2,
-        right: insets.right + 8 - clockSize * CLOCK_EMPTY.side,
+        top: (top + HEADER_HEIGHT - clockSize) / 2,
+        right: insets.right + edge - clockSize * CLOCK_EMPTY.side,
       }
     : { top: insets.top - 28, right: -74 };
 
