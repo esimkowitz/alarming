@@ -1,0 +1,69 @@
+import { requestAuthorization, syncAlarms as syncNative } from 'expo-alarm';
+import { Alert } from 'react-native';
+
+import type { Alarm } from '../types';
+import { syncAlarms } from './alarms';
+
+const on: Alarm = {
+  id: 'on',
+  label: 'Alarm',
+  hour: 7,
+  minute: 0,
+  enabled: true,
+  repeatDays: [],
+  soundId: 'bell',
+  volume: 1,
+  snoozeDurationMinutes: 5,
+  maxSnoozes: 3,
+  challenges: [],
+  muteWhileSolving: false,
+  createdAt: '',
+  updatedAt: '',
+};
+const off: Alarm = { ...on, id: 'off', enabled: false };
+
+const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.mocked(requestAuthorization).mockResolvedValue('authorized');
+});
+
+test('only alarms that are on are passed to the system', async () => {
+  jest.mocked(syncNative).mockResolvedValueOnce(['done']);
+
+  expect(await syncAlarms([on, off])).toEqual(['done']);
+  expect(syncNative).toHaveBeenCalledWith([expect.objectContaining({ id: on.id })]);
+  expect(alert).not.toHaveBeenCalled();
+});
+
+test('the user is warned when alarms that are on cannot ring', async () => {
+  jest.mocked(requestAuthorization).mockResolvedValue('denied');
+
+  expect(await syncAlarms([on])).toEqual([]);
+  expect(syncNative).not.toHaveBeenCalled();
+  expect(alert).toHaveBeenCalledWith(
+    'Your alarms won’t ring',
+    expect.any(String),
+    expect.any(Array)
+  );
+});
+
+test('there is no warning about permission when every alarm is off', async () => {
+  jest.mocked(requestAuthorization).mockResolvedValue('denied');
+
+  await syncAlarms([off]);
+  expect(alert).not.toHaveBeenCalled();
+});
+
+test('the user is warned when alarms could not be set again', async () => {
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  jest.mocked(syncNative).mockRejectedValueOnce(new Error('failed'));
+
+  expect(await syncAlarms([on])).toEqual([]);
+  expect(alert).toHaveBeenCalledWith(
+    'Your alarms may not ring',
+    expect.any(String),
+    expect.any(Array)
+  );
+});

@@ -128,7 +128,7 @@ Zustand stores in `lib/stores/` handle all state. Each store syncs with the data
 
 ## Adding a New Challenge Type
 
-1. Create a new screen in `app/challenge/`
+1. Create a new screen in `app/(session)/challenge/`
 2. Implement the challenge UI with a 30-second timeout
 3. Add the new type to `ChallengeType` in `lib/types.ts`
 4. Update the ringing screen to route to your challenge

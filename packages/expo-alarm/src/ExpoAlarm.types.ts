@@ -1,6 +1,3 @@
-/**
- * Alarm schedule configuration
- */
 export interface AlarmSchedule {
   type: 'relative';
   /** Hour of day (0-23) */
@@ -11,64 +8,42 @@ export interface AlarmSchedule {
   repeatDays: number[];
 }
 
-/**
- * Configuration for scheduling an alarm
- */
 export interface AlarmConfig {
-  /** Unique identifier for this alarm */
-  id: string;
-  /** Schedule configuration */
-  schedule: AlarmSchedule;
-  /** Display label for the alarm */
-  label?: string;
-  /** Sound identifier (maps to app's sound assets) */
-  soundId?: string;
-  /** Whether snooze is enabled */
-  snoozeEnabled?: boolean;
-  /** Snooze duration in minutes (default: 10) */
-  snoozeDurationMinutes?: number;
-  /** Maximum number of snoozes allowed (default: 3, iOS only) */
-  maxSnoozes?: number;
-  /** Challenge type for this alarm (iOS only - determines stop button behavior) */
-  challengeType?: 'none' | 'qr' | 'nfc' | 'math' | 'memory';
-  /** Custom data passed back when alarm fires */
-  data?: Record<string, unknown>;
-}
-
-/**
- * Information about a scheduled alarm
- */
-export interface ScheduledAlarm {
   id: string;
   schedule: AlarmSchedule;
-  label?: string;
-  soundId?: string;
-  /** Next fire date as Unix timestamp in milliseconds, null if not scheduled */
-  nextFireDate: number | null;
+  label: string;
+  /** Name of a bundled sound, without its extension */
+  soundId: string;
+  /** Android only. iOS uses maxSnoozes. */
+  snoozeEnabled: boolean;
+  snoozeDurationMinutes: number;
+  maxSnoozes: number;
+  /** The first challenge, or 'none' */
+  challengeType: 'none' | 'qr' | 'nfc' | 'math' | 'memory';
 }
 
-/**
- * Event emitted when an alarm fires
- */
+/** What the app should be showing because of an alarm (iOS). */
+export interface AlarmSession {
+  alarmId: string;
+  phase: 'ringing' | 'challenge';
+  snoozesLeft: number;
+  /** When it rings again unless the challenge is finished (Unix ms) */
+  deadline: number | null;
+}
+
+export type AuthorizationStatus = 'notDetermined' | 'authorized' | 'denied';
+
+/** Sent when an alarm starts ringing (Android). */
 export interface AlarmFiredEvent {
-  /** Alarm ID */
   id: string;
-  /** Timestamp when alarm fired (Unix ms) */
+  /** Unix ms */
   firedAt: number;
-  /** Whether this is a snooze occurrence */
   isSnooze: boolean;
-  /** Custom data from AlarmConfig */
-  data?: Record<string, unknown>;
 }
 
-/**
- * Authorization status for alarm permissions
- */
-export type AuthorizationStatus = 'notDetermined' | 'authorized' | 'denied' | 'restricted'; // iOS only
-
-/**
- * Subscription returned by event listeners
- */
-export interface Subscription {
-  remove: () => void;
+/** Sent when Stop is pressed on an alarm with a challenge (Android). */
+export interface ChallengeStartedEvent {
+  alarmId: string;
+  /** Unix ms */
+  deadline: number;
 }

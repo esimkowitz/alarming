@@ -1,0 +1,70 @@
+import { addSessionListener, getSession, type AlarmSession } from 'expo-alarm';
+import { usePathname, useRouter } from 'expo-router';
+import { useEffect, useEffectEvent } from 'react';
+import { AppState } from 'react-native';
+
+import { useActiveAlarmStore } from '../stores/activeAlarm';
+import { useAlarmsStore } from '../stores/alarms';
+import { syncAlarms } from './alarms';
+
+/**
+ * On iOS the native engine decides what an alarm is doing. This only follows it:
+ * the app may have been started by a button on the Lock Screen, long after the
+ * engine dealt with it.
+ */
+export function useAlarmRouting(ready: boolean): void {
+  const router = useRouter();
+  const pathname = usePathname();
+
+  const show = useEffectEvent((session: AlarmSession | null) => {
+    useActiveAlarmStore.getState().follow(session);
+
+    const target = screenFor(session);
+    const onAlarmScreen = pathname.startsWith('/ringing') || pathname.startsWith('/challenge');
+    if (!target) {
+      if (!onAlarmScreen) return;
+      // Return to wherever the alarm interrupted, such as an unsaved alarm
+      if (router.canGoBack()) router.back();
+      else router.replace('/');
+    } else if (pathname !== target.pathname) {
+      if (onAlarmScreen) router.replace(target.href);
+      else router.push(target.href);
+    }
+  });
+
+  const refresh = useEffectEvent(async () => {
+    const { alarms, switchOff } = useAlarmsStore.getState();
+    switchOff(await syncAlarms(alarms));
+    show(await getSession());
+  });
+
+  useEffect(() => {
+    if (!ready) return;
+
+    refresh().catch(console.error);
+    const session = addSessionListener((next) => {
+      show(next);
+      // A one-time alarm may just have finished
+      if (!next) refresh().catch(console.error);
+    });
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refresh().catch(console.error);
+    });
+    return () => {
+      session.remove();
+      appState.remove();
+    };
+  }, [ready]);
+}
+
+function screenFor(session: AlarmSession | null) {
+  if (!session) return null;
+  const { alarmId, phase } = session;
+  if (phase === 'ringing') {
+    return { pathname: `/ringing/${alarmId}`, href: `/ringing/${alarmId}` as const };
+  }
+  const alarm = useAlarmsStore.getState().alarms.find(({ id }) => id === alarmId);
+  const type = alarm?.challenges.at(0)?.type;
+  if (!type) return null;
+  return { pathname: `/challenge/${type}`, href: `/challenge/${type}?alarmId=${alarmId}` as const };
+}

@@ -1,9 +1,9 @@
 import { useEffect, useState, useCallback, useRef, type ReactNode } from 'react';
-import { StyleSheet, View, Text, Pressable } from 'react-native';
+import { Platform, StyleSheet, View, Text, Pressable } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
-import { dismissAlarm, extendChallengeDeadline } from '@/lib/scheduling';
+import { dismissAlarm, extendChallengeDeadline } from 'expo-alarm';
 
 interface ChallengeWrapperProps {
   title: string;
@@ -62,10 +62,10 @@ export function ChallengeWrapper({ title, subtitle, children }: ChallengeWrapper
   const handleComplete = useCallback(async () => {
     if (!alarmId) return;
 
-    // Dismiss the alarm natively
     await dismissAlarm(alarmId);
+    // The native engine reports that the alarm is over, and useAlarmRouting goes home
+    if (Platform.OS === 'ios') return;
 
-    // Update store
     completeChallenge();
 
     // Navigate home (dismiss any modals first, then replace to home)

@@ -150,6 +150,12 @@ tasks:
     cmds:
       - pnpm jest {{.CLI_ARGS}}
 
+  test:swift:
+    desc: Test the iOS alarm rules (no simulator needed)
+    dir: packages/expo-alarm
+    cmds:
+      - swift test
+
   doctor:
     desc: Check the project for common Expo problems
     cmds:
