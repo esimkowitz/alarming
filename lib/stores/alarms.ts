@@ -55,6 +55,7 @@ export const useAlarmsStore = create<AlarmsState>((set, get) => ({
         partial.snoozeDurationMinutes ?? DEFAULT_SETTINGS.defaultSnoozeDurationMinutes,
       maxSnoozes: partial.maxSnoozes ?? DEFAULT_SETTINGS.defaultMaxSnoozes,
       challenges: partial.challenges ?? DEFAULT_SETTINGS.defaultChallenges,
+      wakeCheckMinutes: partial.wakeCheckMinutes ?? DEFAULT_SETTINGS.defaultWakeCheckMinutes,
       muteWhileSolving: partial.muteWhileSolving ?? DEFAULT_SETTINGS.defaultMuteWhileSolving,
       createdAt: now,
       updatedAt: now,

@@ -48,6 +48,14 @@ const FADE_IN_OPTIONS: SelectOption[] = [
   { value: '120', label: '2 minutes' },
 ];
 
+const WAKE_CHECK_OPTIONS: SelectOption[] = [
+  { value: '0', label: 'Off' },
+  { value: '3', label: 'After 3 minutes' },
+  { value: '5', label: 'After 5 minutes' },
+  { value: '10', label: 'After 10 minutes' },
+  { value: '15', label: 'After 15 minutes' },
+];
+
 /** An alarm must always be audible */
 const MIN_VOLUME = 0.2;
 
@@ -88,6 +96,7 @@ function initialForm(alarm: Alarm | undefined): AlarmForm {
     snoozeDurationMinutes: DEFAULT_SETTINGS.defaultSnoozeDurationMinutes,
     maxSnoozes: DEFAULT_SETTINGS.defaultMaxSnoozes,
     challenges: DEFAULT_SETTINGS.defaultChallenges,
+    wakeCheckMinutes: DEFAULT_SETTINGS.defaultWakeCheckMinutes,
     muteWhileSolving: DEFAULT_SETTINGS.defaultMuteWhileSolving,
   };
 }
@@ -489,6 +498,25 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
                 onValueChange={(muteWhileSolving) => update({ muteWhileSolving })}
               />
             </View>
+          </View>
+        )}
+
+        {/* Wake-up check (Android does not support it yet) */}
+        {Platform.OS === 'ios' && (
+          <View style={styles.section}>
+            <View style={[styles.groupedRows, { backgroundColor: colors.card }]}>
+              <Select
+                label="Wake-Up Check"
+                title="Wake-Up Check"
+                value={String(form.wakeCheckMinutes)}
+                onValueChange={(value) => update({ wakeCheckMinutes: Number(value) })}
+                options={WAKE_CHECK_OPTIONS}
+                fieldName="wakeCheck"
+              />
+            </View>
+            <Text style={[styles.helperText, { color: colors.secondaryText }]}>
+              Rings again after the alarm to ask if you’re still awake
+            </Text>
           </View>
         )}
 

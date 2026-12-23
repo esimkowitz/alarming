@@ -27,7 +27,8 @@ struct StopAlarmIntent: LiveActivityIntent {
     }
 }
 
-/// Stop, for an alarm with a challenge. Sets the re-ring, then opens the app.
+/// Stop, for an alarm with a challenge and for the wake-up check. Sets the
+/// re-ring, then opens the app.
 struct StartChallengeIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Start Challenge"
     static let isDiscoverable = false

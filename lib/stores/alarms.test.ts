@@ -156,3 +156,12 @@ test('the fade-in is saved', () => {
 
   expect(reloaded(id)?.fadeInSeconds).toBe(60);
 });
+
+test('the wake-up check is off for new alarms, and saved when chosen', () => {
+  const plain = store().createAlarm({});
+  const checked = store().createAlarm({ wakeCheckMinutes: 10 });
+
+  expect(reloaded(plain.id)?.wakeCheckMinutes).toBe(0);
+  expect(reloaded(checked.id)?.wakeCheckMinutes).toBe(10);
+  expect(scheduleAlarm).toHaveBeenLastCalledWith(expect.objectContaining({ wakeCheckMinutes: 10 }));
+});

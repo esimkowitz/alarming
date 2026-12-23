@@ -4,7 +4,9 @@ import { Switch } from './ui';
 import { MaterialIcons } from '@expo/vector-icons';
 
 import Colors from '@/constants/Colors';
+import { useAccentColor } from './useAccentColor';
 import { useColorScheme } from './useColorScheme';
+import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
 import { formatTime, formatRepeatDays } from '@/lib/utils/time';
 import type { Alarm, ChallengeType } from '@/lib/types';
 
@@ -25,6 +27,14 @@ const CHALLENGE_ICONS: Record<ChallengeType, keyof typeof MaterialIcons.glyphMap
 export function AlarmListItem({ alarm, onToggle, onPress, onDelete }: AlarmListItemProps) {
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
+
+  const accentColor = useAccentColor();
+  const wakeCheckAt = useActiveAlarmStore(({ activeAlarm }) =>
+    activeAlarm?.alarmId === alarm.id ? activeAlarm.wakeCheckAt : null
+  );
+  const wakeCheck = wakeCheckAt ? new Date(wakeCheckAt) : null;
+  const wakeCheckText =
+    wakeCheck && `Wake-up check at ${formatTime(wakeCheck.getHours(), wakeCheck.getMinutes())}`;
 
   const timeText = formatTime(alarm.hour, alarm.minute);
   const daysText = formatRepeatDays(alarm.repeatDays, alarm.hour, alarm.minute);
@@ -62,7 +72,7 @@ export function AlarmListItem({ alarm, onToggle, onPress, onDelete }: AlarmListI
       onPress={() => onPress(alarm.id)}
       onLongPress={handleLongPress}
       accessibilityRole="button"
-      accessibilityLabel={`${alarm.label} alarm at ${timeText}, ${daysText}, ${alarm.enabled ? 'enabled' : 'disabled'}`}
+      accessibilityLabel={`${alarm.label} alarm at ${timeText}, ${daysText}, ${alarm.enabled ? 'enabled' : 'disabled'}${wakeCheckText ? `. ${wakeCheckText}` : ''}`}
     >
       <View style={styles.content}>
         <Text style={[styles.time, { color: colors.text }, !alarm.enabled && { opacity: 0.4 }]}>
@@ -101,6 +111,9 @@ export function AlarmListItem({ alarm, onToggle, onPress, onDelete }: AlarmListI
             />
           ))}
         </View>
+        {wakeCheckText && (
+          <Text style={[styles.wakeCheck, { color: accentColor }]}>{wakeCheckText}</Text>
+        )}
       </View>
       <View onStartShouldSetResponder={() => true} onTouchEnd={(e) => e.stopPropagation()}>
         <Switch value={alarm.enabled} onValueChange={() => onToggle(alarm.id)} />
@@ -146,5 +159,10 @@ const styles = StyleSheet.create({
   },
   challengeIcon: {
     marginLeft: 6,
+  },
+  wakeCheck: {
+    fontSize: 14,
+    fontWeight: '500',
+    marginTop: 4,
   },
 });

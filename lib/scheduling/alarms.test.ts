@@ -17,6 +17,7 @@ const on: Alarm = {
   snoozeDurationMinutes: 5,
   maxSnoozes: 3,
   challenges: [],
+  wakeCheckMinutes: 0,
   muteWhileSolving: false,
   createdAt: '',
   updatedAt: '',

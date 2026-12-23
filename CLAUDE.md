@@ -24,7 +24,7 @@ Use [Task](https://taskfile.dev) to run project commands. Available tasks are au
 app/                    # Expo Router screens (file path = route)
 ├── (tabs)/             # Tab navigation (alarms, targets, settings)
 ├── alarm/              # /alarm/new and /alarm/[id]
-└── (session)/          # Shown because of an alarm: ringing/ and challenge/
+└── (session)/          # Shown because of an alarm: ringing/, challenge/ and awake (wake-up check)
 
 components/             # Reusable components
 ├── ui/                 # Platform-adaptive components (TimePicker, Select, Slider, Switch)
@@ -91,7 +91,7 @@ const { alarms, createAlarm, updateAlarm } = useAlarmsStore();
 On iOS (26.1 or later), Swift decides what every alarm does and JavaScript only follows, because
 Lock Screen buttons must work while the app is closed. In `packages/expo-alarm/ios/`:
 
-- `Core/` holds the rules (snooze, challenge, re-ring) in plain Swift, with no AlarmKit. Change
+- `Core/` holds the rules (snooze, challenge, re-ring, wake-up check) in plain Swift, with no AlarmKit. Change
   behavior here, and test it with `task test:swift`.
 - `AlarmEngine.swift` carries out what the rules decide, using AlarmKit.
 - `AlarmIntents.swift` holds the Lock Screen buttons.
