@@ -157,6 +157,12 @@ tasks:
     cmds:
       - pnpm expo prebuild --clean {{.CLI_ARGS}}
 
+  site:deploy:
+    desc: Deploy the alarming.app website (task site:deploy -- --dry-run to only check)
+    dir: site
+    cmds:
+      - pnpm cf deploy public {{.CLI_ARGS}}
+
   typecheck:
     desc: Run TypeScript type checking
     cmds:
