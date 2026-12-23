@@ -1,5 +1,14 @@
 import { memo } from 'react';
-import { ActionSheetIOS, Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActionSheetIOS,
+  Alert,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Text as SvgText } from 'react-native-svg';
 
@@ -14,6 +23,7 @@ import { ChallengeIcon } from './ChallengeIcon';
 import { useColorScheme } from './useColorScheme';
 
 const TIME_SIZE = 58;
+const MAX_TIME_SCALE = 1.2;
 
 const CHALLENGE_NAMES: Record<ChallengeType, string> = {
   math: 'math',
@@ -94,13 +104,9 @@ export const AlarmBand = memo(function AlarmBand({
         onAccessibilityAction={confirmDelete}
       >
         <View style={styles.timeRow}>
-          {alarm.enabled ? (
-            <Text style={[styles.time, { color: text }]} maxFontSizeMultiplier={1.2}>
-              {time}
-            </Text>
-          ) : (
-            <OutlinedTime color={text}>{time}</OutlinedTime>
-          )}
+          <Time color={text} isFilled={alarm.enabled}>
+            {time}
+          </Time>
           <Text style={[styles.period, { color: text }]} maxFontSizeMultiplier={1.6}>
             {period}
           </Text>
@@ -125,19 +131,35 @@ export const AlarmBand = memo(function AlarmBand({
   );
 });
 
-/** React Native cannot outline text, so this draws it over an invisible copy that makes the room. */
-function OutlinedTime({ children, color }: { children: string; color: string }) {
+interface TimeProps {
+  children: string;
+  color: string;
+  isFilled: boolean;
+}
+
+/**
+ * Filled while the alarm is on, and an outline while it is off. Both are the same drawing, so that
+ * switching the alarm never moves the time. React Native cannot outline text, so it is drawn over an
+ * invisible copy that makes the room.
+ */
+function Time({ children, color, isFilled }: TimeProps) {
+  const scale = Math.min(useWindowDimensions().fontScale, MAX_TIME_SCALE);
+  const size = TIME_SIZE * scale;
+
   return (
     <View>
-      <Text style={[styles.time, styles.invisible]} allowFontScaling={false}>
+      <Text
+        style={[styles.time, { fontSize: size, lineHeight: size * 1.12 }]}
+        allowFontScaling={false}
+      >
         {children}
       </Text>
-      <Svg style={styles.outline}>
+      <Svg style={styles.drawing}>
         <SvgText
-          y={TIME_SIZE * 0.93}
+          y={size * 0.93}
           fontFamily={Fonts.display}
-          fontSize={TIME_SIZE}
-          fill="none"
+          fontSize={size}
+          fill={isFilled ? color : 'none'}
           stroke={color}
           strokeWidth={2}
         >
@@ -171,14 +193,10 @@ const styles = StyleSheet.create({
   },
   time: {
     fontFamily: Fonts.display,
-    fontSize: TIME_SIZE,
-    lineHeight: TIME_SIZE * 1.12,
     fontVariant: ['tabular-nums'],
-  },
-  invisible: {
     opacity: 0,
   },
-  outline: {
+  drawing: {
     position: 'absolute',
     top: 0,
     bottom: 0,
