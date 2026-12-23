@@ -5,6 +5,11 @@ import { db, schema } from '../db';
 import { type Alarm, NEW_ALARM, parseAlarm, serializeAlarm } from '../types';
 import { applyAlarm, cancelAlarm } from '../scheduling';
 
+const DAY_MS = 86_400_000;
+
+/** When to erase an alarm that is deleted now from the history. */
+export const forgetTime = () => Date.now() + 30 * DAY_MS;
+
 interface AlarmsState {
   alarms: Alarm[];
 
@@ -83,6 +88,10 @@ export const useAlarmsStore = create<AlarmsState>((set, get) => ({
     cancelAlarm(id).catch(console.error);
 
     db.delete(schema.alarms).where(eq(schema.alarms.id, id)).run();
+    db.update(schema.wakeLog)
+      .set({ forgetAt: forgetTime() })
+      .where(eq(schema.wakeLog.alarmId, id))
+      .run();
     set((state) => ({
       alarms: state.alarms.filter((a) => a.id !== id),
     }));

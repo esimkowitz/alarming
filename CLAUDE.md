@@ -21,7 +21,7 @@ Use [Task](https://taskfile.dev) to run project commands. Available tasks are au
 
 ```
 app/                    # Expo Router screens (file path = route)
-├── (tabs)/             # Tab navigation (alarms, settings with its codes and tags)
+├── (tabs)/             # Tab navigation (alarms, mornings, settings with its codes and tags)
 ├── alarm/              # /alarm/new and /alarm/[id], and choosing its sound and challenges
 ├── code/               # Adding a code: scan or make one, name it, print it
 └── (session)/          # Shown because of an alarm: ringing/, challenge and awake (wake-up check)
@@ -34,8 +34,9 @@ lib/
 ├── challenges/         # Rules of the challenges, and of choosing them
 ├── codes/              # Rules of the codes to scan, and the ones to print
 ├── db/                 # Drizzle schema, migrations and DB init
+├── mornings/           # Streaks and stats, worked out from the wake log
 ├── scheduling/         # Alarm scheduling logic
-├── stores/             # Zustand stores (alarms, targets, settings, activeAlarm)
+├── stores/             # Zustand stores (alarms, mornings, targets, settings, activeAlarm)
 ├── utils/              # Utilities (time and text)
 ├── types.ts            # TypeScript types and helpers
 └── sounds.ts           # Sound asset definitions
@@ -109,6 +110,16 @@ On Android, JavaScript still keeps track of this itself, in `lib/scheduling/andr
 event can come before anything listens, and Android may start all screens again at any time. So at the
 start the app asks which alarm is ringing (`getRingingAlarmId`) or waiting for its challenge, and goes on
 from there.
+
+### Wake Log
+
+`wake_log` holds one row for each thing an alarm did (rang, snoozed, solved, up, missed and so on), and
+`lib/mornings/stats.ts` works out everything from it. Add a stat there, not a column, so that it also covers
+past mornings.
+
+On iOS the rules in `Core/` write it, as `.log` effects, because an alarm can ring and be stopped while the app
+is closed. `importLog` copies it into the database. iOS never says that nobody answered, so the rules find those
+rings later, from `loggedUntil`. Android does not record anything yet, and hides the Mornings tab.
 
 ### Database Types
 
@@ -203,7 +214,8 @@ const colors = Colors[useColorScheme()];
 1. Add column in `lib/db/schema.ts` and create a migration (see Database Changes)
 2. Add to `Alarm` interface in `lib/types.ts`
 3. Give it a value in `NEW_ALARM`, also in `lib/types.ts`
-4. Add UI in `components/AlarmEditor.tsx`
+4. Add UI in `components/AlarmEditor.tsx`, or in `components/AlarmRows.tsx` if Settings should offer it for new
+   alarms too. Then it also needs a default in `AppSettings` and a place in `alarmDefaults`
 
 ## Claude Code
 

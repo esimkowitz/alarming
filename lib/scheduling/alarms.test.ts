@@ -46,7 +46,7 @@ test('the user is warned when alarms that are on cannot ring', async () => {
   expect(syncNative).not.toHaveBeenCalled();
   expect(alert).toHaveBeenCalledWith(
     'Your alarms won’t ring',
-    expect.any(String),
+    expect.stringMatching(/^Allow alarms in Settings > Apps > Alarming.* to turn them back on\.$/),
     expect.any(Array)
   );
 });

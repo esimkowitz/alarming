@@ -5,6 +5,7 @@ import type {
   AlarmSession,
   AuthorizationStatus,
   ChallengeStartedEvent,
+  WakeEvent,
 } from './ExpoAlarm.types';
 
 export * from './ExpoAlarm.types';
@@ -29,6 +30,8 @@ interface ExpoAlarmModuleType {
   confirmAwake(id: string): Promise<void>;
   getSession(): Promise<AlarmSession | null>;
   getSoundUri(soundId: string): string | null;
+  getWakeLog(): Promise<WakeEvent[]>;
+  removeFromWakeLog(ids: string[]): Promise<void>;
   // Android
   cancelAllAlarms(): Promise<void>;
   dismissAlarm(id: string): Promise<void>;
@@ -138,6 +141,15 @@ export async function finishChallenge(id: string, number: number): Promise<void>
 /** The user answered the wake-up check. */
 export async function confirmAwake(id: string): Promise<void> {
   return ExpoAlarmModule.confirmAwake(id);
+}
+
+/** What happened to the alarms, oldest first, until `removeFromWakeLog`. */
+export async function getWakeLog(): Promise<WakeEvent[]> {
+  return ExpoAlarmModule.getWakeLog();
+}
+
+export async function removeFromWakeLog(ids: string[]): Promise<void> {
+  return ExpoAlarmModule.removeFromWakeLog(ids);
 }
 
 export function addSessionListener(
