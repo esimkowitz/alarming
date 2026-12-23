@@ -1,5 +1,12 @@
 # Contributing
 
+## Licensing of Contributions
+
+By submitting a contribution, you agree to license it under `AGPL-3.0-only` ([LICENSE](LICENSE)) with
+the [App Store exception](APP-STORE-EXCEPTION.md), and you confirm that you have the right to do so.
+You keep the copyright. If you add code or files that someone else made, say where they came from and
+what their license is.
+
 ## Prerequisites
 
 - **Node.js** 22.13 or later

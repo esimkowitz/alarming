@@ -52,4 +52,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for setup instructions.
 
 Copyright (C) 2026 Evan Simkowitz
 
-See [LICENSE](LICENSE) for details.
+Alarming is free software under the [GNU Affero General Public License version 3](LICENSE) only
+(`AGPL-3.0-only`), with an [additional permission for app stores](APP-STORE-EXCEPTION.md). Sounds,
+fonts and other third-party material keep their own licenses.
