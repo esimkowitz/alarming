@@ -31,6 +31,3 @@ jobs:
       - uses: go-task/setup-task@v2
       - run: pnpm install --frozen-lockfile
       - run: task ${{ matrix.task }}
-        env:
-          # Several packages are ahead of or behind SDK 54. Remove with the SDK 58 upgrade.
-          EXPO_DOCTOR_SKIP_DEPENDENCY_VERSION_CHECK: 1

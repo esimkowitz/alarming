@@ -1,8 +1,7 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { useHeaderHeight } from '@react-navigation/elements';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useHeaderHeight, useFocusEffect, useNavigation } from 'expo-router/react-navigation';
+import { usePreventRemove, useRouter } from 'expo-router';
+import { useCallback, useEffectEvent, useLayoutEffect, useState } from 'react';
 import {
   ActionSheetIOS,
   Alert,
@@ -21,14 +20,8 @@ import { isIOS26OrLater } from '@/lib/ios';
 import { getSoundLabel } from '@/lib/sounds';
 import { useAlarmsStore } from '@/lib/stores/alarms';
 import { useSoundSelectionStore } from '@/lib/stores/soundSelection';
-import {
-  DEFAULT_SETTINGS,
-  type Challenge,
-  type ChallengeLevel,
-  type ChallengeType,
-} from '@/lib/types';
+import { DEFAULT_SETTINGS, type Alarm, type ChallengeLevel, type ChallengeType } from '@/lib/types';
 import { formatRepeatDays } from '@/lib/utils/time';
-import { DiscardDialog } from './DiscardDialog';
 import { FAB } from './FAB';
 import { RepeatDaysPicker } from './RepeatDaysPicker';
 import type { SelectOption } from './ui';
@@ -45,11 +38,6 @@ interface AlarmEditorProps {
 const SNOOZE_DURATION_OPTIONS: SelectOption[] = [1, 5, 10, 15, 20, 30].map((d) => ({
   value: String(d),
   label: `${d} minutes`,
-}));
-
-const MAX_SNOOZES_OPTIONS: SelectOption[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ({
-  value: String(n),
-  label: n === 0 ? 'No snoozing' : `${n} time${n > 1 ? 's' : ''}`,
 }));
 
 const LEVEL_OPTIONS: SelectOption[] = [
@@ -70,6 +58,28 @@ const CHALLENGE_OPTIONS: {
   { type: 'nfc', label: 'NFC Tag Scan', icon: 'nfc' },
 ];
 
+/** The parts of an alarm the editor can change. */
+type AlarmForm = Omit<Alarm, 'id' | 'enabled' | 'createdAt' | 'updatedAt'>;
+
+function initialForm(alarm: Alarm | undefined): AlarmForm {
+  if (alarm) {
+    const { id, enabled, createdAt, updatedAt, ...form } = alarm;
+    return form;
+  }
+  return {
+    hour: 7,
+    minute: 0,
+    label: '',
+    repeatDays: [],
+    soundId: DEFAULT_SETTINGS.defaultSoundId,
+    volume: DEFAULT_SETTINGS.defaultVolume,
+    snoozeDurationMinutes: DEFAULT_SETTINGS.defaultSnoozeDurationMinutes,
+    maxSnoozes: DEFAULT_SETTINGS.defaultMaxSnoozes,
+    challenges: DEFAULT_SETTINGS.defaultChallenges,
+    muteWhileSolving: DEFAULT_SETTINGS.defaultMuteWhileSolving,
+  };
+}
+
 export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
   const router = useRouter();
   const navigation = useNavigation();
@@ -81,177 +91,67 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
 
   const { alarms, createAlarm, updateAlarm, deleteAlarm } = useAlarmsStore();
   const { selectedSoundId, setSelectedSoundId } = useSoundSelectionStore();
-  const existingAlarm = mode === 'edit' ? alarms.find((a) => a.id === alarmId) : null;
+  const existingAlarm = mode === 'edit' ? alarms.find((a) => a.id === alarmId) : undefined;
 
-  // Form state
-  const [hour, setHour] = useState(existingAlarm?.hour ?? 7);
-  const [minute, setMinute] = useState(existingAlarm?.minute ?? 0);
-  const [label, setLabel] = useState(existingAlarm?.label ?? '');
-  const [repeatDays, setRepeatDays] = useState<number[]>(existingAlarm?.repeatDays ?? []);
-  const [soundId, setSoundId] = useState(existingAlarm?.soundId ?? DEFAULT_SETTINGS.defaultSoundId);
-  const [volume, setVolume] = useState(existingAlarm?.volume ?? DEFAULT_SETTINGS.defaultVolume);
-  const [snoozeDurationMinutes, setSnoozeDurationMinutes] = useState(
-    existingAlarm?.snoozeDurationMinutes ?? DEFAULT_SETTINGS.defaultSnoozeDurationMinutes
-  );
-  const [maxSnoozes, setMaxSnoozes] = useState(
-    existingAlarm?.maxSnoozes ?? DEFAULT_SETTINGS.defaultMaxSnoozes
-  );
-  const [challenges, setChallenges] = useState<Challenge[]>(
-    existingAlarm?.challenges ?? DEFAULT_SETTINGS.defaultChallenges
+  const [form, setForm] = useState<AlarmForm>(() => initialForm(existingAlarm));
+  const [savedForm] = useState(form);
+  const update = useCallback(
+    (changes: Partial<AlarmForm>) => setForm((current) => ({ ...current, ...changes })),
+    []
   );
   // Alarms can hold several challenges, but the editor only offers one so far
-  const challenge = challenges.at(0);
-  const [muteWhileSolving, setMuteWhileSolving] = useState(
-    existingAlarm?.muteWhileSolving ?? DEFAULT_SETTINGS.defaultMuteWhileSolving
-  );
+  const challenge = form.challenges.at(0);
 
-  // Time picker state
   const [showTimePicker, setShowTimePicker] = useState(Platform.OS === 'ios');
+
   // Read sound selection from store when returning from sound picker page
   useFocusEffect(
     useCallback(() => {
       if (selectedSoundId) {
-        setSoundId(selectedSoundId);
+        update({ soundId: selectedSoundId });
       }
-    }, [selectedSoundId])
+    }, [selectedSoundId, update])
   );
 
-  // Discard confirmation dialog state (Android only)
-  const [discardDialogVisible, setDiscardDialogVisible] = useState(false);
-  const pendingNavigationAction = useRef<any>(null);
+  // Android: confirm before discarding changes. iOS closes with an explicit button instead.
+  const hasUnsavedChanges = mode === 'create' || JSON.stringify(form) !== JSON.stringify(savedForm);
+  const [isLeaving, setIsLeaving] = useState(false);
+  const allowLeaving = usePreventRemove(
+    Platform.OS === 'android' && hasUnsavedChanges && !isLeaving,
+    ({ repeat }) => {
+      Alert.alert('Discard changes?', 'Your changes to this alarm will be lost.', [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Discard',
+          style: 'destructive',
+          onPress: () => {
+            setIsLeaving(true);
+            repeat();
+          },
+        },
+      ]);
+    }
+  );
 
-  // Use refs to hold current form values so header button callbacks stay stable
-  const formValuesRef = useRef({
-    hour,
-    minute,
-    label,
-    repeatDays,
-    soundId,
-    volume,
-    snoozeDurationMinutes,
-    maxSnoozes,
-    challenges,
-    muteWhileSolving,
-  });
-  formValuesRef.current = {
-    hour,
-    minute,
-    label,
-    repeatDays,
-    soundId,
-    volume,
-    snoozeDurationMinutes,
-    maxSnoozes,
-    challenges,
-    muteWhileSolving,
+  const leave = () => {
+    setIsLeaving(true);
+    allowLeaving();
+    router.back();
   };
 
-  // Capture initial values for change detection (Android back confirmation)
-  // Use existingAlarm directly to avoid race condition with async store loading
-  const initialValuesRef = useRef<{
-    hour: number;
-    minute: number;
-    label: string;
-    repeatDays: number[];
-    soundId: string;
-    volume: number;
-    snoozeDurationMinutes: number;
-    maxSnoozes: number;
-    challenges: Challenge[];
-    muteWhileSolving: boolean;
-  } | null>(null);
-
-  // Update initial values when existingAlarm loads (only once)
-  if (mode === 'edit' && existingAlarm && !initialValuesRef.current) {
-    initialValuesRef.current = {
-      hour: existingAlarm.hour,
-      minute: existingAlarm.minute,
-      label: existingAlarm.label,
-      repeatDays: existingAlarm.repeatDays,
-      soundId: existingAlarm.soundId,
-      volume: existingAlarm.volume,
-      snoozeDurationMinutes: existingAlarm.snoozeDurationMinutes,
-      maxSnoozes: existingAlarm.maxSnoozes,
-      challenges: existingAlarm.challenges,
-      muteWhileSolving: existingAlarm.muteWhileSolving,
-    };
-  }
-
-  // Track whether save was triggered (to skip confirmation on save)
-  const savedRef = useRef(false);
-
-  const hasUnsavedChanges = useCallback(() => {
-    if (savedRef.current) return false; // Don't prompt after saving
-    if (mode === 'create') return true; // New alarm always prompts on back
-
-    const c = formValuesRef.current;
-    const i = initialValuesRef.current;
-    // If initial values haven't loaded yet, don't prompt
-    if (!i) return false;
-
-    return (
-      c.hour !== i.hour ||
-      c.minute !== i.minute ||
-      c.label !== i.label ||
-      c.soundId !== i.soundId ||
-      c.volume !== i.volume ||
-      c.snoozeDurationMinutes !== i.snoozeDurationMinutes ||
-      c.maxSnoozes !== i.maxSnoozes ||
-      c.muteWhileSolving !== i.muteWhileSolving ||
-      JSON.stringify(c.repeatDays) !== JSON.stringify(i.repeatDays) ||
-      JSON.stringify(c.challenges) !== JSON.stringify(i.challenges)
-    );
-  }, [mode]);
-
-  const handleSave = useRef(() => {
-    const v = formValuesRef.current;
-    const alarmData = {
-      hour: v.hour,
-      minute: v.minute,
-      label: v.label.trim() || 'Alarm',
-      repeatDays: v.repeatDays,
-      soundId: v.soundId,
-      volume: v.volume,
-      snoozeDurationMinutes: v.snoozeDurationMinutes,
-      maxSnoozes: v.maxSnoozes,
-      challenges: v.challenges,
-      muteWhileSolving: v.muteWhileSolving,
-    };
-
+  const handleSave = () => {
+    const alarmData = { ...form, label: form.label.trim() || 'Alarm' };
     if (mode === 'create') {
       createAlarm(alarmData);
     } else if (alarmId) {
       updateAlarm(alarmId, alarmData);
     }
-    savedRef.current = true;
-    router.back();
-  }).current;
-
-  const handleCancel = useRef(() => {
-    router.back();
-  }).current;
-
-  // Android: Confirm discard on back if changes exist
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-
-    const unsubscribe = navigation.addListener('beforeRemove', (e) => {
-      if (!hasUnsavedChanges()) return;
-
-      e.preventDefault();
-      pendingNavigationAction.current = e.data.action;
-      setDiscardDialogVisible(true);
-    });
-
-    return unsubscribe;
-  }, [navigation, hasUnsavedChanges]);
-
-  const handleDiscardConfirm = () => {
-    setDiscardDialogVisible(false);
-    if (pendingNavigationAction.current) {
-      navigation.dispatch(pendingNavigationAction.current);
-    }
+    leave();
   };
+
+  // Let the header buttons call the latest handlers without being rebuilt on every edit
+  const onSavePress = useEffectEvent(handleSave);
+  const onCancelPress = useEffectEvent(() => router.back());
 
   // Set up native header buttons
   useLayoutEffect(() => {
@@ -262,7 +162,7 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
           {
             type: 'button',
             icon: { type: 'sfSymbol', name: 'xmark' },
-            onPress: handleCancel,
+            onPress: () => onCancelPress(),
           },
         ],
         unstable_headerRightItems: () => [
@@ -271,7 +171,7 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
             icon: { type: 'sfSymbol', name: 'checkmark' },
             variant: 'prominent',
             tintColor: accentColor,
-            onPress: handleSave,
+            onPress: () => onSavePress(),
           },
         ],
       });
@@ -279,12 +179,12 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
       // Older iOS: Use text buttons
       navigation.setOptions({
         headerLeft: () => (
-          <Pressable onPress={handleCancel} hitSlop={8}>
+          <Pressable onPress={() => onCancelPress()} hitSlop={8}>
             <Text style={[styles.headerButtonText, { color: colors.tint }]}>Cancel</Text>
           </Pressable>
         ),
         headerRight: () => (
-          <Pressable onPress={handleSave} hitSlop={8}>
+          <Pressable onPress={() => onSavePress()} hitSlop={8}>
             <Text
               style={[styles.headerButtonText, styles.headerButtonTextBold, { color: colors.tint }]}
             >
@@ -295,20 +195,22 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
       });
     }
     // Android: No header buttons - uses default back arrow + FAB for save
-  }, [navigation, isIOS26, accentColor, colors.tint, handleSave, handleCancel]);
+  }, [navigation, isIOS26, accentColor, colors.tint]);
 
   const isSelected = (type: ChallengeType | null) => type === (challenge?.type ?? null);
 
   const selectChallenge = (type: ChallengeType | null) => {
     if (isSelected(type)) return;
-    setChallenges(type ? [{ type, level: challenge?.level ?? 'easy', targetIds: [] }] : []);
+    update({
+      challenges: type ? [{ type, level: challenge?.level ?? 'easy', targetIds: [] }] : [],
+    });
   };
 
   const handleDelete = () => {
     const doDelete = () => {
       if (alarmId) {
         deleteAlarm(alarmId);
-        router.back();
+        leave();
       }
     };
 
@@ -337,7 +239,7 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
   const insets = useSafeAreaInsets();
 
   const timeDate = new Date();
-  timeDate.setHours(hour, minute, 0, 0);
+  timeDate.setHours(form.hour, form.minute, 0, 0);
 
   // Let iOS apply native Liquid Glass styling (don't override to transparent)
   const backgroundColor = colors.background;
@@ -371,9 +273,9 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
                 if (Platform.OS === 'android') {
                   setShowTimePicker(false);
                 }
-                setHour(date.getHours());
-                setMinute(date.getMinutes());
+                update({ hour: date.getHours(), minute: date.getMinutes() });
               }}
+              onDismiss={() => setShowTimePicker(false)}
             />
           )}
         </View>
@@ -384,8 +286,8 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
           <View style={[styles.inputContainer, { backgroundColor: colors.card }]}>
             <TextInput
               style={[styles.textInput, { color: colors.text }]}
-              value={label}
-              onChangeText={setLabel}
+              value={form.label}
+              onChangeText={(label) => update({ label })}
               placeholder="Alarm"
               placeholderTextColor={colors.secondaryText}
               returnKeyType="done"
@@ -396,9 +298,12 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
         {/* Repeat Days */}
         <View style={styles.section}>
           <Text style={[styles.sectionHeader, { color: colors.secondaryText }]}>REPEAT</Text>
-          <RepeatDaysPicker selectedDays={repeatDays} onDaysChange={setRepeatDays} />
+          <RepeatDaysPicker
+            selectedDays={form.repeatDays}
+            onDaysChange={(repeatDays) => update({ repeatDays })}
+          />
           <Text style={[styles.repeatSummary, { color: colors.secondaryText }]}>
-            {formatRepeatDays(repeatDays, hour, minute) || 'Never repeats'}
+            {formatRepeatDays(form.repeatDays, form.hour, form.minute) || 'Never repeats'}
           </Text>
         </View>
 
@@ -408,14 +313,14 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
           <Pressable
             style={[styles.row, { backgroundColor: colors.card }]}
             onPress={() => {
-              setSelectedSoundId(soundId);
+              setSelectedSoundId(form.soundId);
               router.push('/alarm/sound');
             }}
           >
             <Text style={[styles.rowLabel, { color: colors.text }]}>Alarm Sound</Text>
             <View style={styles.rowRight}>
               <Text style={[styles.rowValue, { color: colors.secondaryText }]}>
-                {getSoundLabel(soundId)}
+                {getSoundLabel(form.soundId)}
               </Text>
               <MaterialIcons name="chevron-right" size={20} color={colors.secondaryText} />
             </View>
@@ -425,12 +330,12 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
         {/* Volume */}
         <View style={styles.section}>
           <Text style={[styles.sectionHeader, { color: colors.secondaryText }]}>
-            VOLUME ({Math.round(volume * 100)}%)
+            VOLUME ({Math.round(form.volume * 100)}%)
           </Text>
           <View style={[styles.sliderContainer, { backgroundColor: colors.card }]}>
             <MaterialIcons name="volume-mute" size={20} color={colors.secondaryText} />
             <View style={styles.slider}>
-              <Slider value={volume} onValueChange={setVolume} />
+              <Slider value={form.volume} onValueChange={(volume) => update({ volume })} />
             </View>
             <MaterialIcons name="volume-up" size={20} color={colors.secondaryText} />
           </View>
@@ -443,8 +348,8 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
             <Select
               label="Duration"
               title="Snooze Duration"
-              value={String(snoozeDurationMinutes)}
-              onValueChange={(value) => setSnoozeDurationMinutes(Number(value))}
+              value={String(form.snoozeDurationMinutes)}
+              onValueChange={(value) => update({ snoozeDurationMinutes: Number(value) })}
               options={SNOOZE_DURATION_OPTIONS}
               fieldName="snoozeDuration"
             />
@@ -494,7 +399,7 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
                 title="Level"
                 value={challenge.level}
                 onValueChange={(value) =>
-                  setChallenges([{ ...challenge, level: value as ChallengeLevel }])
+                  update({ challenges: [{ ...challenge, level: value as ChallengeLevel }] })
                 }
                 options={LEVEL_OPTIONS}
                 fieldName="challengeLevel"
@@ -546,7 +451,10 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
                   Silence alarm during challenge
                 </Text>
               </View>
-              <Switch value={muteWhileSolving} onValueChange={setMuteWhileSolving} />
+              <Switch
+                value={form.muteWhileSolving}
+                onValueChange={(muteWhileSolving) => update({ muteWhileSolving })}
+              />
             </View>
           </View>
         )}
@@ -574,12 +482,6 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
         style={{ position: 'absolute', right: 16, bottom: Math.max(insets.bottom, 16) + 16 }}
         onPress={handleSave}
         accessibilityLabel="Save alarm"
-      />
-
-      <DiscardDialog
-        visible={discardDialogVisible}
-        onDismiss={() => setDiscardDialogVisible(false)}
-        onConfirm={handleDiscardConfirm}
       />
     </View>
   );
