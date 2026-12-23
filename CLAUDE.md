@@ -10,13 +10,13 @@ Use [Task](https://taskfile.dev) to run project commands. Available tasks are au
 
 ## Tech Stack
 
-- **Expo 54** with Expo Router (file-based routing)
-- **React Native 0.81** / React 19
+- **Expo 58** with Expo Router (file-based routing)
+- **React Native 0.88** / React 19.3
 - **TypeScript** (strict mode)
 - **Zustand** for state management
 - **Drizzle ORM** + expo-sqlite for persistence
 - **React Native Paper** (Material Design 3)
-- **@expo/ui** for native pickers (SwiftUI/Jetpack Compose)
+- **@expo/ui** for native controls (SwiftUI/Jetpack Compose)
 
 ## Project Structure
 
@@ -28,7 +28,7 @@ app/                    # Expo Router screens (file path = route)
 └── ringing/            # Active alarm UI
 
 components/             # Reusable components
-├── ui/                 # Platform-adaptive components (TimePicker, DatePicker, Slider)
+├── ui/                 # Platform-adaptive components (TimePicker, Select, Slider, Switch)
 └── *.tsx               # Shared components (AlarmEditor, AlarmListItem, etc.)
 
 lib/
@@ -63,15 +63,18 @@ import { useAlarmsStore } from '@/lib/stores';
 import { Alarm } from '@/lib/types';
 ```
 
+Import React Navigation hooks and themes from `expo-router` or `expo-router/react-navigation`,
+never from `@react-navigation/*`.
+
 ### Platform-Specific Components
 
 Metro resolves `.ios.tsx` and `.android.tsx` automatically:
 
 ```
 components/ui/
-├── TimePicker.tsx          # Type definitions (shared)
-├── TimePicker.ios.tsx      # SwiftUI implementation
-└── TimePicker.android.tsx  # Jetpack Compose implementation
+├── Switch.tsx              # Type definitions (shared)
+├── Switch.ios.tsx          # iOS implementation
+└── Switch.android.tsx      # Jetpack Compose implementation
 ```
 
 Import from the base file; Metro picks the right implementation at build time.

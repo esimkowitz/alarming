@@ -2,11 +2,13 @@
 
 ## Prerequisites
 
-- **Node.js** 20 or later
+- **Node.js** 22.13 or later
 - **pnpm** 10+ (installed via Corepack)
-- **Xcode** 16+ (for iOS development, macOS only)
+- **Xcode** 26.4+ (for iOS development, macOS only)
 - **Android Studio** with Android SDK (for Android development)
-- **Expo Go** app or a development build on your device
+- **[Task](https://taskfile.dev)** to run project commands
+
+The app needs a native build, so it does not run in Expo Go.
 
 ## Setup
 
@@ -29,13 +31,12 @@
    pnpm install
    ```
 
-4. Start the development server:
+4. If you build for Android and `JAVA_HOME` isn't set, create a `.env.local` file with the path to
+   Android Studio's Java:
 
    ```bash
-   pnpm start
+   JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
    ```
-
-   This opens the Expo CLI. From there, press `i` for iOS simulator, `a` for Android emulator, or scan the QR code with Expo Go on your device.
 
 ## Running on Devices
 

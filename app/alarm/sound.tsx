@@ -1,4 +1,5 @@
-import { useHeaderHeight } from '@react-navigation/elements';
+import { useHeaderHeight } from 'expo-router/react-navigation';
+import { useEventListener } from 'expo';
 import { AudioSource, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -38,11 +39,11 @@ export default function SoundSelectScreen() {
   }, []);
 
   // Detect playback completion
-  useEffect(() => {
-    if (status.didJustFinish) {
+  useEventListener(player, 'playbackStatusUpdate', ({ didJustFinish }) => {
+    if (didJustFinish) {
       setPlayingSoundId(null);
     }
-  }, [status.didJustFinish]);
+  });
 
   function playSound(soundId: string) {
     const asset = SOUND_ASSETS[soundId];
