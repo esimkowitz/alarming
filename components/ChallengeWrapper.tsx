@@ -1,9 +1,16 @@
-import { useEffect, useState, useCallback, useRef, type ReactNode } from 'react';
-import { Platform, StyleSheet, View, Text, Pressable } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-
-import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
 import { dismissAlarm, extendChallengeDeadline } from 'expo-alarm';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRef, type ReactNode } from 'react';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import Colors from '@/constants/Colors';
+import { Fonts } from '@/constants/Fonts';
+import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
+import { BigButton } from './BigButton';
+import { DoubleVision } from './DoubleVision';
+import { useColorScheme } from './useColorScheme';
+import { useSecondsUntil } from './useSecondsUntil';
 
 interface ChallengeWrapperProps {
   title: string;
@@ -12,54 +19,30 @@ interface ChallengeWrapperProps {
 }
 
 /**
- * Wrapper for challenge screens that provides:
- * - Countdown timer display
- * - "Complete Challenge" button (temporary until real challenges implemented)
- * - Automatic deadline extension on user interaction
- * - Navigation on completion
+ * The frame around every challenge: when the alarm rings again, more time for
+ * whoever is still trying, and what happens at the end. The button stands in for
+ * the real challenges until they are built.
  */
 export function ChallengeWrapper({ title, subtitle, children }: ChallengeWrapperProps) {
   const { alarmId } = useLocalSearchParams<{ alarmId: string }>();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { wake } = Colors[useColorScheme()];
 
   const { activeAlarm, completeChallenge } = useActiveAlarmStore();
+  const secondsLeft = useSecondsUntil(activeAlarm?.challengeDeadline);
+  const lastExtension = useRef(0);
 
-  const [remainingSeconds, setRemainingSeconds] = useState(60);
-  const lastExtensionRef = useRef<number>(0);
+  const giveMoreTime = async () => {
+    if (!alarmId || Date.now() - lastExtension.current < 2000) return;
 
-  // Update countdown every second
-  useEffect(() => {
-    if (!activeAlarm?.challengeDeadline) return;
-
-    const updateCountdown = () => {
-      const deadline = new Date(activeAlarm.challengeDeadline!).getTime();
-      const now = Date.now();
-      const remaining = Math.max(0, Math.ceil((deadline - now) / 1000));
-      setRemainingSeconds(remaining);
-    };
-
-    updateCountdown();
-    const interval = setInterval(updateCountdown, 1000);
-
-    return () => clearInterval(interval);
-  }, [activeAlarm?.challengeDeadline]);
-
-  // Extend deadline on user interaction (debounced to 2s)
-  const handleInteraction = useCallback(async () => {
-    if (!alarmId) return;
-
-    const now = Date.now();
-    if (now - lastExtensionRef.current < 2000) return; // Debounce 2s
-
-    lastExtensionRef.current = now;
+    lastExtension.current = Date.now();
     await extendChallengeDeadline(alarmId);
+    // The native engine reports the new deadline on iOS
+    if (Platform.OS === 'android') useActiveAlarmStore.getState().extendChallengeDeadline();
+  };
 
-    // Also update store deadline optimistically
-    useActiveAlarmStore.getState().extendChallengeDeadline();
-  }, [alarmId]);
-
-  // Handle challenge completion
-  const handleComplete = useCallback(async () => {
+  const complete = async () => {
     if (!alarmId) return;
 
     await dismissAlarm(alarmId);
@@ -67,82 +50,74 @@ export function ChallengeWrapper({ title, subtitle, children }: ChallengeWrapper
     if (Platform.OS === 'ios') return;
 
     completeChallenge();
-
-    // Navigate home (dismiss any modals first, then replace to home)
-    if (router.canDismiss()) {
-      router.dismissAll();
-    }
+    if (router.canDismiss()) router.dismissAll();
     router.replace('/');
-  }, [alarmId, completeChallenge, router]);
-
-  // Format remaining time
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
+  const minutes = Math.floor((secondsLeft ?? 0) / 60);
+  const seconds = String((secondsLeft ?? 0) % 60).padStart(2, '0');
+
   return (
-    <View style={styles.container} onTouchStart={handleInteraction}>
-      {/* Countdown timer */}
-      <View style={styles.timerContainer}>
-        <Text style={styles.timerLabel}>Time remaining</Text>
-        <Text style={[styles.timer, remainingSeconds <= 10 && styles.timerWarning]}>
-          {formatTime(remainingSeconds)}
-        </Text>
+    <View
+      style={[
+        styles.screen,
+        {
+          backgroundColor: wake.steps[0],
+          paddingTop: insets.top + 8,
+          paddingBottom: insets.bottom + 8,
+          paddingRight: insets.right + 24,
+        },
+      ]}
+      onTouchStart={() => void giveMoreTime().catch(console.error)}
+    >
+      <View style={styles.status}>
         {activeAlarm?.soundIsQuiet && (
-          <Text style={styles.quietHint}>Your volume is low. Turn it up to hear the alarm.</Text>
+          <Text style={[styles.statusText, styles.hint, { color: wake.text }]}>
+            Your volume is low. Turn it up to hear the alarm.
+          </Text>
+        )}
+        {secondsLeft !== null && (
+          <Text style={[styles.statusText, styles.countdown, { color: wake.text }]}>
+            Rings in {minutes}:{seconds}
+          </Text>
         )}
       </View>
 
-      {/* Challenge content */}
       <View style={styles.content}>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.subtitle}>{subtitle}</Text>
+        <DoubleVision size={46} blur={8} color={wake.text} style={styles.title}>
+          {title}
+        </DoubleVision>
+        <Text style={[styles.subtitle, { color: wake.text }]}>{subtitle}</Text>
         {children}
       </View>
 
-      {/* Complete button (temporary) */}
-      <View style={styles.buttonContainer}>
-        <Pressable style={styles.completeButton} onPress={handleComplete}>
-          <Text style={styles.completeButtonText}>Complete Challenge</Text>
-        </Pressable>
-        <Text style={styles.tempNote}>
-          (Temporary button - real challenge logic not yet implemented)
-        </Text>
-      </View>
+      <BigButton title="Complete challenge" onPress={() => void complete().catch(console.error)} />
+      <Text style={[styles.note, { color: wake.text }]}>
+        This button stands in for the real challenge, which is not built yet.
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    backgroundColor: '#000',
-    padding: 24,
+    paddingLeft: 24,
   },
-  timerContainer: {
-    alignItems: 'center',
-    marginTop: 48,
+  status: {
+    flexDirection: 'row',
+    gap: 16,
   },
-  timerLabel: {
-    fontSize: 14,
-    color: '#999',
-    marginBottom: 4,
+  statusText: {
+    fontFamily: Fonts.bold,
+    fontSize: 17,
   },
-  timer: {
-    fontSize: 48,
-    fontWeight: '200',
-    color: '#fff',
+  hint: {
+    flex: 1,
+  },
+  countdown: {
+    marginLeft: 'auto',
     fontVariant: ['tabular-nums'],
-  },
-  quietHint: {
-    fontSize: 14,
-    color: '#ff9500',
-    marginTop: 8,
-  },
-  timerWarning: {
-    color: '#ff3b30',
   },
   content: {
     flex: 1,
@@ -150,35 +125,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#fff',
-  },
-  subtitle: {
-    fontSize: 16,
-    color: '#999',
-    marginTop: 8,
     textAlign: 'center',
   },
-  buttonContainer: {
-    marginBottom: 48,
-    alignItems: 'center',
+  subtitle: {
+    fontFamily: Fonts.semibold,
+    fontSize: 17,
+    marginTop: 14,
+    textAlign: 'center',
   },
-  completeButton: {
-    backgroundColor: '#34c759',
-    paddingVertical: 16,
-    paddingHorizontal: 48,
-    borderRadius: 12,
-  },
-  completeButtonText: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#fff',
-  },
-  tempNote: {
-    fontSize: 12,
-    color: '#666',
+  note: {
+    fontFamily: Fonts.regular,
+    fontSize: 14,
     marginTop: 12,
-    fontStyle: 'italic',
+    textAlign: 'center',
   },
 });

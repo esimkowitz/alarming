@@ -21,7 +21,7 @@ import { getSoundLabel } from '@/lib/sounds';
 import { useAlarmsStore } from '@/lib/stores/alarms';
 import { useSoundSelectionStore } from '@/lib/stores/soundSelection';
 import { DEFAULT_SETTINGS, type Alarm, type ChallengeLevel, type ChallengeType } from '@/lib/types';
-import { formatRepeatDays } from '@/lib/utils/time';
+import { count, formatRepeatDays } from '@/lib/utils/time';
 import { FAB } from './FAB';
 import { RepeatDaysPicker } from './RepeatDaysPicker';
 import type { SelectOption } from './ui';
@@ -37,7 +37,7 @@ interface AlarmEditorProps {
 
 const SNOOZE_DURATION_OPTIONS: SelectOption[] = [1, 5, 10, 15, 20, 30].map((d) => ({
   value: String(d),
-  label: `${d} minutes`,
+  label: count(d, 'minute'),
 }));
 
 const FADE_IN_OPTIONS: SelectOption[] = [

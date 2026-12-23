@@ -1,9 +1,17 @@
 import { dismissAlarm } from 'expo-alarm';
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { BigButton } from '@/components/BigButton';
+import { DoubleVision } from '@/components/DoubleVision';
+import { useColorScheme } from '@/components/useColorScheme';
+import { useSecondsUntil } from '@/components/useSecondsUntil';
+import { WakeLayout } from '@/components/WakeLayout';
+import Colors from '@/constants/Colors';
+import { Fonts } from '@/constants/Fonts';
 import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
+import { useAlarmsStore } from '@/lib/stores/alarms';
+import { count } from '@/lib/utils/time';
 
 /**
  * The wake-up check, a few minutes after the alarm is over. Only the button ends
@@ -12,75 +20,50 @@ import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
  */
 export default function AwakeScreen() {
   const { alarmId } = useLocalSearchParams<{ alarmId: string }>();
-  const deadline = useActiveAlarmStore((state) => state.activeAlarm?.challengeDeadline);
-  const [now, setNow] = useState(Date.now);
+  const { wake } = Colors[useColorScheme()];
 
-  useEffect(() => {
-    const interval = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const secondsLeft = deadline
-    ? Math.max(0, Math.ceil((new Date(deadline).getTime() - now) / 1000))
-    : null;
+  const minutes = useAlarmsStore(
+    (state) => state.alarms.find(({ id }) => id === alarmId)?.wakeCheckMinutes
+  );
+  const secondsLeft = useSecondsUntil(
+    useActiveAlarmStore((state) => state.activeAlarm?.challengeDeadline)
+  );
 
   return (
-    <View style={styles.container}>
-      <View style={styles.question}>
-        <Text style={styles.title} accessibilityRole="header">
-          Are you awake?
-        </Text>
-        {secondsLeft !== null && (
-          <Text style={styles.subtitle}>
-            The alarm rings again in {secondsLeft} {secondsLeft === 1 ? 'second' : 'seconds'}
+    <WakeLayout
+      background={wake.check}
+      mood="oneEyeOpen"
+      clock={{ ofWidth: 1.33, ofHeight: 0.62 }}
+      text={() => (
+        <View style={styles.question}>
+          <DoubleVision size={64} blur={5} color={wake.text}>
+            Still up?
+          </DoubleVision>
+          <Text style={[styles.explanation, { color: wake.text }]}>
+            {minutes ? `It’s been ${count(minutes, 'minute')}. ` : ''}
+            {secondsLeft === null
+              ? 'If you don’t answer, the alarm keeps ringing.'
+              : `If you don’t answer, the alarm rings again in ${count(secondsLeft, 'second')}.`}
           </Text>
-        )}
-      </View>
-      <Pressable
-        style={styles.button}
-        accessibilityRole="button"
-        onPress={() => void dismissAlarm(alarmId).catch(console.error)}
-      >
-        <Text style={styles.buttonText}>I’m awake</Text>
-      </Pressable>
-    </View>
+        </View>
+      )}
+      actions={
+        <BigButton title="I’m up" onPress={() => void dismissAlarm(alarmId).catch(console.error)} />
+      }
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#000',
-    padding: 32,
-    paddingBottom: 64,
-  },
   question: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
+    paddingHorizontal: 24,
   },
-  title: {
-    fontSize: 40,
-    fontWeight: '600',
-    color: '#fff',
-    textAlign: 'center',
-  },
-  subtitle: {
-    fontSize: 17,
-    color: '#999',
-    textAlign: 'center',
-    fontVariant: ['tabular-nums'],
-  },
-  button: {
-    backgroundColor: '#34c759',
-    borderRadius: 16,
-    paddingVertical: 20,
-    alignItems: 'center',
-  },
-  buttonText: {
+  explanation: {
+    fontFamily: Fonts.regular,
     fontSize: 20,
-    fontWeight: '600',
-    color: '#fff',
+    lineHeight: 27,
+    maxWidth: 320,
+    marginTop: 8,
+    fontVariant: ['tabular-nums'],
   },
 });

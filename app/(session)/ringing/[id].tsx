@@ -1,28 +1,26 @@
 import { snoozeAlarm, stopAlarm } from 'expo-alarm';
-import { useEffect, useState } from 'react';
-import { Platform, StyleSheet, View, Text, Pressable } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useAlarmsStore } from '@/lib/stores/alarms';
+import { BigButton } from '@/components/BigButton';
+import { DoubleVision } from '@/components/DoubleVision';
+import { useColorScheme } from '@/components/useColorScheme';
+import { useNow } from '@/components/useNow';
+import { WakeLayout } from '@/components/WakeLayout';
+import Colors from '@/constants/Colors';
+import { Fonts } from '@/constants/Fonts';
 import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
-import { formatTime } from '@/lib/utils/time';
+import { useAlarmsStore } from '@/lib/stores/alarms';
+import { formatTime, splitTime } from '@/lib/utils/time';
 
 export default function RingingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { wake } = Colors[useColorScheme()];
+  const now = useNow();
 
   const alarm = useAlarmsStore((state) => state.alarms.find((a) => a.id === id));
   const { activeAlarm, snooze: storeSnooze, dismiss: storeDismiss } = useActiveAlarmStore();
-  const [currentTime, setCurrentTime] = useState(new Date());
-
-  // Update clock every second
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentTime(new Date());
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, []);
 
   // On iOS the native engine reports what happens next, and useAlarmRouting
   // changes the screen. On Android this screen does both.
@@ -57,103 +55,78 @@ export default function RingingScreen() {
     }
   };
 
-  const snoozesRemaining =
+  const snoozesLeft =
     activeAlarm?.snoozesLeft ?? (alarm ? alarm.maxSnoozes - (activeAlarm?.snoozeCount ?? 0) : 0);
-  const canSnooze = snoozesRemaining > 0 && !activeAlarm?.inChallengeMode;
+  const canSnooze = snoozesLeft > 0 && !activeAlarm?.inChallengeMode;
 
-  // Format current time
-  const timeString = formatTime(currentTime.getHours(), currentTime.getMinutes());
-
-  if (!alarm) {
-    return (
-      <View style={styles.container}>
-        <Text style={styles.errorText}>Alarm not found</Text>
-      </View>
-    );
-  }
+  const { time } = splitTime(now.getHours(), now.getMinutes());
 
   return (
-    <View style={styles.container}>
-      {/* Current time */}
-      <Text style={styles.time}>{timeString}</Text>
-
-      {/* Alarm label */}
-      <Text style={styles.label}>{alarm.label}</Text>
-
-      {/* Buttons */}
-      <View style={styles.buttonContainer}>
-        {canSnooze && (
-          <Pressable style={[styles.button, styles.snoozeButton]} onPress={handleSnooze}>
-            <Text style={styles.snoozeButtonText}>Snooze</Text>
-            <Text style={styles.snoozeSubtext}>
-              {alarm.snoozeDurationMinutes} min • {snoozesRemaining} left
+    <WakeLayout
+      background={wake.steps[0]}
+      mood="startled"
+      clock={{ ofWidth: 1.13, ofHeight: 0.55 }}
+      text={(width) => {
+        // "10:45" is wider than "7:00", and neither may touch the edges with its ghosts
+        const timeSize = width * (time.length > 4 ? 0.28 : 0.338);
+        return (
+          <View style={styles.text}>
+            <Text style={[styles.label, { color: wake.text }]} numberOfLines={2}>
+              {alarm?.label ?? 'Alarm not found'}
             </Text>
-          </Pressable>
-        )}
-
-        <Pressable style={[styles.button, styles.dismissButton]} onPress={handleStop}>
-          <Text style={styles.dismissButtonText}>
-            {alarm.challenges.length > 0 ? 'Stop' : 'Dismiss'}
-          </Text>
-        </Pressable>
-      </View>
-    </View>
+            <DoubleVision
+              size={timeSize}
+              blur={timeSize * 0.15}
+              color={wake.text}
+              accessibilityLabel={formatTime(now.getHours(), now.getMinutes())}
+            >
+              {time}
+            </DoubleVision>
+          </View>
+        );
+      }}
+      actions={
+        alarm && (
+          <View style={styles.buttons}>
+            <BigButton
+              title={alarm.challenges.length > 0 ? 'Wake up and stop it' : 'Stop'}
+              onPress={handleStop}
+            />
+            {canSnooze && (
+              <Pressable style={styles.snooze} onPress={handleSnooze} accessibilityRole="button">
+                <Text style={[styles.snoozeText, { color: wake.text }]}>
+                  Snooze {alarm.snoozeDurationMinutes} min, {snoozesLeft} left
+                </Text>
+              </Pressable>
+            )}
+          </View>
+        )
+      }
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
+  text: {
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#000',
-    padding: 32,
-  },
-  time: {
-    fontSize: 80,
-    fontWeight: '200',
-    color: '#fff',
-    letterSpacing: -2,
+    gap: 10,
   },
   label: {
-    fontSize: 24,
-    color: '#999',
-    marginTop: 8,
-    marginBottom: 64,
+    fontFamily: Fonts.bold,
+    fontSize: 22,
+    paddingHorizontal: 24,
+    textAlign: 'center',
   },
-  buttonContainer: {
-    width: '100%',
-    gap: 16,
+  buttons: {
+    gap: 6,
   },
-  button: {
-    paddingVertical: 20,
-    paddingHorizontal: 32,
-    borderRadius: 16,
+  snooze: {
+    minHeight: 48,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  snoozeButton: {
-    backgroundColor: '#333',
-  },
-  snoozeButtonText: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: '#fff',
-  },
-  snoozeSubtext: {
-    fontSize: 14,
-    color: '#999',
-    marginTop: 4,
-  },
-  dismissButton: {
-    backgroundColor: '#ff3b30',
-  },
-  dismissButtonText: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: '#fff',
-  },
-  errorText: {
-    fontSize: 18,
-    color: '#ff3b30',
+  snoozeText: {
+    fontFamily: Fonts.bold,
+    fontSize: 17,
   },
 });

@@ -1,9 +1,16 @@
 import { NativeTabs } from 'expo-router/native-tabs';
+import { Platform } from 'react-native';
+
+import { useColorScheme } from '@/components/useColorScheme';
+import Colors from '@/constants/Colors';
 
 export default function TabLayout() {
+  const colors = Colors[useColorScheme()];
+
   return (
-    <NativeTabs minimizeBehavior="onScrollDown" tintColor="#2f95dc">
-      <NativeTabs.Trigger name="alarms">
+    <NativeTabs minimizeBehavior="onScrollDown" tintColor={colors.tint}>
+      {/* On iPhone the alarm list runs under the status bar and the tab bar */}
+      <NativeTabs.Trigger name="alarms" disableAutomaticContentInsets={Platform.OS === 'ios'}>
         <NativeTabs.Trigger.Icon sf={{ default: 'bell', selected: 'bell.fill' }} md="alarm" />
         <NativeTabs.Trigger.Label>Alarms</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
