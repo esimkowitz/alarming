@@ -34,7 +34,7 @@ const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 };
 // Android only guarantees a centered circle 61% as wide as the canvas. This is the largest the
 // clock can be without its bells or feet leaving that circle.
 const ANDROID_SCALE = 0.55;
-const ANDROID_OFFSET = { left: 230, top: 216 };
+const ANDROID_OFFSET = { left: 230, top: 249 };
 
 const render = (name: string) => sharp(join(SOURCE_DIR, `${name}.svg`)).png();
 
