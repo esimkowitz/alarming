@@ -193,6 +193,12 @@ on the right.
 phone, or a tablet on its side. Android has no side column (`insets.right` is 0), and its tab bar is the
 native one at the bottom. Its colors are `androidTabs`, or Android takes them from the wallpaper.
 
+### Links
+
+`constants/Links.ts` holds every address the app opens. Each needs a page in `site/public` or a line in its
+`_redirects`, and a page must lose its line, as a redirect hides it. Never link from the screens that wake
+someone up, and put nothing about the user or the version in an address.
+
 ### Component Styling
 
 - Use `StyleSheet.create()` at bottom of file

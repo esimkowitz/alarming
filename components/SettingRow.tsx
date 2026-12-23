@@ -6,32 +6,39 @@ import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
 import { useColorScheme } from './useColorScheme';
 
+type Opens = 'menu' | 'screen' | 'website';
+
 interface SettingRowProps {
   label: string;
   value?: string;
-  /** What pressing it does: open a menu over the row, or another screen */
-  opens?: 'menu' | 'screen';
+  /** What pressing it opens: a menu over the row, another screen, or the browser */
+  opens?: Opens;
   onPress?: () => void;
+  /** What pressing it does, for VoiceOver, if the label and value do not say */
+  hint?: string;
   /** A control in place of the value */
   children?: ReactNode;
 }
 
 /** One setting on a line of its own. Rows are separated by lines, not cards. */
-export function SettingRow({ label, value, opens, onPress, children }: SettingRowProps) {
+export function SettingRow({ label, value, opens, onPress, hint, children }: SettingRowProps) {
   const colors = Colors[useColorScheme()];
 
+  const isLabelOnly = value === undefined && !children;
   const content = (
     <>
-      <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
+      <Text style={[styles.label, isLabelOnly && styles.shrink, { color: colors.text }]}>
+        {label}
+      </Text>
       {children ?? (
         <View style={styles.valueGroup}>
-          <Text style={[styles.value, { color: colors.text }]}>{value}</Text>
+          {!isLabelOnly && <Text style={[styles.value, { color: colors.text }]}>{value}</Text>}
           {opens && <Arrow opens={opens} color={colors.text} />}
         </View>
       )}
     </>
   );
-  const row = [styles.row, { borderTopColor: colors.separator }];
+  const row = [styles.row, isLabelOnly && styles.oneLine, { borderTopColor: colors.separator }];
   // The menu around a row that opens one handles the press and names it
   if (!onPress) return <View style={row}>{content}</View>;
 
@@ -39,17 +46,24 @@ export function SettingRow({ label, value, opens, onPress, children }: SettingRo
     <Pressable
       style={({ pressed }) => [row, pressed && styles.pressed]}
       onPress={onPress}
-      accessibilityRole="button"
+      accessibilityRole={opens === 'website' ? 'link' : 'button'}
       accessibilityLabel={label}
       accessibilityValue={{ text: value }}
+      accessibilityHint={hint}
     >
       {content}
     </Pressable>
   );
 }
 
+const ARROWS = {
+  menu: [12, 18, 'M2 6l4-4 4 4M2 12l4 4 4-4'],
+  screen: [9, 16, 'M1 1l6 7-6 7'],
+  website: [13, 13, 'M3 2h8v8M11 2l-9 9'],
+} as const;
+
 /** Shows what pressing a row does. */
-export function Arrow({ opens, color }: { opens: 'menu' | 'screen'; color: string }) {
+export function Arrow({ opens, color }: { opens: Opens; color: string }) {
   if (opens === 'menu' && Platform.OS === 'android') {
     return (
       <Svg width={14} height={14} viewBox="0 0 14 14">
@@ -57,8 +71,7 @@ export function Arrow({ opens, color }: { opens: 'menu' | 'screen'; color: strin
       </Svg>
     );
   }
-  const [width, height, path] =
-    opens === 'menu' ? [12, 18, 'M2 6l4-4 4 4M2 12l4 4 4-4'] : [9, 16, 'M1 1l6 7-6 7'];
+  const [width, height, path] = ARROWS[opens];
   return (
     <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
       <Path
@@ -84,6 +97,13 @@ const styles = StyleSheet.create({
     columnGap: 20,
     borderTopWidth: 2,
     paddingVertical: 6,
+  },
+  /** Keeps the arrow beside a label of several lines */
+  oneLine: {
+    flexWrap: 'nowrap',
+  },
+  shrink: {
+    flexShrink: 1,
   },
   pressed: {
     opacity: 0.6,
