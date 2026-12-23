@@ -53,11 +53,27 @@ tasks:
     cmds:
       - pnpm tsx scripts/generate-icons.ts
 
+  generate:licenses:
+    desc: Generate the list of licenses from the sounds, fonts, packages and native libraries
+    sources:
+      - '{{.SOUNDS_YAML}}'
+      - assets/sounds/LICENSE-Apache-2.0.txt
+      - assets/fonts/*
+      - assets/licenses/**/*
+      - pnpm-lock.yaml
+      - scripts/generate-licenses.ts
+      - scripts/licenses.ts
+    generates:
+      - lib/licenses.generated.ts
+    cmds:
+      - pnpm tsx scripts/generate-licenses.ts
+
   generate:
     desc: Run all code generation tasks
     deps:
       - generate:sounds
       - generate:migrations
+      - generate:licenses
 
   build:plugin:
     desc: Build expo-alarm config plugin
