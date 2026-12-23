@@ -1,6 +1,7 @@
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEventListener } from 'expo';
-import { AudioSource, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { getSoundUri } from 'expo-alarm';
 import { Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -10,7 +11,7 @@ import { useColorScheme } from '@/components/useColorScheme';
 import { Icon } from '@/components/ui/Icon';
 import Colors from '@/constants/Colors';
 import { isIOS26OrLater } from '@/lib/ios';
-import { SOUNDS, SOUND_ASSETS } from '@/lib/sounds';
+import { SOUNDS } from '@/lib/sounds';
 import { useSoundSelectionStore } from '@/lib/stores/soundSelection';
 
 export default function SoundSelectScreen() {
@@ -22,7 +23,7 @@ export default function SoundSelectScreen() {
 
   const { selectedSoundId, setSelectedSoundId } = useSoundSelectionStore();
   const [playingSoundId, setPlayingSoundId] = useState<string | null>(null);
-  const [currentSource, setCurrentSource] = useState<AudioSource | null>(null);
+  const [currentSource, setCurrentSource] = useState<string | null>(null);
 
   const player = useAudioPlayer(currentSource);
   const status = useAudioPlayerStatus(player);
@@ -46,10 +47,10 @@ export default function SoundSelectScreen() {
   });
 
   function playSound(soundId: string) {
-    const asset = SOUND_ASSETS[soundId];
-    if (!asset) return;
+    const uri = getSoundUri(soundId);
+    if (!uri) return;
 
-    if (currentSource === asset) {
+    if (currentSource === uri) {
       // Same sound - replay if loaded, otherwise useEffect will play when ready
       if (status.isLoaded) {
         player.seekTo(0);
@@ -57,7 +58,7 @@ export default function SoundSelectScreen() {
       }
     } else {
       // Different sound - change source, useEffect will play when loaded
-      setCurrentSource(asset);
+      setCurrentSource(uri);
     }
     setPlayingSoundId(soundId);
   }
