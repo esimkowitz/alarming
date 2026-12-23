@@ -15,7 +15,6 @@ Use [Task](https://taskfile.dev) to run project commands. Available tasks are au
 - **TypeScript** (strict mode)
 - **Zustand** for state management
 - **Drizzle ORM** + expo-sqlite for persistence
-- **React Native Paper** (Material Design 3)
 - **@expo/ui** for native controls (SwiftUI/Jetpack Compose)
 
 ## Project Structure
@@ -223,8 +222,6 @@ Available tasks from `Taskfile.yaml` are automatically indexed on session start 
 `task ios` and `task android` build **Alarming Dev** (`app.alarming.dev`), so they never replace the
 real app. Only `task release` builds the real one. Never run `task release` without being asked:
 it uploads to TestFlight. `task release -- --dry-run` is safe.
-
-The only exception is `prepare` in package.json which is required for husky git hooks.
 
 ### MCP Servers (IMPORTANT)
 

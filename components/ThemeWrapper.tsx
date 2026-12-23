@@ -1,7 +1,12 @@
+import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import type { ReactNode } from 'react';
 
-export interface ThemeWrapperProps {
-  children: ReactNode;
-}
+import { useColorScheme } from './useColorScheme';
 
-export declare function ThemeWrapper(props: ThemeWrapperProps): React.ReactElement;
+export function ThemeWrapper({ children }: { children: ReactNode }) {
+  return (
+    <ThemeProvider value={useColorScheme() === 'dark' ? DarkTheme : DefaultTheme}>
+      {children}
+    </ThemeProvider>
+  );
+}
