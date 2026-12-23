@@ -7,13 +7,14 @@ import {
   type AudioPlayer,
 } from 'expo-audio';
 import { memo, useCallback, useEffect, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import Colors, { Brand } from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
 import { SOUNDS, type SoundOption } from '@/lib/sounds';
 import { count } from '@/lib/utils/time';
+import { previewGain } from '@/lib/utils/volume';
 import { SoundShape } from './SoundShape';
 import { useColorScheme } from './useColorScheme';
 import { usePageLayout } from './usePageLayout';
@@ -24,6 +25,15 @@ interface SoundPickerProps {
   volume: number;
   onChange: (changes: { soundId?: string; volume?: number }) => void;
 }
+
+/** On Android the level does not change the alarm yet, so there is nothing to explain. */
+const VOLUME_HINT = Platform.select({
+  ios:
+    '100% is your iPhone’s alarm volume. ' +
+    (parseInt(String(Platform.Version), 10) >= 27
+      ? 'Change it in Settings > Sounds & Haptics > Alarms and Timers.'
+      : 'It follows your ringtone volume.'),
+});
 
 /** The page to choose a sound on, which plays it. */
 export function SoundPicker({ soundId, volume, onChange }: SoundPickerProps) {
@@ -49,44 +59,62 @@ export function SoundPicker({ soundId, volume, onChange }: SoundPickerProps) {
 
   const rowHeight = Math.round(60 * Math.min(window.fontScale, 1.6));
 
+  // With very large text, what is above the list would leave no room for it
+  const scrollsTogether = !isWide && window.fontScale > 1.6;
+
+  const top = (
+    <View style={[styles.chosen, { width, paddingTop }]}>
+      <Text
+        accessibilityRole="header"
+        style={[styles.name, { color: colors.text }]}
+        maxFontSizeMultiplier={1.2}
+        adjustsFontSizeToFit
+        numberOfLines={1}
+      >
+        {sound.label}
+      </Text>
+      <Text style={[styles.length, { color: colors.text }]}>
+        Lasts {count(sound.seconds, 'second')}, then repeats
+      </Text>
+      <View style={styles.player}>
+        <Pressable
+          style={({ pressed }) => [styles.play, pressed && styles.pressed]}
+          onPress={() => (isPlaying ? stop() : play(soundId))}
+          accessibilityRole="button"
+          accessibilityLabel={isPlaying ? 'Stop' : 'Play'}
+        >
+          <Svg width={26} height={26} viewBox="0 0 26 26">
+            <Path
+              d={isPlaying ? 'M5 5h16v16H5z' : 'M8 3l15 10L8 23z'}
+              fill="#fff"
+              stroke="#fff"
+              strokeWidth={2}
+              strokeLinejoin="round"
+            />
+          </Svg>
+        </Pressable>
+        <SoundShape shape={sound.shape} width={width - 130} height={64} color={colors.text} />
+      </View>
+      <VolumeRow volume={volume} onChange={(value) => onChange({ volume: value })} />
+      {VOLUME_HINT && (
+        <Text style={[styles.volumeHint, { color: colors.text }]}>{VOLUME_HINT}</Text>
+      )}
+    </View>
+  );
+
   return (
     <View style={[styles.screen, isWide && styles.wide, { backgroundColor: colors.background }]}>
-      <View style={[styles.chosen, { width, paddingTop }]}>
-        <Text
-          accessibilityRole="header"
-          style={[styles.name, { color: colors.text }]}
-          maxFontSizeMultiplier={1.2}
-          adjustsFontSizeToFit
-          numberOfLines={1}
-        >
-          {sound.label}
-        </Text>
-        <Text style={[styles.length, { color: colors.text }]}>
-          Lasts {count(sound.seconds, 'second')}, then repeats
-        </Text>
-        <View style={styles.player}>
-          <Pressable
-            style={({ pressed }) => [styles.play, pressed && styles.pressed]}
-            onPress={() => (isPlaying ? stop() : play(soundId))}
-            accessibilityRole="button"
-            accessibilityLabel={isPlaying ? 'Stop' : 'Play'}
-          >
-            <Svg width={26} height={26} viewBox="0 0 26 26">
-              <Path
-                d={isPlaying ? 'M5 5h16v16H5z' : 'M8 3l15 10L8 23z'}
-                fill="#fff"
-                stroke="#fff"
-                strokeWidth={2}
-                strokeLinejoin="round"
-              />
-            </Svg>
-          </Pressable>
-          <SoundShape shape={sound.shape} width={width - 130} height={64} color={colors.text} />
-        </View>
-        <VolumeRow volume={volume} onChange={(value) => onChange({ volume: value })} />
-      </View>
+      {isWide && (
+        <ScrollView style={styles.half} contentInsetAdjustmentBehavior="never">
+          {top}
+        </ScrollView>
+      )}
+      {!isWide && !scrollsTogether && top}
       <FlatList
+        // It cannot change where it starts later
+        key={String(scrollsTogether)}
         style={styles.list}
+        ListHeaderComponent={scrollsTogether ? top : undefined}
         data={SOUNDS}
         keyExtractor={(item) => item.value}
         renderItem={({ item }) => (
@@ -98,9 +126,15 @@ export function SoundPicker({ soundId, volume, onChange }: SoundPickerProps) {
             onPress={pick}
           />
         )}
-        getItemLayout={(_, index) => ({ length: rowHeight, offset: rowHeight * index, index })}
-        // Two rows above it show that there is more
-        initialScrollIndex={Math.max(0, firstChosen - 2)}
+        {...(!scrollsTogether && {
+          getItemLayout: (_: unknown, index: number) => ({
+            length: rowHeight,
+            offset: rowHeight * index,
+            index,
+          }),
+          // Two rows above it show that there is more
+          initialScrollIndex: Math.max(0, firstChosen - 2),
+        })}
         contentInsetAdjustmentBehavior="never"
         contentContainerStyle={{ paddingBottom: insets.bottom + 12 }}
       />
@@ -123,7 +157,7 @@ function usePreview(volume: number) {
   }, []);
 
   useEffect(() => {
-    setVolume(player, volume);
+    setVolume(player, Platform.OS === 'ios' ? previewGain(volume) : volume);
   }, [player, volume]);
 
   useEffect(() => {
@@ -211,6 +245,9 @@ const styles = StyleSheet.create({
   wide: {
     flexDirection: 'row',
   },
+  half: {
+    flexGrow: 0,
+  },
   chosen: {
     paddingHorizontal: 24,
     paddingBottom: 12,
@@ -222,6 +259,10 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.regular,
     fontSize: 17,
     marginTop: 4,
+  },
+  volumeHint: {
+    fontFamily: Fonts.regular,
+    fontSize: 17,
   },
   player: {
     flexDirection: 'row',

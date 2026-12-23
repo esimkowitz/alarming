@@ -10,6 +10,7 @@ import { useSettingsStore } from '@/lib/stores/settings';
 import { useSoundChoiceStore } from '@/lib/stores/soundChoice';
 import { alarmDefaults, NEW_ALARM, type Alarm, type AlarmForm } from '@/lib/types';
 import { describeDays } from '@/lib/utils/nextAlarm';
+import { MIN_VOLUME } from '@/lib/utils/volume';
 import { AlarmRows } from './AlarmRows';
 import { AlarmTime } from './AlarmTime';
 import { ChallengeTiles } from './ChallengeTiles';
@@ -21,7 +22,6 @@ import { Switch } from './ui';
 import { checkCamera } from './useCameraAccess';
 import { useColorScheme } from './useColorScheme';
 import { usePageLayout } from './usePageLayout';
-import { MIN_VOLUME } from './VolumeRow';
 
 interface AlarmEditorProps {
   /** Without one, the editor makes a new alarm */

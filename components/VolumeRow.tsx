@@ -2,12 +2,10 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
+import { MIN_VOLUME } from '@/lib/utils/volume';
 import { SettingRow } from './SettingRow';
 import { Slider } from './ui';
 import { useColorScheme } from './useColorScheme';
-
-/** An alarm must always be audible */
-export const MIN_VOLUME = 0.2;
 
 interface VolumeRowProps {
   volume: number;
@@ -38,9 +36,12 @@ export function VolumeRow({ volume, onChange }: VolumeRowProps) {
 const styles = StyleSheet.create({
   slider: {
     flex: 1,
+    // With very large text it moves to a line of its own, and stays long enough to use
+    minWidth: 140,
   },
   percent: {
     minWidth: 46,
+    marginLeft: 'auto',
     fontFamily: Fonts.bold,
     fontSize: 17,
     fontVariant: ['tabular-nums'],
