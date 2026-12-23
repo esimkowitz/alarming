@@ -89,12 +89,52 @@ this split. Run the same task with `:clean` once.
 
 ## Releasing
 
-`task release` builds the real app and uploads it to TestFlight. It works from a clean copy of the
-last commit on `main`, runs every check first, and stops if anything is wrong. When it is done it
-tags the commit, for example `v1.0.0-87`.
+Releases are made by two workflows. Nobody uploads from their own machine.
+
+1. **Bump** (Actions > Bump version > Run workflow). Choose patch, minor or major, and whether it is
+   a prerelease (checked by default). It works out the next version with the semver CLI, sets it in
+   `app.json`, commits that, tags the commit and creates a **draft** release.
+   - A prerelease can be run from any branch. Its tag looks like `v1.1.0-beta.1`.
+   - A release can only be run from `main`. Its tag looks like `v1.1.0`.
+2. **Release** starts when you publish the draft on GitHub. It runs the CI checks, builds the app
+   and uploads it to TestFlight. A release (not a prerelease) then waits for your approval in the
+   `production` environment and submits the build for App Store review.
+
+The version is the same in the tag, the GitHub release title and `app.json`. The build number is the
+number of commits, so it goes up by itself. TestFlight and the App Store only ever see the version
+and build, so the `-beta.N` part only shows in GitHub and in TestFlight's notes.
+
+`task version:next -- --level minor --prerelease true` shows the next version without changing
+anything. Add `--write` to set it in `app.json`.
+
+**Set up once:**
+
+1. In [App Store Connect](https://appstoreconnect.apple.com), create the app with the bundle ID
+   `app.alarming`, and finish its listing before the first release is submitted.
+2. Under Users and Access > Integrations, create a team API key with the Admin role, which signing
+   needs. Download the key file. Apple only offers it once.
+3. Create a GitHub App with Contents read and write permission, install it on this repository, and
+   generate a private key. Store its ID as the repository variable `APP_ID`, and its private key as
+   the secret `APP_PRIVATE_KEY` in both the `prerelease` and `release` environments (not at the
+   repository level, or any branch could read it).
+4. Create a `release` environment that only deploys from `main`, and a `production` environment with
+   yourself as a required reviewer.
+5. Add the App Store Connect and signing secrets to the repository: `ASC_KEY_ID`, `ASC_ISSUER_ID`,
+   `ASC_KEY_P8` (the key file, base64), `IOS_DIST_P12` (the distribution certificate, base64),
+   `IOS_DIST_P12_PASSWORD` and `IOS_PROFILE` (the App Store profile for `app.alarming`, base64).
+   For example:
+
+   ```bash
+   base64 -i ~/.appstoreconnect/AuthKey_XXXXXXXXXX.p8 | gh secret set ASC_KEY_P8
+   ```
+
+The key can publish the app, so treat it like a password. Keep the file outside this project.
+
+To upload from your own machine, which is only for emergencies, set `RELEASE_TAG` to a release
+tag that matches `app.json`:
 
 ```bash
-task release
+RELEASE_TAG=v1.0.0 task release
 ```
 
 To try everything except signing for the App Store and uploading, on any branch:
@@ -102,28 +142,6 @@ To try everything except signing for the App Store and uploading, on any branch:
 ```bash
 task release -- --dry-run
 ```
-
-**Set up once:**
-
-1. In [App Store Connect](https://appstoreconnect.apple.com), create the app with the bundle ID
-   `app.alarming`.
-2. Under Users and Access > Integrations, create a team API key with the Admin role, which signing
-   needs. Download the key file. Apple only offers it once.
-3. Keep the file outside this project, and add these to `.env.local`:
-
-   ```bash
-   ASC_KEY_ID="..."
-   ASC_ISSUER_ID="..."
-   ASC_KEY_PATH="~/.appstoreconnect/AuthKey_....p8"
-   ```
-
-The key can publish the app, so treat it like a password.
-
-**Version numbers:** the build number is the number of commits, so it goes up by itself. Once a
-version is on the App Store, raise `version` in `app.json` before the next release.
-
-A build only reaches TestFlight. Submitting it for review and releasing it stay manual steps in App
-Store Connect.
 
 ## Project Structure
 

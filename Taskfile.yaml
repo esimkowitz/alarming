@@ -163,10 +163,20 @@ tasks:
       - pnpm expo run:android --device {{.CLI_ARGS}}
 
   release:
-    desc: Build the real app and upload it to TestFlight (task release -- --dry-run to only build)
+    desc: Build the real app and upload it to TestFlight (RELEASE_TAG=v1.0.0 task release, or task release -- --dry-run)
     cmds:
       # Keeps the Mac awake until it is done
       - caffeinate -i pnpm tsx scripts/release/index.ts {{.CLI_ARGS}}
+
+  release:submit:
+    desc: Submit the uploaded build for App Store review (used by the release workflow)
+    cmds:
+      - pnpm tsx scripts/release/submit.ts
+
+  version:next:
+    desc: Print the next version and tag (task version:next -- --level minor --prerelease true --write)
+    cmds:
+      - pnpm tsx scripts/release/next-version.ts {{.CLI_ARGS}}
 
   clean:
     desc: Clean native builds and regenerate with expo prebuild
