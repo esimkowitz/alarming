@@ -22,7 +22,7 @@ import { Select } from '@/components/ui';
 import { useColorScheme } from '@/components/useColorScheme';
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
-import { belowSideStatus, belowTopEdge } from '@/constants/Layout';
+import { belowSideStatus, belowTopEdge, isWideWindow } from '@/constants/Layout';
 import { PLACES, putChallenge, removeChallenge } from '@/lib/challenges/choose';
 import { CHALLENGE_INFO } from '@/lib/challenges/info';
 import { useChallengeChoiceStore } from '@/lib/stores/challengeChoice';
@@ -63,8 +63,7 @@ export default function ChallengeSettingsScreen() {
   };
   const leave = () => (from === 'list' ? router.dismiss(2) : router.back());
 
-  // Side by side in a window that is wider than it is tall, like an open iPhone Duo
-  const isWide = window.width > window.height;
+  const isWide = isWideWindow(window);
   const width = (window.width - insets.right) / (isWide ? 2 : 1);
   const paddingTop =
     Platform.OS === 'ios' ? (insets.right > 0 ? belowTopEdge(insets.top) : headerHeight) : 0;

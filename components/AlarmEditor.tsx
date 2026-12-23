@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
+import { isWideWindow } from '@/constants/Layout';
 import { getSoundLabel } from '@/lib/sounds';
 import { useAlarmsStore } from '@/lib/stores/alarms';
 import { useChallengeChoiceStore } from '@/lib/stores/challengeChoice';
@@ -164,8 +165,7 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
     ]);
   };
 
-  // Side by side in a window that is wider than it is tall, like an open iPhone Duo
-  const isWide = window.width > window.height;
+  const isWide = isWideWindow(window);
   const width = (window.width - insets.right) / (isWide ? 2 : 1);
   const hasSideColumn = insets.right > 0;
 

@@ -1,6 +1,13 @@
 import { Platform } from 'react-native';
 
 /**
+ * Whether two halves fit side by side: an open iPhone Duo, an unfolded Android phone, or a tablet on
+ * its side. Some unfolded phones are a little taller than wide, and must not change when turned.
+ */
+export const isWideWindow = ({ width, height }: { width: number; height: number }) =>
+  width > height || (width >= 600 && width >= height * 0.8);
+
+/**
  * Where text can start at the top of a screen without a header. An iPhone Duo has its status icons at
  * the side, so its safe area at the top is small and text would sit in the curve of the corner.
  */
