@@ -29,9 +29,10 @@ struct AlarmRules {
         } else if record.plan.hasChallenge {
             record.phase = .challenge
         } else {
-            return finishOrCheck(&record)
+            return finishOrCheck(&record, log: previous.log)
         }
-        return ringAgain(&record, in: Self.challengeTime) + [.silence(record.mainID)] + previous
+        return ringAgain(&record, in: Self.challengeTime) + [.silence(record.mainID)] + previous.cancel
+            + previous.log + log(record, .stopped)
     }
 
     func snooze(_ record: inout AlarmRecord, ring: Ring) -> [AlarmEffect] {
@@ -43,7 +44,7 @@ struct AlarmRules {
         updated.phase = .snoozed
         record = updated
         return ringAgain(&record, in: TimeInterval(record.plan.snoozeMinutes * 60))
-            + [.silence(record.mainID)] + previous
+            + [.silence(record.mainID)] + previous.cancel + previous.log + log(record, .snoozed)
     }
 
     // MARK: - Challenge
@@ -61,7 +62,8 @@ struct AlarmRules {
         if let ringing {
             let previous = startSession(&record, ring: ringing)
             if record.phase == .idle { record.phase = .snoozed }
-            return ringAgain(&record, in: Self.returnTime, fadesIn: false) + [.silence(record.mainID)] + previous
+            return ringAgain(&record, in: Self.returnTime, fadesIn: false) + [.silence(record.mainID)]
+                + previous.cancel + previous.log
         }
         guard record.needsAnswer, let pending = record.followUp,
             pending.at > now + Self.returnTime
@@ -74,29 +76,32 @@ struct AlarmRules {
     ///   last answer must not finish the next one as well.
     func finishChallenge(_ record: inout AlarmRecord, number: Int) -> [AlarmEffect] {
         guard record.phase == .challenge, number == record.challengesDone else { return [] }
+        let solved = log(record, .solved, number: number)
         record.challengesDone += 1
-        return record.challengesDone < record.plan.challengeCount ? extendChallenge(&record) : finishOrCheck(&record)
+        return record.challengesDone < record.plan.challengeCount
+            ? extendChallenge(&record) + solved : finishOrCheck(&record, log: solved)
     }
 
     /// The user answered the wake-up check. Only counts once it has rung.
     func confirmAwake(_ record: inout AlarmRecord) -> [AlarmEffect] {
         switch record.phase {
         case .asking:
-            return finish(&record)
+            return finish(&record, log: log(record, .awake))
         case .check:
             guard let followUp = record.followUp, followUp.at <= now else { return [] }
-            return finish(&record)
+            return finish(&record, log: log(record, .awake))
         case .idle, .snoozed, .challenge, .finished:
             return []
         }
     }
 
-    private func finishOrCheck(_ record: inout AlarmRecord) -> [AlarmEffect] {
-        guard record.plan.wakeCheckMinutes > 0 else { return finish(&record) }
+    private func finishOrCheck(_ record: inout AlarmRecord, log earlier: [AlarmEffect]) -> [AlarmEffect] {
+        let log = earlier + log(record, .up)
+        guard record.plan.wakeCheckMinutes > 0 else { return finish(&record, log: log) }
         let previous = cancelPending(record)
         record.phase = .check
         return ringAgain(&record, in: TimeInterval(record.plan.wakeCheckMinutes * 60))
-            + [.silence(record.mainID)] + previous
+            + [.silence(record.mainID)] + previous + log
     }
 
     // MARK: - Setting alarms
@@ -107,13 +112,13 @@ struct AlarmRules {
     }
 
     func set(_ plan: AlarmPlan, replacing old: AlarmRecord?) -> SetResult {
-        var record = AlarmRecord(plan: plan, mainID: UUID(), mainDue: nextDue(plan))
+        var record = AlarmRecord(plan: plan, mainID: UUID(), mainDue: nextDue(plan), loggedUntil: now)
         let effects = [.scheduleMain(record.mainID, plan, firstButton(plan), plan.firstSound)] + backUpMain(&record)
         return SetResult(record: record, effects: effects + (old.map(remove) ?? []))
     }
 
     func remove(_ record: AlarmRecord) -> [AlarmEffect] {
-        [.cancel(record.mainID)] + cancelPending(record)
+        [.cancel(record.mainID)] + cancelPending(record) + log(record, .switchedOff)
     }
 
     // MARK: - Opening the app
@@ -166,28 +171,41 @@ struct AlarmRules {
 
         let previous = cancelPending(record)
         if record.needsAnswer {
-            guard now < followUp.at + Self.challengeExpires else { return endSession(&record) + previous }
+            guard now < followUp.at + Self.challengeExpires else {
+                let missed = log(record, .missed)
+                return endSession(&record) + previous + missed
+            }
             return ringAgain(&record, in: Self.challengeTime) + previous
         }
         if followUp.at > now {
             return ringAgain(&record, in: followUp.at.timeIntervalSince(now)) + previous
         }
-        if now > followUp.at + Self.unansweredAfter { return endSession(&record) + previous }
+        if now > followUp.at + Self.unansweredAfter {
+            let missed = log(record, .missed)
+            return endSession(&record) + previous + missed
+        }
         return []
     }
 
     private func restoreMain(_ record: inout AlarmRecord, live: Set<UUID>) -> [AlarmEffect] {
-        guard !live.contains(record.mainID), record.phase != .finished else { return [] }
+        if live.contains(record.mainID) {
+            // iOS does not say that nobody answered, so look at which rings are not in the log
+            return record.phase == .idle ? logUnanswered(&record, before: now - Self.unansweredAfter) : []
+        }
+        guard record.phase != .finished else { return [] }
 
         let hasRung = record.isOneTime && record.mainDue <= now
         guard hasRung else {
             record.mainID = UUID()
             record.mainDue = nextDue(record.plan)
+            // It was not set, so it did not ring either
+            record.loggedUntil = now
             return [.scheduleMain(record.mainID, record.plan, firstButton(record.plan), record.plan.firstSound)]
         }
         if record.phase == .idle, now > record.mainDue + Self.unansweredAfter {
             let previous = cancelPending(record)
-            return endSession(&record) + previous
+            let log = logUnanswered(&record, before: now)
+            return endSession(&record) + previous + log
         }
         return []
     }
@@ -209,19 +227,26 @@ struct AlarmRules {
 
     /// A ring of the main alarm begins a new session: yesterday's snoozes and
     /// any leftover follow-up no longer count. Returns how to cancel what was
-    /// still to come.
-    private func startSession(_ record: inout AlarmRecord, ring: Ring) -> [AlarmEffect] {
-        if ring == .main {
-            record.snoozesUsed = 0
-            record.challengesDone = 0
-            record.phase = .idle
+    /// still to come, and what to log.
+    private func startSession(
+        _ record: inout AlarmRecord, ring: Ring
+    ) -> (cancel: [AlarmEffect], log: [AlarmEffect]) {
+        let cancel = cancelPending(record)
+        guard ring == .main else {
+            guard let followUp = record.followUp, followUp.at <= now else { return (cancel, []) }
+            return (cancel, log(record, .rang, at: followUp.at))
         }
-        return cancelPending(record)
+
+        let logged = logRing(&record)
+        record.snoozesUsed = 0
+        record.challengesDone = 0
+        record.phase = .idle
+        return (cancel, logged)
     }
 
-    private func finish(_ record: inout AlarmRecord) -> [AlarmEffect] {
+    private func finish(_ record: inout AlarmRecord, log: [AlarmEffect]) -> [AlarmEffect] {
         let previous = cancelPending(record)
-        return [.silence(record.mainID)] + previous + endSession(&record)
+        return [.silence(record.mainID)] + previous + endSession(&record) + log
     }
 
     /// Leaves the alarm waiting for its next time, if it has one. Does not touch
@@ -232,7 +257,53 @@ struct AlarmRules {
         record.challengesDone = 0
         record.followUp = nil
         record.backup = nil
+        record.morning = nil
         return record.isOneTime ? [] : backUpMain(&record)
+    }
+
+    // MARK: - Log
+
+    /// Nothing without a morning: a second press on a button that has done its work.
+    private func log(
+        _ record: AlarmRecord, _ kind: WakeEvent.Kind, at: Date? = nil, number: Int? = nil
+    ) -> [AlarmEffect] {
+        guard let morning = record.morning else { return [] }
+        let at = at ?? now
+        return [.log(WakeEvent(
+            morning: morning, alarmId: record.plan.id, label: record.plan.label, kind: kind, at: at,
+            utcOffsetMinutes: calendar.timeZone.secondsFromGMT(for: at) / 60, number: number))]
+    }
+
+    /// The main alarm was answered, which starts a new morning.
+    private func logRing(_ record: inout AlarmRecord) -> [AlarmEffect] {
+        // None if this ring is in the log already
+        guard let due = rings(of: record, until: now).last else { return [] }
+        let missed = log(record, .missed) + logUnanswered(&record, before: due)
+        record.morning = UUID()
+        record.loggedUntil = due
+        return missed + log(record, .rang, at: due)
+    }
+
+    private func logUnanswered(_ record: inout AlarmRecord, before end: Date) -> [AlarmEffect] {
+        let open = record.morning
+        defer { record.morning = open }
+        return rings(of: record, until: end).filter { $0 < end }.flatMap { due in
+            record.morning = UUID()
+            record.loggedUntil = due
+            return log(record, .rang, at: due) + log(record, .missed, at: due + Self.unansweredAfter)
+        }
+    }
+
+    /// When the main alarm rang since the log was last written. At most the last two months.
+    private func rings(of record: AlarmRecord, until end: Date) -> [Date] {
+        var rings: [Date] = []
+        var last = max(record.loggedUntil, end - 60 * 86_400)
+        while let due = nextDue(record.plan, after: last), due <= end {
+            rings.append(due)
+            if record.isOneTime { break }
+            last = due
+        }
+        return rings
     }
 
     private func ringAgain(
@@ -284,14 +355,15 @@ struct AlarmRules {
         return record.plan.hasChallenge ? .startChallenge : .none
     }
 
-    private func nextDue(_ plan: AlarmPlan) -> Date {
+    private func nextDue(_ plan: AlarmPlan) -> Date { nextDue(plan, after: now) ?? now }
+
+    private func nextDue(_ plan: AlarmPlan, after date: Date) -> Date? {
         let weekdays: [Int?] = plan.repeatDays.isEmpty ? [nil] : plan.repeatDays.map { $0 + 1 }
-        let dates = weekdays.compactMap { weekday in
+        return weekdays.compactMap { weekday in
             calendar.nextDate(
-                after: now,
+                after: date,
                 matching: DateComponents(hour: plan.hour, minute: plan.minute, weekday: weekday),
                 matchingPolicy: .nextTime)
-        }
-        return dates.min() ?? now
+        }.min()
     }
 }

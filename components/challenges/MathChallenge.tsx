@@ -21,7 +21,7 @@ import type { ChallengeProps } from './types';
 const MAX_DIGITS = 3;
 
 function encourage(done: number, total: number): string {
-  if (done === 0) return 'Every right answer brings it into focus.';
+  if (done === 0) return 'Every right answer makes the sums sharper.';
   if (done === total) return 'All right!';
   return done === total - 1 ? 'Nearly there.' : 'Getting clearer.';
 }
