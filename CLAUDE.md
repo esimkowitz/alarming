@@ -125,7 +125,7 @@ past mornings. `details.ts` beside it has the stats per alarm and challenge, and
 
 On iOS the rules in `Core/` write it, as `.log` effects, because an alarm can ring and be stopped while the app
 is closed. `importLog` copies it into the database. iOS never says that nobody answered, so the rules find those
-rings later, from `loggedUntil`. Android does not record anything yet, and hides the Mornings tab.
+rings later, from `loggedUntil`. On Android `WakeLog.kt` keeps the same events, and `AlarmScheduler` says what happened.
 
 Only the app knows how a challenge was solved. It gives that to `finishChallenge` as a `ChallengeResult`, and
 Swift passes it on without reading it. In the table, `challenge` is what the alarm asked for, `fallback` is what

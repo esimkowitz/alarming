@@ -21,6 +21,7 @@ class AlarmStorage(context: Context) {
         private const val PREFS_NAME = "expo_alarm_storage"
         private const val KEY_ALARM_INDEX = "alarm_index"
         private const val KEY_ALARM_PREFIX = "alarm_"
+        private const val KEY_SNOOZE_PREFIX = "snoozed_until_"
         private const val KEY_PENDING_CHALLENGE_ALARM_ID = "pending_challenge_alarm_id"
         private const val KEY_CHALLENGE_SNOOZE_SOUND_ID = "challenge_snooze_sound_id"
     }
@@ -32,37 +33,27 @@ class AlarmStorage(context: Context) {
         val repeatDays: List<Int>,
         val label: String?,
         val soundId: String?,
-        val snoozeDurationMinutes: Int
+        val snoozeDurationMinutes: Int,
+        val challengeCount: Int
     ) {
-        fun toConfig() = AlarmConfigRecord().also {
-            it.id = id
-            it.schedule = AlarmScheduleRecord().also { schedule ->
-                schedule.hour = hour
-                schedule.minute = minute
-                schedule.repeatDays = repeatDays
-            }
-            it.label = label
-            it.soundId = soundId
-            it.snoozeDurationMinutes = snoozeDurationMinutes
-        }
-    }
-
-    fun saveAlarm(config: AlarmConfigRecord) {
-        val alarm = StoredAlarm(
+        constructor(config: AlarmConfigRecord) : this(
             id = config.id,
             hour = config.schedule.hour,
             minute = config.schedule.minute,
             repeatDays = config.schedule.repeatDays,
             label = config.label,
             soundId = config.soundId,
-            snoozeDurationMinutes = config.snoozeDurationMinutes ?: 10
+            snoozeDurationMinutes = config.snoozeDurationMinutes ?: 10,
+            challengeCount = config.challengeCount
         )
+    }
 
+    fun saveAlarm(alarm: StoredAlarm) {
         prefs.edit()
-            .putString(alarmKey(config.id), gson.toJson(alarm))
+            .putString(alarmKey(alarm.id), gson.toJson(alarm))
             .apply()
 
-        updateIndex(config.id, add = true)
+        updateIndex(alarm.id, add = true)
     }
 
     fun removeAlarm(id: String) {
@@ -99,6 +90,18 @@ class AlarmStorage(context: Context) {
         prefs.edit()
             .putStringSet(KEY_ALARM_INDEX, currentIds)
             .apply()
+    }
+
+    // MARK: - Snooze
+
+    /** When a snoozed alarm rings again, in milliseconds since 1970. */
+    fun getSnoozedUntil(id: String): Long? =
+        prefs.getLong("$KEY_SNOOZE_PREFIX$id", 0).takeIf { it > 0 }
+
+    /** Saved at once: without it, a snooze is lost if Android ends the app now. */
+    fun setSnoozedUntil(id: String, at: Long?) {
+        val key = "$KEY_SNOOZE_PREFIX$id"
+        prefs.edit().apply { if (at == null) remove(key) else putLong(key, at) }.commit()
     }
 
     // MARK: - Challenge

@@ -1,6 +1,5 @@
 import {
-  clearChallengeState,
-  dismissAlarm,
+  finishChallenge as finishNative,
   getPendingChallengeAlarmId,
   getRingingAlarmId,
   scheduleChallengeSnooze,
@@ -51,7 +50,6 @@ describe('when the app starts', () => {
     expect(resumeAlarm()).toEqual({ screen: 'challenge', alarmId: 'work' });
     expect(active()?.challengeDeadline).not.toBeNull();
     expect(scheduleChallengeSnooze).toHaveBeenCalledWith('work', 'bell');
-    expect(clearChallengeState).not.toHaveBeenCalled();
   });
 
   test('challenges that are done stay done', () => {
@@ -91,7 +89,18 @@ test('running out of time in a challenge brings the ringing screen back', () => 
 });
 
 test('the last challenge ends the alarm, and it does not ring again', async () => {
-  await finishChallenge('work', 0, true);
-  expect(dismissAlarm).toHaveBeenCalledWith('work');
-  expect(clearChallengeState).toHaveBeenCalled();
+  alarmFired('work');
+  await finishChallenge('work', 0, true, { mistakes: 2 });
+
+  expect(finishNative).toHaveBeenCalledWith('work', 0, '{"mistakes":2}');
+  expect(active()).toBeNull();
+});
+
+test('each challenge goes to the wake log, and the alarm goes on until the last', async () => {
+  alarmFired('work');
+  challengeStarted('work');
+  await finishChallenge('work', 0, false, { mistakes: 0 });
+
+  expect(finishNative).toHaveBeenCalledWith('work', 0, '{"mistakes":0}');
+  expect(active()?.challengesDone).toBe(1);
 });

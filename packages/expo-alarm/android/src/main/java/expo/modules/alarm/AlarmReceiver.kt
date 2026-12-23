@@ -4,13 +4,13 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import androidx.core.content.ContextCompat
 
 /** Called by Android when an alarm is due, the phone has restarted or permission has changed. */
 class AlarmReceiver : BroadcastReceiver() {
     companion object {
         private const val TAG = "AlarmReceiver"
         const val ACTION_ALARM_FIRED = "expo.modules.alarm.ALARM_FIRED"
+        const val ACTION_SNOOZE_FIRED = "expo.modules.alarm.SNOOZE_FIRED"
         const val ACTION_CHALLENGE_SNOOZE_FIRED = "expo.modules.alarm.CHALLENGE_SNOOZE_FIRED"
 
         const val EXTRA_ALARM_ID = "alarm_id"
@@ -21,7 +21,7 @@ class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         Log.d(TAG, "onReceive: action=${intent.action}")
         when (intent.action) {
-            ACTION_ALARM_FIRED ->
+            ACTION_ALARM_FIRED, ACTION_SNOOZE_FIRED ->
                 ring(context, intent, intent.getStringExtra(EXTRA_ALARM_LABEL) ?: "Alarm")
 
             ACTION_CHALLENGE_SNOOZE_FIRED -> ring(context, intent, "Complete Challenge")
@@ -49,10 +49,14 @@ class AlarmReceiver : BroadcastReceiver() {
             putExtra(EXTRA_SOUND_ID, soundId)
         }
         try {
-            ContextCompat.startForegroundService(context, serviceIntent)
+            AlarmService.start(context, alarmId, serviceIntent)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start AlarmService", e)
         }
+
+        val scheduler = AlarmScheduler(context)
+        if (intent.action == ACTION_ALARM_FIRED) scheduler.alarmFired(alarmId)
+        else scheduler.alarmFiredAgain(alarmId)
 
         AlarmEventEmitter.emitAlarmFired(alarmId)
         launchApp(context, alarmId)
