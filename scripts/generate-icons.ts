@@ -1,10 +1,12 @@
 /**
- * Icon Generation Script for Android + Misc Assets
+ * Icon Generation Script for Android, Splash + Misc Assets
  *
- * Generates Android-specific icons and other assets from the Icon Composer source image.
- * iOS icons are managed via Apple's Icon Composer in assets/images/app-icon.icon/.
+ * The layers in assets/images/app-icon.icon/ (Apple Icon Composer) are the single
+ * source for every icon. iOS uses that file directly; this script flattens the same
+ * layers for everything else.
  *
  * Output:
+ * - icon.png: The clock on a transparent background (splash screen, README)
  * - adaptive-icon.png: Android adaptive icon foreground (with safe zone padding)
  * - monochrome-icon.png: Android themed icon (white silhouette, same safe zone)
  * - favicon.png: Web favicon (48x48)
@@ -12,122 +14,74 @@
  * Run with: task generate:icons
  */
 
-import { existsSync, mkdirSync, statSync } from 'fs';
+import { readFileSync } from 'fs';
 import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
-import sharp from 'sharp';
+import sharp, { type Blend } from 'sharp';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const ROOT = resolve(__dirname, '..');
-const SOURCE_ICON = join(ROOT, 'assets', 'images', 'icon.png');
-const OUTPUT_DIR = join(ROOT, 'assets', 'images');
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const IMAGES_DIR = join(ROOT, 'assets', 'images');
+const LAYERS_DIR = join(IMAGES_DIR, 'app-icon.icon', 'Assets');
 
-mkdirSync(OUTPUT_DIR, { recursive: true });
+const SIZE = 1024;
+const SAFE_ZONE = 0.6; // Android may crop anything outside the middle of the canvas
+const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 };
 
-async function generateIcons() {
-  console.log('Loading source icon...');
+const readLayer = (name: string) => readFileSync(join(LAYERS_DIR, `${name}.svg`), 'utf-8');
+const toWhite = (svg: string) => svg.replace(/#[0-9A-F]{6}/gi, '#FFFFFF');
 
-  const metadata = await sharp(SOURCE_ICON).metadata();
-  console.log(`Source: ${metadata.width}x${metadata.height}, ${metadata.format}`);
-
-  const targetSize = 1024;
-  const safeZonePercent = 0.6; // Icon fills 60% of canvas (Android safe zone)
-
-  const iconSize = Math.round(targetSize * safeZonePercent);
-  const basePadding = Math.round((targetSize - iconSize) / 2);
-
-  // Android adaptive icon (with safe zone padding)
-  console.log('\nGenerating Android adaptive icon...');
-  console.log(`  Icon size: ${iconSize}px (${safeZonePercent * 100}% of ${targetSize}px canvas)`);
-  console.log(`  Padding: ${basePadding}px`);
-
-  const resizedIcon = await sharp(SOURCE_ICON)
-    .resize(iconSize, iconSize, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-    .toBuffer();
-
-  await sharp({
-    create: {
-      width: targetSize,
-      height: targetSize,
-      channels: 4,
-      background: { r: 0, g: 0, b: 0, alpha: 0 },
-    },
-  })
-    .composite([{ input: resizedIcon, top: basePadding, left: basePadding }])
-    .png({ compressionLevel: 9 })
-    .toFile(join(OUTPUT_DIR, 'adaptive-icon.png'));
-  console.log('  -> adaptive-icon.png');
-
-  // Android monochrome icon (white silhouette, same safe zone as adaptive)
-  console.log('\nGenerating Android monochrome icon...');
-
-  // First resize to iconSize and convert to grayscale
-  const monoResized = await sharp(SOURCE_ICON)
-    .resize(iconSize, iconSize, { fit: 'contain', background: { r: 255, g: 255, b: 255 } })
-    .flatten({ background: '#ffffff' })
-    .grayscale()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-
-  // Convert grayscale to white-on-transparent (invert brightness to alpha)
-  const rgbaData = Buffer.alloc(monoResized.info.width * monoResized.info.height * 4);
-  for (let i = 0; i < monoResized.data.length; i++) {
-    const grayValue = monoResized.data[i];
-    const pixelIndex = i * 4;
-    rgbaData[pixelIndex] = 255; // R - white
-    rgbaData[pixelIndex + 1] = 255; // G - white
-    rgbaData[pixelIndex + 2] = 255; // B - white
-    rgbaData[pixelIndex + 3] = 255 - grayValue; // A - inverted (dark=opaque, light=transparent)
-  }
-
-  // Create the silhouette at iconSize
-  const monoIcon = await sharp(rgbaData, {
-    raw: {
-      width: monoResized.info.width,
-      height: monoResized.info.height,
-      channels: 4,
-    },
-  })
+/** Stack SVGs from back to front. */
+async function flatten(layers: { svg: string; blend?: Blend }[]): Promise<Buffer> {
+  return sharp({ create: { width: SIZE, height: SIZE, channels: 4, background: TRANSPARENT } })
+    .composite(layers.map(({ svg, blend }) => ({ input: Buffer.from(svg), blend })))
     .png()
     .toBuffer();
+}
 
-  // Composite onto transparent canvas with same padding as adaptive icon
-  await sharp({
-    create: {
-      width: targetSize,
-      height: targetSize,
-      channels: 4,
-      background: { r: 0, g: 0, b: 0, alpha: 0 },
-    },
-  })
-    .composite([{ input: monoIcon, top: basePadding, left: basePadding }])
+/** Trim to the artwork, then center it with `fill` of the canvas covered. */
+async function center(image: Buffer, fill: number): Promise<Buffer> {
+  const inner = Math.round(SIZE * fill);
+  const padding = Math.round((SIZE - inner) / 2);
+  const artwork = await sharp(image).trim({ background: TRANSPARENT }).toBuffer();
+  return sharp(artwork)
+    .resize(inner, inner, { fit: 'contain', background: TRANSPARENT })
+    .extend({
+      top: padding,
+      left: padding,
+      bottom: SIZE - inner - padding,
+      right: SIZE - inner - padding,
+      background: TRANSPARENT,
+    })
     .png({ compressionLevel: 9 })
-    .toFile(join(OUTPUT_DIR, 'monochrome-icon.png'));
-  console.log('  -> monochrome-icon.png');
+    .toBuffer();
+}
 
-  // Favicon (48x48)
-  console.log('\nGenerating favicon...');
-  await sharp(SOURCE_ICON)
-    .resize(48, 48, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 1 } })
-    .flatten({ background: '#ffffff' })
-    .png({ compressionLevel: 9 })
-    .toFile(join(OUTPUT_DIR, 'favicon.png'));
-  console.log('  -> favicon.png (48x48)');
+async function generateIcons() {
+  const clock = await flatten([
+    ...['arcs', 'feet', 'bells', 'body', 'face', 'eyes', 'hands'].map((name) => ({
+      svg: readLayer(name),
+    })),
+  ]);
 
-  // Print file sizes
-  console.log('\n--- File Sizes ---');
-  const files = ['adaptive-icon.png', 'monochrome-icon.png', 'favicon.png'];
+  // One color only: cut the face out of the clock, then draw the expression in the gap
+  const silhouette = await flatten([
+    ...['arcs', 'feet', 'bells', 'body'].map((name) => ({ svg: toWhite(readLayer(name)) })),
+    { svg: readLayer('face'), blend: 'dest-out' },
+    { svg: toWhite(readLayer('eyes')) },
+    { svg: toWhite(readLayer('hands')) },
+  ]);
 
-  for (const file of files) {
-    const filePath = join(OUTPUT_DIR, file);
-    if (existsSync(filePath)) {
-      const stats = statSync(filePath);
-      console.log(`  ${file}: ${(stats.size / 1024).toFixed(1)} KB`);
-    }
+  const outputs: [string, sharp.Sharp][] = [
+    ['icon.png', sharp(await center(clock, 0.94))],
+    ['adaptive-icon.png', sharp(await center(clock, SAFE_ZONE))],
+    ['monochrome-icon.png', sharp(await center(silhouette, SAFE_ZONE))],
+    ['favicon.png', sharp(await center(clock, 1)).resize(48, 48)],
+  ];
+
+  for (const [name, image] of outputs) {
+    const { size } = await image.png({ compressionLevel: 9 }).toFile(join(IMAGES_DIR, name));
+    console.log(`  ${name}: ${(size / 1024).toFixed(1)} KB`);
   }
-
-  console.log('\nDone! Android and misc icons generated.');
-  console.log('Note: iOS icons are managed via Icon Composer in assets/images/app-icon.icon/');
 }
 
 generateIcons().catch((err) => {
