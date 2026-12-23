@@ -47,7 +47,7 @@ packages/
     └── src/            # TypeScript bindings
 
 plugins/                # Expo config plugins (build-time modifications)
-scripts/                # Build scripts (icon generation, etc.)
+scripts/                # Build scripts (icon generation, release/, etc.)
 constants/              # App-wide constants (colors, etc.)
 ```
 
@@ -171,13 +171,18 @@ const colors = Colors[colorScheme];
 
 Available tasks from `Taskfile.yml` are automatically indexed on session start and after context compaction. Common tasks:
 
-- `task ios` / `task android` - Build and run the app
+- `task ios` / `task android` - Build and run the dev app
+- `task release -- --dry-run` - Check that a release would work
 - `task typecheck` - Run TypeScript type checking
 - `task test` - Run unit tests
 - `task test:swift` - Test the iOS alarm rules (no simulator needed)
 - `task db:migration -- --name <name>` - Create a migration after changing the schema
 - `task lint` / `task lint:fix` - Run ESLint
 - `task format` / `task format:check` - Run Prettier
+
+`task ios` and `task android` build **Alarming Dev** (`app.alarming.dev`), so they never replace the
+real app. Only `task release` builds the real one. Never run `task release` without being asked:
+it uploads to TestFlight. `task release -- --dry-run` is safe.
 
 The only exception is `prepare` in package.json which is required for husky git hooks.
 

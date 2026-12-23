@@ -1,0 +1,50 @@
+import type { ExpoConfig } from 'expo/config';
+
+import appConfig from './app.config';
+import { expo as base } from './app.json';
+
+function configFor(variant?: string, buildNumber?: string) {
+  if (variant === undefined) delete process.env.APP_VARIANT;
+  else process.env.APP_VARIANT = variant;
+  if (buildNumber === undefined) delete process.env.BUILD_NUMBER;
+  else process.env.BUILD_NUMBER = buildNumber;
+  return appConfig({ config: base as Partial<ExpoConfig> } as Parameters<typeof appConfig>[0]);
+}
+
+const alarmPlugin = (config: ExpoConfig) =>
+  config.plugins?.find((plugin) => Array.isArray(plugin) && plugin[0] === 'expo-alarm')?.[1];
+
+/** A forgotten setting must never replace the real app and its alarms. */
+test('a build is the dev app unless it asks to be the real one', () => {
+  const config = configFor();
+
+  expect(config.name).toBe('Alarming Dev');
+  expect(config.ios?.bundleIdentifier).toBe('app.alarming.dev');
+  expect(config.android?.package).toBe('app.alarming.dev');
+});
+
+test('the dev app shares nothing with the real one', () => {
+  const dev = configFor();
+  const real = configFor('production');
+
+  expect(alarmPlugin(dev)).toMatchObject({ iosAppGroupIdentifier: 'group.app.alarming.dev' });
+  expect(alarmPlugin(real)).toMatchObject({ iosAppGroupIdentifier: 'group.app.alarming' });
+  expect(dev.scheme).not.toBe(real.scheme);
+  expect(dev.ios?.icon).not.toBe(real.ios?.icon);
+});
+
+test('the dev app keeps every other setting', () => {
+  const sounds = (config: ExpoConfig) => (alarmPlugin(config) as { sounds: string[] }).sounds;
+
+  expect(sounds(configFor())).toEqual(sounds(configFor('production')));
+  expect(configFor().plugins).toHaveLength(base.plugins.length);
+});
+
+test('the real app is exactly app.json, plus the build number', () => {
+  expect(configFor('production')).toEqual(base);
+  expect(configFor('production', '87').ios).toEqual({ ...base.ios, buildNumber: '87' });
+});
+
+test('a misspelled variant is an error', () => {
+  expect(() => configFor('prod')).toThrow('APP_VARIANT');
+});

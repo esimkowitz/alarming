@@ -10,6 +10,10 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "app.alarming",
+      "appleTeamId": "AN5D8ZBXK3",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
       "icon": "./assets/images/app-icon.icon"
     },
     "android": {
