@@ -1,6 +1,7 @@
 import { getWakeLog, removeFromWakeLog, type WakeEvent } from 'expo-alarm';
 
 import { db, initializeDatabase, schema } from '../db';
+import { perAlarm, timeToGetUp } from '../mornings/details';
 import type { ChallengeResult } from '../types';
 import { useAlarmsStore } from './alarms';
 import { useMorningsStore } from './mornings';
@@ -132,4 +133,19 @@ test('deleting the history also drops what was not copied yet', async () => {
   expect(rows()).toEqual([]);
   expect(removeFromWakeLog).toHaveBeenLastCalledWith(['2']);
   expect(store().mornings).toEqual([]);
+});
+
+test('a deleted alarm leaves its own stats at once, and still counts in the others', async () => {
+  const { id } = useAlarmsStore.getState().createAlarm({ label: 'Work' });
+  native.mockResolvedValueOnce([
+    event('1', { alarmId: id }),
+    event('2', { alarmId: id, kind: 'up', at: Date.UTC(2026, 11, 1, 7, 4) }),
+  ]);
+  await store().importLog();
+  const used = () => perAlarm(store().mornings, useAlarmsStore.getState().alarms);
+  expect(used()).toMatchObject([{ alarm: { label: 'Work' }, used: 1 }]);
+
+  useAlarmsStore.getState().deleteAlarm(id);
+  expect(used()).toEqual([]);
+  expect(timeToGetUp(store().mornings)).toBe(4 * 60_000);
 });
