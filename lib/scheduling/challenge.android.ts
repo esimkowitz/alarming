@@ -22,7 +22,7 @@ export async function finishChallenge(
 
   await ExpoAlarm.dismissAlarm(alarmId);
   ExpoAlarm.clearChallengeState();
-  store.completeChallenge();
+  store.dismiss();
   if (router.canDismiss()) router.dismissAll();
   router.replace('/');
 }

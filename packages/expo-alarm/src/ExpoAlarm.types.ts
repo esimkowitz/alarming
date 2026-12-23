@@ -1,5 +1,4 @@
 export interface AlarmSchedule {
-  type: 'relative';
   /** Hour of day (0-23) */
   hour: number;
   /** Minute of hour (0-59) */
@@ -14,12 +13,9 @@ export interface AlarmConfig {
   label: string;
   /** Name of a bundled sound, without its extension */
   soundId: string;
-  /** Android only. iOS uses maxSnoozes. */
-  snoozeEnabled: boolean;
   snoozeDurationMinutes: number;
+  /** iOS only */
   maxSnoozes: number;
-  /** Android only. The first challenge, or 'none' */
-  challengeType: 'none' | 'qr' | 'nfc' | 'math' | 'memory';
   /** iOS only. How many challenges have to be finished, one after the other. */
   challengeCount: number;
   /** iOS only. 0 to 1, relative to the system's alarm volume. Never fully silent. */
@@ -54,14 +50,9 @@ export type AuthorizationStatus = 'notDetermined' | 'authorized' | 'denied';
 /** Sent when an alarm starts ringing (Android). */
 export interface AlarmFiredEvent {
   id: string;
-  /** Unix ms */
-  firedAt: number;
-  isSnooze: boolean;
 }
 
 /** Sent when Stop is pressed on an alarm with a challenge (Android). */
 export interface ChallengeStartedEvent {
   alarmId: string;
-  /** Unix ms */
-  deadline: number;
 }

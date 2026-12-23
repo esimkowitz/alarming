@@ -1,7 +1,6 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
-import { Stack, useRouter } from 'expo-router';
-import { useHeaderHeight, useIsFocused } from 'expo-router/react-navigation';
+import { Stack, useIsFocused, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -12,17 +11,15 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BigButton } from '@/components/BigButton';
 import { WakeLayout } from '@/components/WakeLayout';
 import { useColorScheme } from '@/components/useColorScheme';
+import { usePageLayout } from '@/components/usePageLayout';
 import Colors, { Brand, Scanner } from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
-import { belowTopEdge, isWideWindow } from '@/constants/Layout';
 import { kindOfScan, SCANNABLE } from '@/lib/codes/scanned';
 import { useTargetsStore } from '@/lib/stores';
 import { useNewCodeStore } from '@/lib/stores/newCode';
@@ -59,9 +56,7 @@ export default function ScanScreen() {
 
 function Scan({ isAllowed }: { isAllowed: boolean }) {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const headerHeight = useHeaderHeight();
-  const window = useWindowDimensions();
+  const { insets, window, isWide, width, paddingTop } = usePageLayout();
   const isFocused = useIsFocused();
   const [isLit, setIsLit] = useState(false);
   const [known, setKnown] = useState<string | null>(null);
@@ -85,10 +80,6 @@ function Scan({ isAllowed }: { isAllowed: boolean }) {
     router.push({ pathname: '/code/name', params: { from: 'scan' } });
   };
 
-  const isWide = isWideWindow(window);
-  const width = (window.width - insets.right) / (isWide ? 2 : 1);
-  const paddingTop =
-    Platform.OS === 'ios' ? (insets.right > 0 ? belowTopEdge(insets.top) : headerHeight) : 0;
   const paddingBottom = insets.bottom + 16;
   const cameraSize = Math.min(342, width - 48, window.height * (isWide ? 0.7 : 0.42));
 

@@ -1,9 +1,8 @@
 import { drizzle } from 'drizzle-orm/expo-sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { DatabaseSync } from 'node:sqlite';
 import { wrapDatabase } from '../../__mocks__/expo-sqlite';
 import { migrateDatabase } from './migrate';
-
-const { DatabaseSync } = process.getBuiltinModule('node:sqlite');
 
 /** The tables exactly as the app created them before it had migrations. */
 const TABLES_BEFORE_MIGRATIONS = `

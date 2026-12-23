@@ -3,13 +3,8 @@ package expo.modules.alarm
 import expo.modules.kotlin.records.Field
 import expo.modules.kotlin.records.Record
 
-/**
- * Record for alarm schedule configuration from JavaScript
- */
+/** Maps to the TypeScript `AlarmSchedule`. */
 class AlarmScheduleRecord : Record {
-    @Field
-    var type: String = "relative"
-
     @Field
     var hour: Int = 0
 
@@ -20,9 +15,7 @@ class AlarmScheduleRecord : Record {
     var repeatDays: List<Int> = emptyList()
 }
 
-/**
- * Record for alarm configuration from JavaScript
- */
+/** Maps to the TypeScript `AlarmConfig`. */
 class AlarmConfigRecord : Record {
     @Field
     var id: String = ""
@@ -37,11 +30,5 @@ class AlarmConfigRecord : Record {
     var soundId: String? = null
 
     @Field
-    var snoozeEnabled: Boolean? = null
-
-    @Field
     var snoozeDurationMinutes: Int? = null
-
-    @Field
-    var data: Map<String, Any>? = null
 }

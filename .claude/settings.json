@@ -7,7 +7,6 @@
       "Write(./.claude/plans/*.md)",
       "Bash(pnpm list:*)",
       "Bash(pnpm ls:*)",
-      "Bash(.claude/scripts/discover-tasks.sh:*)",
       "Bash(echo:*)",
       "Bash(git diff:*)"
     ]

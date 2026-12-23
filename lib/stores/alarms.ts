@@ -2,14 +2,12 @@ import { create } from 'zustand';
 import { eq, inArray } from 'drizzle-orm';
 import { randomUUID } from 'expo-crypto';
 import { db, schema } from '../db';
-import { Alarm, parseAlarm, serializeAlarm, DEFAULT_SETTINGS } from '../types';
+import { type Alarm, NEW_ALARM, parseAlarm, serializeAlarm } from '../types';
 import { applyAlarm, cancelAlarm } from '../scheduling';
 
 interface AlarmsState {
   alarms: Alarm[];
-  isLoading: boolean;
 
-  // Actions
   loadAlarms: () => void;
   createAlarm: (alarm: Partial<Alarm>) => Alarm;
   updateAlarm: (id: string, updates: Partial<Alarm>) => void;
@@ -29,39 +27,24 @@ async function apply(alarm: Alarm): Promise<void> {
 
 export const useAlarmsStore = create<AlarmsState>((set, get) => ({
   alarms: [],
-  isLoading: true,
 
   loadAlarms: () => {
     const dbAlarms = db.select().from(schema.alarms).all();
     const alarms = dbAlarms.map(parseAlarm);
-    set({ alarms, isLoading: false });
+    set({ alarms });
   },
 
   createAlarm: (partial) => {
     const now = new Date().toISOString();
-    const id = randomUUID();
-
     const alarm: Alarm = {
-      id,
-      label: partial.label ?? 'Alarm',
-      hour: partial.hour ?? 7,
-      minute: partial.minute ?? 0,
-      enabled: partial.enabled ?? true,
-      repeatDays: partial.repeatDays ?? [],
-      soundId: partial.soundId ?? DEFAULT_SETTINGS.defaultSoundId,
-      volume: partial.volume ?? DEFAULT_SETTINGS.defaultVolume,
-      fadeInSeconds: partial.fadeInSeconds ?? DEFAULT_SETTINGS.defaultFadeInSeconds,
-      snoozeDurationMinutes:
-        partial.snoozeDurationMinutes ?? DEFAULT_SETTINGS.defaultSnoozeDurationMinutes,
-      maxSnoozes: partial.maxSnoozes ?? DEFAULT_SETTINGS.defaultMaxSnoozes,
-      challenges: partial.challenges ?? DEFAULT_SETTINGS.defaultChallenges,
-      wakeCheckMinutes: partial.wakeCheckMinutes ?? DEFAULT_SETTINGS.defaultWakeCheckMinutes,
-      muteWhileSolving: partial.muteWhileSolving ?? DEFAULT_SETTINGS.defaultMuteWhileSolving,
+      enabled: true,
+      ...NEW_ALARM,
+      ...partial,
+      id: randomUUID(),
       createdAt: now,
       updatedAt: now,
     };
 
-    // Insert into database
     db.insert(schema.alarms).values(serializeAlarm(alarm)).run();
 
     set((state) => ({ alarms: [...state.alarms, alarm] }));
@@ -84,7 +67,6 @@ export const useAlarmsStore = create<AlarmsState>((set, get) => ({
       updatedAt: now,
     };
 
-    // Update in database
     db.update(schema.alarms)
       .set(serializeAlarm(updatedAlarm))
       .where(eq(schema.alarms.id, id))
@@ -98,7 +80,6 @@ export const useAlarmsStore = create<AlarmsState>((set, get) => ({
   },
 
   deleteAlarm: (id) => {
-    // Cancel alarm first
     cancelAlarm(id).catch(console.error);
 
     db.delete(schema.alarms).where(eq(schema.alarms.id, id)).run();

@@ -11,13 +11,12 @@ import * as path from 'path';
 import { ExpoAlarmPluginProps } from './withExpoAlarm';
 
 export const withAlarmIOS: ConfigPlugin<ExpoAlarmPluginProps> = (config, props) => {
-  // Set iOS deployment target in Podfile.properties.json (required for CocoaPods)
+  // CocoaPods reads its own copy of the minimum version
   config = withPodfileProperties(config, (config) => {
     config.modResults['ios.deploymentTarget'] = '26.1';
     return config;
   });
 
-  // Add NSAlarmKitUsageDescription to Info.plist
   config = withInfoPlist(config, (config) => {
     config.modResults.NSAlarmKitUsageDescription =
       props.iosAlarmUsageDescription ??
@@ -31,12 +30,10 @@ export const withAlarmIOS: ConfigPlugin<ExpoAlarmPluginProps> = (config, props) 
     return config;
   });
 
-  // Add App Groups entitlement if specified
   if (props.iosAppGroupIdentifier) {
     config = withEntitlementsPlist(config, (config) => {
       const existingGroups = config.modResults['com.apple.security.application-groups'];
 
-      // Ensure groups is an array
       const groups: string[] = Array.isArray(existingGroups) ? (existingGroups as string[]) : [];
 
       if (!groups.includes(props.iosAppGroupIdentifier!)) {
@@ -50,12 +47,10 @@ export const withAlarmIOS: ConfigPlugin<ExpoAlarmPluginProps> = (config, props) 
     });
   }
 
-  // Copy sound files to Xcode project and set minimum iOS version
   config = withXcodeProject(config, (config) => {
     const xcodeProject = config.modResults;
     const projectRoot = config.modRequest.projectRoot;
 
-    // Update build settings for all configurations
     const buildConfigurations = xcodeProject.pbxXCBuildConfigurationSection?.();
     if (buildConfigurations) {
       Object.values(buildConfigurations).forEach((config: any) => {
@@ -65,7 +60,6 @@ export const withAlarmIOS: ConfigPlugin<ExpoAlarmPluginProps> = (config, props) 
       });
     }
 
-    // Copy sound files to iOS project if specified
     if (props.sounds && props.sounds.length > 0) {
       const targetName = config.modRequest.projectName || 'Alarming';
       const platformProjectRoot = config.modRequest.platformProjectRoot;
@@ -77,10 +71,7 @@ export const withAlarmIOS: ConfigPlugin<ExpoAlarmPluginProps> = (config, props) 
           const fileName = path.basename(absoluteSoundPath);
           const destPath = path.join(platformProjectRoot, targetName, fileName);
 
-          // Copy file to iOS project directory
           fs.copyFileSync(absoluteSoundPath, destPath);
-
-          // Add to Xcode project's Resources group using Expo's utility
           IOSConfig.XcodeUtils.addResourceFileToGroup({
             filepath: destPath,
             groupName: targetName,

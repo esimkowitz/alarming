@@ -10,7 +10,7 @@ class ExpoAlarmModule : Module() {
         get() = appContext.reactContext ?: throw IllegalStateException("React context not available")
 
     private val scheduler: AlarmScheduler by lazy {
-        AlarmScheduler(context).also { it.eventEmitter = ::emitChallengeStarted }
+        AlarmScheduler(context)
     }
 
     private val storage: AlarmStorage by lazy {
@@ -22,7 +22,6 @@ class ExpoAlarmModule : Module() {
 
         Events("onAlarmFired", "onChallengeStarted")
 
-        // Initialize event emitter for AlarmReceiver to use
         OnCreate {
             AlarmEventEmitter.initialize(this@ExpoAlarmModule)
         }
@@ -51,14 +50,6 @@ class ExpoAlarmModule : Module() {
             scheduler.cancelAllAlarms()
         }
 
-        AsyncFunction("getScheduledAlarms") {
-            scheduler.getScheduledAlarms()
-        }
-
-        AsyncFunction("getScheduledAlarm") { id: String ->
-            scheduler.getScheduledAlarm(id)
-        }
-
         // MARK: - Snooze / Dismiss
 
         AsyncFunction("snoozeAlarm") { id: String, durationMinutes: Int ->
@@ -69,10 +60,11 @@ class ExpoAlarmModule : Module() {
             scheduler.dismissAlarm(id)
         }
 
-        // MARK: - Challenge Support
+        // MARK: - Challenge
 
         AsyncFunction("stopAlarm") { id: String, hasChallenge: Boolean ->
             scheduler.stopAlarm(id, hasChallenge)
+            if (hasChallenge) sendEvent("onChallengeStarted", mapOf("alarmId" to id))
         }
 
         AsyncFunction("extendChallengeDeadline") { id: String ->
@@ -91,35 +83,17 @@ class ExpoAlarmModule : Module() {
             storage.getPendingChallengeAlarmId()
         }
 
-        Function("getChallengeStartTime") {
-            storage.getChallengeStartTime()
-        }
-
         Function("clearChallengeState") {
             scheduler.clearChallengeState()
         }
     }
 
-    /**
-     * Emit alarm fired event to JavaScript
-     */
-    fun emitAlarmFired(event: Map<String, Any?>) {
-        sendEvent("onAlarmFired", event)
-    }
-
-    /**
-     * Emit challenge started event to JavaScript
-     */
-    private fun emitChallengeStarted(eventName: String, event: Map<String, Any?>) {
-        if (eventName == "onChallengeStarted") {
-            sendEvent("onChallengeStarted", event)
-        }
+    fun emitAlarmFired(alarmId: String) {
+        sendEvent("onAlarmFired", mapOf("id" to alarmId))
     }
 }
 
-/**
- * Singleton to allow AlarmReceiver to emit events to JavaScript
- */
+/** Lets AlarmReceiver tell JavaScript about an alarm, if the app is running. */
 object AlarmEventEmitter {
     private var module: ExpoAlarmModule? = null
 
@@ -127,7 +101,7 @@ object AlarmEventEmitter {
         this.module = module
     }
 
-    fun emit(event: Map<String, Any?>) {
-        module?.emitAlarmFired(event)
+    fun emitAlarmFired(alarmId: String) {
+        module?.emitAlarmFired(alarmId)
     }
 }

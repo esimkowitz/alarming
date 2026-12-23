@@ -8,7 +8,7 @@ const GOLD = '#FFBE33';
 export type ColorSchemeName = 'light' | 'dark';
 
 /** An alarm's band in the list, by the time of day it rings. */
-export type Band = 'dawn' | 'morning' | 'day' | 'evening';
+type Band = 'dawn' | 'morning' | 'day' | 'evening';
 
 const light = {
   text: INK,
@@ -17,7 +17,6 @@ const light = {
   secondaryText: '#17414A',
   separator: '#8CCFCB',
   destructive: '#A81E3C',
-  card: '#C6F1ED',
 
   bands: {
     dawn: { background: '#125461', text: '#FFFFFF' },
@@ -67,7 +66,6 @@ const dark: typeof light = {
   secondaryText: '#A9CDD1',
   separator: '#1F4A55',
   destructive: '#FF9B8A',
-  card: '#0F3B47',
 
   bands: {
     dawn: { background: '#0F3B47', text: '#E3F6F3' },

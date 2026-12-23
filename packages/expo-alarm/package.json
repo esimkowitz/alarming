@@ -8,10 +8,6 @@
   "private": true,
   "main": "src/index.ts",
   "types": "src/index.ts",
-  "scripts": {
-    "build:plugin": "tsc --project plugin/tsconfig.json",
-    "clean": "rm -rf build"
-  },
   "peerDependencies": {
     "expo": "*",
     "react": "*",

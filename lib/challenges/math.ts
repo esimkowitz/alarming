@@ -2,7 +2,7 @@ import type { ChallengeLevel } from '../types';
 
 export const SUMS_PER_CHALLENGE = 3;
 
-export interface Sum {
+interface Sum {
   text: string;
   /** For VoiceOver */
   spoken: string;

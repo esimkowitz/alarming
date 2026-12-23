@@ -1,6 +1,5 @@
 import type { Alarm as DbAlarm, ScanTarget as DbScanTarget } from './db/schema';
 
-// Challenge types
 export type ChallengeType = 'math' | 'memory' | 'qr' | 'nfc';
 export type ChallengeLevel = 'easy' | 'medium' | 'hard';
 export type ScanTargetType = 'qr' | 'barcode' | 'nfc';
@@ -11,17 +10,16 @@ export interface Challenge {
   targetIds: string[]; // Accepted scan targets, for QR and NFC
 }
 
-// Parsed alarm (with JSON fields parsed)
+/** An alarm with its JSON fields parsed */
 export interface Alarm extends Omit<DbAlarm, 'repeatDays' | 'challenges'> {
   repeatDays: number[];
   challenges: Challenge[]; // In the order they must be completed. Empty = no challenge
 }
 
-// Re-export database types
 export type { DbAlarm, DbScanTarget };
 export type ScanTarget = DbScanTarget;
 
-// Active alarm state (runtime, not persisted)
+/** The alarm that is ringing, or waiting for something. Not saved. */
 export interface ActiveAlarmState {
   alarmId: string;
   /** iOS only: counted by the native engine */
@@ -31,17 +29,14 @@ export interface ActiveAlarmState {
   /** iOS only: when the wake-up check rings, while waiting for it (ISO timestamp) */
   wakeCheckAt?: string | null;
   snoozeCount: number;
-  isMuted: boolean;
-  challengeStartedAt: string | null;
-  // Challenge mode state (when user taps Stop with a challenge configured)
+  /** Stop was pressed and its challenges are not finished */
   inChallengeMode: boolean;
-  challengeDeadline: string | null; // ISO timestamp for 60s timeout
+  /** When it rings again (ISO timestamp) */
+  challengeDeadline: string | null;
   /** How many of its challenges are finished, so also the number of the current one */
   challengesDone: number;
-  challengeAttempts: number; // Count of challenge timeout re-rings
 }
 
-// Settings/defaults
 export interface AppSettings {
   defaultChallenges: Challenge[];
   defaultSnoozeDurationMinutes: number;
@@ -64,7 +59,24 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultWakeCheckMinutes: 0,
 };
 
-// Helper to parse alarm from DB
+/** The parts of an alarm the editor can change */
+export type AlarmForm = Omit<Alarm, 'id' | 'enabled' | 'createdAt' | 'updatedAt'>;
+
+export const NEW_ALARM: AlarmForm = {
+  label: 'Alarm',
+  hour: 7,
+  minute: 0,
+  repeatDays: [],
+  soundId: DEFAULT_SETTINGS.defaultSoundId,
+  volume: DEFAULT_SETTINGS.defaultVolume,
+  fadeInSeconds: DEFAULT_SETTINGS.defaultFadeInSeconds,
+  snoozeDurationMinutes: DEFAULT_SETTINGS.defaultSnoozeDurationMinutes,
+  maxSnoozes: DEFAULT_SETTINGS.defaultMaxSnoozes,
+  challenges: DEFAULT_SETTINGS.defaultChallenges,
+  wakeCheckMinutes: DEFAULT_SETTINGS.defaultWakeCheckMinutes,
+  muteWhileSolving: DEFAULT_SETTINGS.defaultMuteWhileSolving,
+};
+
 export function parseAlarm(dbAlarm: DbAlarm): Alarm {
   return {
     ...dbAlarm,
@@ -73,7 +85,6 @@ export function parseAlarm(dbAlarm: DbAlarm): Alarm {
   };
 }
 
-// Helper to serialize alarm for DB
 export function serializeAlarm(alarm: Alarm): DbAlarm {
   return {
     ...alarm,
