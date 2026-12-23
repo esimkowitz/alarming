@@ -23,6 +23,8 @@ struct AlarmSession: Equatable {
     var alarmId: String
     var phase: Phase
     var snoozesLeft: Int
+    /// How many of its challenges are finished.
+    var challengesDone = 0
     /// When the alarm rings again unless the user answers.
     var deadline: Date?
     /// The app's own sound is playing, but the media volume is very low.
@@ -163,8 +165,12 @@ final class AlarmEngine {
         try await update(id) { $0.extendChallenge(&$1) }
     }
 
-    func complete(_ id: String) async throws {
-        try await update(id) { $0.complete(&$1) }
+    func finishChallenge(_ id: String, number: Int) async throws {
+        try await update(id) { $0.finishChallenge(&$1, number: number) }
+    }
+
+    func confirmAwake(_ id: String) async throws {
+        try await update(id) { $0.confirmAwake(&$1) }
     }
 
     // MARK: - Session
@@ -184,7 +190,7 @@ final class AlarmEngine {
         if let record = records.first(where: \.needsAnswer) {
             return AlarmSession(
                 alarmId: record.plan.id, phase: record.phase == .asking ? .check : .challenge, snoozesLeft: 0,
-                deadline: record.followUp?.at, soundIsQuiet: challengeSound.isQuiet)
+                challengesDone: record.challengesDone, deadline: record.followUp?.at, soundIsQuiet: challengeSound.isQuiet)
         }
         guard let record = records.first(where: { $0.phase == .check }) else { return nil }
         return AlarmSession(

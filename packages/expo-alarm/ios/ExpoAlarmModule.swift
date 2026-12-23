@@ -52,8 +52,12 @@ public class ExpoAlarmModule: Module {
             try await AlarmEngine.shared.stop(id)
         }
 
-        AsyncFunction("dismissAlarm") { (id: String) in
-            try await AlarmEngine.shared.complete(id)
+        AsyncFunction("finishChallenge") { (id: String, number: Int) in
+            try await AlarmEngine.shared.finishChallenge(id, number: number)
+        }
+
+        AsyncFunction("confirmAwake") { (id: String) in
+            try await AlarmEngine.shared.confirmAwake(id)
         }
 
         AsyncFunction("extendChallengeDeadline") { (id: String) in
@@ -68,6 +72,7 @@ extension AlarmSession {
             "alarmId": alarmId,
             "phase": phase.rawValue,
             "snoozesLeft": snoozesLeft,
+            "challengesDone": challengesDone,
             "deadline": deadline.map { $0.timeIntervalSince1970 * 1000 } as Any,
             "soundIsQuiet": soundIsQuiet,
         ]

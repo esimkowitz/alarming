@@ -40,22 +40,20 @@ export function useAlarmRouting(ready: boolean): void {
 
   const handleChallengeStarted = useEffectEvent((alarmId: string) => {
     const alarm = findAlarm(alarmId);
-    const challenge = alarm?.challenges.at(0);
-    if (!alarm || !challenge) return;
+    if (!alarm?.challenges.length) return;
 
     useActiveAlarmStore.getState().startChallengeMode();
     scheduleChallengeSnooze(alarmId, alarm.soundId).catch(console.error);
-    router.push(`/challenge/${challenge.type}?alarmId=${alarmId}`);
+    router.push(`/challenge?alarmId=${alarmId}`);
   });
 
   const openPendingChallenge = useEffectEvent(() => {
     const alarmId = getPendingChallengeAlarmId();
-    const challenge = alarmId ? findAlarm(alarmId)?.challenges.at(0) : undefined;
-    if (!alarmId || !challenge) return;
+    if (!alarmId || !findAlarm(alarmId)?.challenges.length) return;
 
     useActiveAlarmStore.getState().startAlarm(alarmId);
     useActiveAlarmStore.getState().startChallengeMode();
-    router.replace(`/challenge/${challenge.type}?alarmId=${alarmId}`);
+    router.replace(`/challenge?alarmId=${alarmId}`);
     clearChallengeState();
   });
 

@@ -36,6 +36,8 @@ export interface ActiveAlarmState {
   // Challenge mode state (when user taps Stop with a challenge configured)
   inChallengeMode: boolean;
   challengeDeadline: string | null; // ISO timestamp for 60s timeout
+  /** How many of its challenges are finished, so also the number of the current one */
+  challengesDone: number;
   challengeAttempts: number; // Count of challenge timeout re-rings
 }
 

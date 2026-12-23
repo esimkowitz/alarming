@@ -18,6 +18,7 @@ function toConfig(alarm: Alarm): ExpoAlarm.AlarmConfig {
     snoozeDurationMinutes: alarm.snoozeDurationMinutes,
     maxSnoozes: alarm.maxSnoozes,
     challengeType: alarm.challenges.at(0)?.type ?? 'none',
+    challengeCount: alarm.challenges.length,
     volume: alarm.volume,
     fadeInSeconds: alarm.fadeInSeconds,
     soundInChallenge: !alarm.muteWhileSolving,

@@ -1,0 +1,125 @@
+import { useEffect, type ReactNode } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import Colors from '@/constants/Colors';
+import { Fonts } from '@/constants/Fonts';
+import { describeToGo, shareDone } from '@/lib/utils/challengeProgress';
+import { useColorScheme } from './useColorScheme';
+
+interface ChallengeFrameProps {
+  /** The current challenge, from 0 */
+  number: number;
+  count: number;
+  /** How many of its steps are right */
+  done: number;
+  total: number;
+  /** Until the alarm rings again, or null if it does not */
+  secondsLeft: number | null;
+  soundIsQuiet?: boolean;
+  children: ReactNode;
+}
+
+/** What every challenge has around it. The background cools from ringing to awake along the way. */
+export function ChallengeFrame({
+  number,
+  count,
+  done,
+  total,
+  secondsLeft,
+  soundIsQuiet,
+  children,
+}: ChallengeFrameProps) {
+  const insets = useSafeAreaInsets();
+  const { wake } = Colors[useColorScheme()];
+
+  const share = shareDone({ number, count, done, total });
+  const cooled = useSharedValue(share);
+  useEffect(() => {
+    cooled.set(withTiming(share, { duration: 500 }));
+  }, [share, cooled]);
+  const { steps } = wake;
+  const background = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(
+      cooled.get(),
+      steps.map((_, index) => index / (steps.length - 1)),
+      steps
+    ),
+  }));
+
+  const toGo = describeToGo(done, total);
+  const minutes = Math.floor((secondsLeft ?? 0) / 60);
+  const seconds = String((secondsLeft ?? 0) % 60).padStart(2, '0');
+
+  return (
+    <Animated.View
+      style={[
+        styles.screen,
+        background,
+        {
+          paddingTop: insets.top + 8,
+          paddingBottom: insets.bottom + 8,
+          paddingRight: insets.right + 24,
+        },
+      ]}
+    >
+      <View style={styles.status}>
+        <View style={styles.progress}>
+          {toGo && <Text style={[styles.strong, { color: wake.text }]}>{toGo}</Text>}
+          {count > 1 && (
+            <Text style={[styles.plain, { color: wake.text }]}>
+              Challenge {number + 1} of {count}
+            </Text>
+          )}
+        </View>
+        {secondsLeft !== null && (
+          <Text style={[styles.strong, styles.countdown, { color: wake.text }]}>
+            Rings in {minutes}:{seconds}
+          </Text>
+        )}
+      </View>
+      {soundIsQuiet && (
+        <Text style={[styles.plain, { color: wake.text }]}>
+          Your volume is low. Turn it up to hear the alarm.
+        </Text>
+      )}
+      <View style={styles.challenge}>{children}</View>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    paddingLeft: 24,
+  },
+  status: {
+    flexDirection: 'row',
+    gap: 16,
+    // As high as two lines, so that a chain does not move the challenge down
+    minHeight: 46,
+  },
+  progress: {
+    flex: 1,
+  },
+  strong: {
+    fontFamily: Fonts.bold,
+    fontSize: 17,
+  },
+  plain: {
+    fontFamily: Fonts.regular,
+    fontSize: 17,
+  },
+  countdown: {
+    fontVariant: ['tabular-nums'],
+  },
+  challenge: {
+    flex: 1,
+  },
+});

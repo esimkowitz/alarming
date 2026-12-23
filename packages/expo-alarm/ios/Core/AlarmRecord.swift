@@ -12,7 +12,8 @@ struct AlarmPlan: Codable, Equatable, Sendable {
     var sound: String
     var snoozeMinutes: Int
     var maxSnoozes: Int
-    var hasChallenge: Bool
+    /// How many challenges have to be finished, one after the other. 0 for none.
+    var challengeCount: Int
     /// Percent of the sound's own level.
     var volume = 100
     /// 0 rings at `volume` straight away.
@@ -22,12 +23,20 @@ struct AlarmPlan: Codable, Equatable, Sendable {
     /// How long after the alarm is over to ask whether the user is still awake.
     /// 0 does not ask.
     var wakeCheckMinutes = 0
+
+    var hasChallenge: Bool { challengeCount > 0 }
 }
 
 extension AlarmPlan {
+    private enum OldKeys: String, CodingKey {
+        case hasChallenge
+    }
+
     /// Reads alarms saved by older versions, which lack the newer settings.
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
+        let hadChallenge = try decoder.container(keyedBy: OldKeys.self)
+            .decodeIfPresent(Bool.self, forKey: .hasChallenge) ?? false
         self.init(
             id: try values.decode(String.self, forKey: .id),
             label: try values.decode(String.self, forKey: .label),
@@ -37,7 +46,7 @@ extension AlarmPlan {
             sound: try values.decode(String.self, forKey: .sound),
             snoozeMinutes: try values.decode(Int.self, forKey: .snoozeMinutes),
             maxSnoozes: try values.decode(Int.self, forKey: .maxSnoozes),
-            hasChallenge: try values.decode(Bool.self, forKey: .hasChallenge),
+            challengeCount: try values.decodeIfPresent(Int.self, forKey: .challengeCount) ?? (hadChallenge ? 1 : 0),
             volume: try values.decodeIfPresent(Int.self, forKey: .volume) ?? 100,
             fadeInSeconds: try values.decodeIfPresent(Int.self, forKey: .fadeInSeconds) ?? 0,
             soundInChallenge: try values.decodeIfPresent(Bool.self, forKey: .soundInChallenge) ?? false,
@@ -91,6 +100,8 @@ struct AlarmRecord: Codable, Equatable, Sendable {
     var mainDue: Date
     var phase: AlarmPhase = .idle
     var snoozesUsed = 0
+    /// Finished since the alarm rang. They stay finished when it rings again.
+    var challengesDone = 0
     var followUp: FollowUp?
     /// For the ring that comes next, or is sounding now.
     var backup: Backup?
@@ -99,6 +110,22 @@ struct AlarmRecord: Codable, Equatable, Sendable {
 
     /// Whether the app is waiting for the user to do something on screen.
     var needsAnswer: Bool { phase == .challenge || phase == .asking }
+}
+
+extension AlarmRecord {
+    /// Reads alarms saved by older versions, which lack the newer fields.
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            plan: try values.decode(AlarmPlan.self, forKey: .plan),
+            mainID: try values.decode(UUID.self, forKey: .mainID),
+            mainDue: try values.decode(Date.self, forKey: .mainDue),
+            phase: try values.decode(AlarmPhase.self, forKey: .phase),
+            snoozesUsed: try values.decode(Int.self, forKey: .snoozesUsed),
+            challengesDone: try values.decodeIfPresent(Int.self, forKey: .challengesDone) ?? 0,
+            followUp: try values.decodeIfPresent(FollowUp.self, forKey: .followUp),
+            backup: try values.decodeIfPresent(Backup.self, forKey: .backup))
+    }
 }
 
 /// Which of an alarm's rings a button press belongs to.

@@ -19,11 +19,11 @@ import { Fonts } from '@/constants/Fonts';
 import { getSoundLabel } from '@/lib/sounds';
 import { useAlarmsStore } from '@/lib/stores/alarms';
 import { useSoundChoiceStore } from '@/lib/stores/soundChoice';
-import { DEFAULT_SETTINGS, type Alarm, type Challenge } from '@/lib/types';
+import { DEFAULT_SETTINGS, type Alarm } from '@/lib/types';
 import { describeDays } from '@/lib/utils/nextAlarm';
 import { count } from '@/lib/utils/time';
 import { AlarmTime } from './AlarmTime';
-import { ChallengeTile } from './ChallengeTile';
+import { ChallengeTiles } from './ChallengeTiles';
 import { RepeatDaysPicker } from './RepeatDaysPicker';
 import { SettingRow } from './SettingRow';
 import { Select, Switch, type MenuOption } from './ui';
@@ -154,11 +154,6 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
     ]);
   };
 
-  const changeChallenge = (index: number, challenge: Challenge | undefined) =>
-    update({
-      challenges: form.challenges.toSpliced(index, 1, ...(challenge ? [challenge] : [])),
-    });
-
   // Side by side in a window that is wider than it is tall, like an open iPhone Duo
   const isWide = window.width > window.height;
   const width = (window.width - insets.right) / (isWide ? 2 : 1);
@@ -188,16 +183,11 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
         <Text accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>
           To stop it, first
         </Text>
-        <View style={styles.tiles}>
-          {(form.challenges.length > 0 ? form.challenges : [undefined]).map((challenge, index) => (
-            <ChallengeTile
-              key={index}
-              challenge={challenge}
-              index={index}
-              onChange={(changed) => changeChallenge(index, changed)}
-            />
-          ))}
-        </View>
+        <ChallengeTiles
+          challenges={form.challenges}
+          onChange={(challenges) => update({ challenges })}
+          width={width - 2 * styles.challenges.paddingHorizontal}
+        />
       </View>
     </View>
   );
@@ -365,10 +355,6 @@ const styles = StyleSheet.create({
     fontSize: 20,
     lineHeight: 27,
     marginBottom: 8,
-  },
-  tiles: {
-    flexDirection: 'row',
-    gap: 8,
   },
   rows: {
     paddingHorizontal: 24,

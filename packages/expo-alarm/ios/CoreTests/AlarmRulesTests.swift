@@ -16,7 +16,7 @@ private func plan(
 ) -> AlarmPlan {
     AlarmPlan(
         id: "a", label: "Work", hour: hour, minute: 0, repeatDays: repeats, sound: "bell.wav",
-        snoozeMinutes: 5, maxSnoozes: maxSnoozes, hasChallenge: challenge, volume: 60, fadeInSeconds: fadeIn)
+        snoozeMinutes: 5, maxSnoozes: maxSnoozes, challengeCount: challenge ? 1 : 0, volume: 60, fadeInSeconds: fadeIn)
 }
 
 /// An alarm that was set the day before and is now ringing.
@@ -229,7 +229,7 @@ extension [AlarmEffect] {
     @Test func finishingCancelsTheReRing() {
         var record = started()
         let pending = record.followUp!
-        let effects = rules().complete(&record)
+        let effects = rules().finishChallenge(&record, number: 0)
 
         #expect(effects.contains(.cancel(pending.id)))
         #expect(record.phase == .finished)
@@ -238,10 +238,82 @@ extension [AlarmEffect] {
 
     @Test func finishingARepeatingAlarmKeepsTomorrow() {
         var record = started(plan(repeats: [2, 3], challenge: true))
-        let effects = rules().complete(&record)
+        let effects = rules().finishChallenge(&record, number: 0)
 
         #expect(record.phase == .idle)
         #expect(!effects.contains(.cancel(record.mainID)))
+    }
+}
+
+@Suite struct SeveralChallenges {
+    private func started(_ count: Int = 3, repeats: [Int] = []) -> AlarmRecord {
+        var plan = plan(repeats: repeats, challenge: true)
+        plan.challengeCount = count
+        var record = ringing(plan)
+        _ = rules().stop(&record, ring: .main)
+        return record
+    }
+
+    @Test func finishingOneStartsTheNextWithTheFullTime() {
+        var record = started()
+        let old = record.followUp!
+        let effects = rules(sevenAM + 30).finishChallenge(&record, number: 0)
+
+        #expect(record.phase == .challenge)
+        #expect(record.challengesDone == 1)
+        #expect(record.followUp?.at == sevenAM + 90)
+        #expect(effects.contains(.cancel(old.id)))
+        #expect(!effects.contains(.silence(record.mainID)))
+    }
+
+    @Test func onlyTheLastOneEndsTheAlarm() {
+        var record = started()
+        _ = rules().finishChallenge(&record, number: 0)
+        _ = rules().finishChallenge(&record, number: 1)
+        #expect(record.phase == .challenge)
+
+        _ = rules().finishChallenge(&record, number: 2)
+        #expect(record.phase == .finished)
+        #expect(record.followUp == nil)
+    }
+
+    /// Tapping twice on the last answer must not skip the next challenge.
+    @Test func finishingTheSameOneTwiceCountsOnce() {
+        var record = started()
+        _ = rules().finishChallenge(&record, number: 0)
+        let before = record
+
+        #expect(rules().finishChallenge(&record, number: 0).isEmpty)
+        #expect(record == before)
+    }
+
+    @Test func finishedOnesStayFinishedWhenTheAlarmRingsAgain() {
+        var record = started()
+        _ = rules().finishChallenge(&record, number: 0)
+        _ = rules(sevenAM + 5).leaveApp(&record)
+        _ = rules(sevenAM + 20).stop(&record, ring: .followUp)
+
+        #expect(record.phase == .challenge)
+        #expect(record.challengesDone == 1)
+    }
+
+    @Test func theNextMorningStartsWithTheFirst() {
+        var record = started(2, repeats: [2, 3])
+        _ = rules().finishChallenge(&record, number: 0)
+        _ = rules().finishChallenge(&record, number: 1)
+        #expect(record.challengesDone == 0)
+
+        // Also when yesterday's was never finished
+        record = started(2, repeats: [2, 3])
+        _ = rules().finishChallenge(&record, number: 0)
+        _ = rules(sevenAM + 86_400).stop(&record, ring: .main)
+        #expect(record.challengesDone == 0)
+    }
+
+    @Test func nothingCanBeFinishedBeforeStop() {
+        var record = ringing(plan(challenge: true))
+        #expect(rules().finishChallenge(&record, number: 0).isEmpty)
+        #expect(record.phase == .idle)
     }
 }
 
@@ -408,5 +480,23 @@ extension [AlarmEffect] {
         let loaded = try JSONDecoder().decode(AlarmRecord.self, from: JSONEncoder().encode(record))
 
         #expect(loaded == record)
+    }
+
+    /// If this fails, an app update forgets every alarm that is set.
+    @Test func loadsAlarmsSavedByOlderVersions() throws {
+        let saved = """
+            {"plan":{"id":"a","label":"Work","hour":7,"minute":0,"repeatDays":[1],"sound":"bell.wav",
+             "snoozeMinutes":5,"maxSnoozes":3,"hasChallenge":true,"volume":60,"fadeInSeconds":0,
+             "soundInChallenge":true,"wakeCheckMinutes":5},
+             "mainID":"E621E1F8-C36C-495A-93FC-0C247A3E6E5F","mainDue":0,"phase":"challenge","snoozesUsed":2,
+             "followUp":{"id":"E621E1F8-C36C-495A-93FC-0C247A3E6E50","at":60}}
+            """
+        let record = try JSONDecoder().decode(AlarmRecord.self, from: Data(saved.utf8))
+
+        #expect(record.plan.challengeCount == 1)
+        #expect(record.challengesDone == 0)
+        #expect(record.phase == .challenge)
+        #expect(record.snoozesUsed == 2)
+        #expect(record.followUp != nil)
     }
 }

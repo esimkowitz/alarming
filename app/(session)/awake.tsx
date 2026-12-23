@@ -1,4 +1,4 @@
-import { dismissAlarm } from 'expo-alarm';
+import { confirmAwake } from 'expo-alarm';
 import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -48,7 +48,7 @@ export default function AwakeScreen() {
         </View>
       )}
       actions={
-        <BigButton title="I’m up" onPress={() => void dismissAlarm(alarmId).catch(console.error)} />
+        <BigButton title="I’m up" onPress={() => void confirmAwake(alarmId).catch(console.error)} />
       }
     />
   );

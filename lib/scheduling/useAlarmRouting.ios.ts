@@ -68,8 +68,5 @@ function screenFor(session: AlarmSession | null) {
   if (phase === 'check') {
     return { pathname: '/awake', href: `/awake?alarmId=${alarmId}` as const };
   }
-  const alarm = useAlarmsStore.getState().alarms.find(({ id }) => id === alarmId);
-  const type = alarm?.challenges.at(0)?.type;
-  if (!type) return null;
-  return { pathname: `/challenge/${type}`, href: `/challenge/${type}?alarmId=${alarmId}` as const };
+  return { pathname: '/challenge', href: `/challenge?alarmId=${alarmId}` as const };
 }
