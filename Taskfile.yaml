@@ -5,7 +5,7 @@ vars:
   SOUNDS_GENERATED: lib/sounds.generated.ts
 
 dotenv:
-  - .env
+  - .env.local
 
 tasks:
   generate:sounds:

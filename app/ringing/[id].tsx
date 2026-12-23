@@ -7,7 +7,6 @@ import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
 import { snoozeAlarm } from '@/lib/scheduling';
 import * as ExpoAlarm from 'expo-alarm';
 import { formatTime } from '@/lib/utils/time';
-import type { Alarm } from '@/lib/types';
 
 export default function RingingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -22,13 +21,7 @@ export default function RingingScreen() {
   } = useActiveAlarmStore();
 
   const [currentTime, setCurrentTime] = useState(new Date());
-  const [alarm, setAlarm] = useState<Alarm | null>(null);
-
-  // Find the alarm
-  useEffect(() => {
-    const found = alarms.find((a) => a.id === id);
-    setAlarm(found ?? null);
-  }, [id, alarms]);
+  const alarm = alarms.find((a) => a.id === id);
 
   // Start alarm state on mount
   // Note: Audio is handled by AlarmKit natively - no JS audio needed

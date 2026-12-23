@@ -1,36 +1,34 @@
-import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import { useState } from 'react';
-import { Platform, View, StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 
 export type TimePickerProps = {
   initialDate: string;
   onDateSelected: (date: Date) => void;
+  /** Android only: the dialog was closed without choosing a time */
+  onDismiss?: () => void;
 };
 
-export function TimePicker({ initialDate, onDateSelected }: TimePickerProps) {
+export function TimePicker({ initialDate, onDateSelected, onDismiss }: TimePickerProps) {
   const [date, setDate] = useState(new Date(initialDate));
 
-  const handleChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
-    if (selectedDate) {
-      setDate(selectedDate);
-      onDateSelected(selectedDate);
-    }
-  };
-
   return (
-    <View style={styles.container}>
-      <DateTimePicker
-        value={date}
-        mode="time"
-        display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-        onChange={handleChange}
-      />
-    </View>
+    <DateTimePicker
+      style={styles.picker}
+      value={date}
+      mode="time"
+      display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+      onValueChange={(_event, selectedDate) => {
+        setDate(selectedDate);
+        onDateSelected(selectedDate);
+      }}
+      onDismiss={onDismiss}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  picker: {
     minHeight: Platform.OS === 'ios' ? 180 : undefined,
   },
 });

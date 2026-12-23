@@ -1,5 +1,5 @@
 /**
- * Platform-adaptive UI components using @react-native-community packages.
+ * Platform-adaptive UI components built on Expo UI.
  */
 
 export { TimePicker } from './TimePicker';

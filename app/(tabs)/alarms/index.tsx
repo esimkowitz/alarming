@@ -1,6 +1,5 @@
 import { useMemo, useCallback } from 'react';
 import { StyleSheet, View, Text, FlatList, ScrollView } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 
@@ -12,24 +11,16 @@ import { FAB } from '@/components/FAB';
 
 // FAB positioning per Material Design 3 guidelines
 const FAB_MARGIN = 16;
-// TODO: Replace with dynamic measurement when expo-router supports it
-// https://docs.expo.dev/router/advanced/native-tabs/#cannot-measure-the-tab-bar-height
-const TAB_BAR_HEIGHT = 80;
 
 export default function AlarmsScreen() {
   const router = useRouter();
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
-  const insets = useSafeAreaInsets();
 
   // Use granular selectors to avoid re-renders when unrelated state changes
   const alarms = useAlarmsStore((state) => state.alarms);
   const toggleAlarm = useAlarmsStore((state) => state.toggleAlarm);
   const deleteAlarm = useAlarmsStore((state) => state.deleteAlarm);
-
-  // Position FAB above the tab bar
-  // insets.bottom doesn't include tab bar, so we add it manually
-  const fabBottom = insets.bottom + TAB_BAR_HEIGHT + FAB_MARGIN;
 
   // Memoize sorted list to avoid O(n log n) sorting on every render
   const sortedAlarms = useMemo(
@@ -56,7 +47,7 @@ export default function AlarmsScreen() {
         </ScrollView>
         <FAB
           icon="plus"
-          style={[styles.fab, { bottom: fabBottom }]}
+          style={styles.fab}
           onPress={() => router.push('/alarm/new')}
           accessibilityLabel="Add alarm"
         />
@@ -85,7 +76,7 @@ export default function AlarmsScreen() {
       />
       <FAB
         icon="plus"
-        style={[styles.fab, { bottom: fabBottom }]}
+        style={styles.fab}
         onPress={() => router.push('/alarm/new')}
         accessibilityLabel="Add alarm"
       />
@@ -116,6 +107,7 @@ const styles = StyleSheet.create({
   },
   fab: {
     position: 'absolute',
-    right: 16,
+    right: FAB_MARGIN,
+    bottom: FAB_MARGIN,
   },
 });
