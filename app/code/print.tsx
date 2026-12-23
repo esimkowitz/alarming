@@ -15,7 +15,7 @@ import { OutlineButton } from '@/components/OutlineButton';
 import { useColorScheme } from '@/components/useColorScheme';
 import Colors from '@/constants/Colors';
 import { displayText } from '@/constants/Fonts';
-import { belowTopEdge } from '@/constants/Layout';
+import { belowTopEdge, isWideWindow } from '@/constants/Layout';
 import { labelPage } from '@/lib/codes/printed';
 import { useTargetsStore } from '@/lib/stores';
 
@@ -67,9 +67,8 @@ export default function PrintCodeScreen() {
       await Sharing.shareAsync(file.uri, { mimeType: 'image/png', UTI: 'public.png' });
     });
 
-  // Side by side in a window that is wider than it is tall, like an open iPhone Duo, with the buttons
-  // on the right, near its other ones
-  const isWide = window.width > window.height;
+  // Side by side with the buttons on the right, near the ones in the column of an iPhone Duo
+  const isWide = isWideWindow(window);
   const width = (window.width - insets.right) / (isWide ? 2 : 1);
   const paddingTop =
     Platform.OS === 'ios' ? (insets.right > 0 ? belowTopEdge(insets.top) : headerHeight) : 0;

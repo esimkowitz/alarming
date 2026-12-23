@@ -22,7 +22,7 @@ import { WakeLayout } from '@/components/WakeLayout';
 import { useColorScheme } from '@/components/useColorScheme';
 import Colors, { Brand, Scanner } from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
-import { belowTopEdge } from '@/constants/Layout';
+import { belowTopEdge, isWideWindow } from '@/constants/Layout';
 import { kindOfScan, SCANNABLE } from '@/lib/codes/scanned';
 import { useTargetsStore } from '@/lib/stores';
 import { useNewCodeStore } from '@/lib/stores/newCode';
@@ -85,8 +85,7 @@ function Scan({ isAllowed }: { isAllowed: boolean }) {
     router.push({ pathname: '/code/name', params: { from: 'scan' } });
   };
 
-  // Side by side in a window that is wider than it is tall, like an open iPhone Duo
-  const isWide = window.width > window.height;
+  const isWide = isWideWindow(window);
   const width = (window.width - insets.right) / (isWide ? 2 : 1);
   const paddingTop =
     Platform.OS === 'ios' ? (insets.right > 0 ? belowTopEdge(insets.top) : headerHeight) : 0;

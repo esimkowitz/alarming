@@ -107,7 +107,10 @@ its `init(from:)`, or an app update forgets every alarm that is already set.
 Always schedule the next ring before silencing the current one, so a failure never leaves an alarm
 silent. Every ring also has a backup a minute later, because locking an unlocked phone cuts an alarm's
 sound without telling the app. `lib/scheduling/useAlarmRouting.ios.ts` opens the screen for the state the engine reports.
-On Android, JavaScript still keeps track of this itself.
+On Android, JavaScript still keeps track of this itself, in `lib/scheduling/androidSession.ts`. An
+event can come before anything listens, and Android may start all screens again at any time. So at the
+start the app asks which alarm is ringing (`getRingingAlarmId`) or waiting for its challenge, and goes on
+from there.
 
 ### Database Types
 
@@ -160,6 +163,10 @@ An iPhone Duo has its status and tab bars in a column on the right, so keep cont
 colored row may only run under that column from `belowSideStatus()` down. Start text at
 `belowTopEdge()`, or it sits in the curve of the corner. Where a screen is side by side, its buttons go
 on the right.
+
+`isWideWindow()` decides whether a screen goes side by side: an open iPhone Duo, an unfolded Android
+phone, or a tablet on its side. Android has no side column (`insets.right` is 0), and its tab bar is the
+native one at the bottom.
 
 ### Component Styling
 

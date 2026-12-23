@@ -14,7 +14,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
-import { belowSideStatus, belowTopEdge } from '@/constants/Layout';
+import { belowSideStatus, belowTopEdge, isWideWindow } from '@/constants/Layout';
 import { useColorScheme } from './useColorScheme';
 
 export interface Choice {
@@ -54,8 +54,7 @@ export function ChoiceList({
   const headerHeight = useHeaderHeight();
   const window = useWindowDimensions();
 
-  // Side by side in a window that is wider than it is tall, like an open iPhone Duo
-  const isWide = window.width > window.height;
+  const isWide = isWideWindow(window);
   const hasSideColumn = insets.right > 0;
   const paddingTop =
     Platform.OS === 'ios' ? (hasSideColumn ? belowTopEdge(insets.top) : headerHeight) : 0;

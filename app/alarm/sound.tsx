@@ -25,7 +25,7 @@ import { useColorScheme } from '@/components/useColorScheme';
 import { VolumeRow } from '@/components/VolumeRow';
 import Colors, { Brand } from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
-import { belowTopEdge } from '@/constants/Layout';
+import { belowTopEdge, isWideWindow } from '@/constants/Layout';
 import { SOUNDS, type SoundOption } from '@/lib/sounds';
 import { useSoundChoiceStore } from '@/lib/stores/soundChoice';
 import { DEFAULT_SETTINGS } from '@/lib/types';
@@ -58,8 +58,7 @@ export default function SoundScreen() {
     [choose, play]
   );
 
-  // Side by side in a window that is wider than it is tall, like an open iPhone Duo
-  const isWide = window.width > window.height;
+  const isWide = isWideWindow(window);
   const width = (window.width - insets.right) / (isWide ? 2 : 1);
   const paddingTop =
     Platform.OS === 'ios' ? (insets.right > 0 ? belowTopEdge(insets.top) : headerHeight) : 0;
