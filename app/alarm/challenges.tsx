@@ -15,7 +15,7 @@ import { ChallengeIcon } from '@/components/ChallengeIcon';
 import { useColorScheme } from '@/components/useColorScheme';
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
-import { belowTopEdge } from '@/constants/Layout';
+import { belowSideStatus, belowTopEdge } from '@/constants/Layout';
 import { MAX_CHALLENGES, placeOf, toggleChallenge } from '@/lib/challenges/choose';
 import { useChallengeChoiceStore } from '@/lib/stores/challengeChoice';
 import type { ChallengeType } from '@/lib/types';
@@ -45,6 +45,9 @@ export default function ChallengesScreen() {
   const paddingTop =
     Platform.OS === 'ios' ? (hasSideColumn ? belowTopEdge(insets.top) : headerHeight) : 0;
 
+  // The status icons of an iPhone Duo need the page behind them, not a dark row
+  const rowsTop = hasSideColumn ? belowSideStatus(isWide) : 0;
+
   const hint = (
     <Text style={[styles.hint, { color: colors.text }]}>
       Pick up to three. You do them in this order.
@@ -59,13 +62,17 @@ export default function ChallengesScreen() {
         {
           paddingTop: isWide ? 0 : paddingTop,
           paddingBottom: isWide ? 0 : insets.bottom + 24,
-          // The status icons of an iPhone Duo would be black on dark rows
-          paddingRight: insets.right,
         },
       ]}
       contentInsetAdjustmentBehavior="never"
     >
-      <View style={isWide && { width: (window.width - insets.right) / 2, paddingTop }}>
+      <View
+        style={
+          isWide
+            ? { width: (window.width - insets.right) / 2, paddingTop }
+            : { minHeight: rowsTop - paddingTop, paddingRight: insets.right }
+        }
+      >
         <Text
           accessibilityRole="header"
           style={[styles.headline, { color: colors.text }]}
@@ -75,7 +82,7 @@ export default function ChallengesScreen() {
         </Text>
         {isWide && hint}
       </View>
-      <View style={isWide && styles.fill}>
+      <View style={isWide && [styles.fill, { paddingTop: rowsTop }]}>
         {CHOICES.map(({ type, name, description }) => {
           const { background, text } = colors.challenges[type];
           const place = placeOf(chosen, type);
@@ -87,7 +94,9 @@ export default function ChallengesScreen() {
                 styles.row,
                 {
                   backgroundColor: background,
-                  minHeight: isWide ? window.height / CHOICES.length : 88,
+                  // The color runs to the edge of the screen, and the words do not
+                  paddingRight: insets.right + 24,
+                  minHeight: isWide ? (window.height - rowsTop) / CHOICES.length : 88,
                 },
                 (pressed || isDisabled) && styles.faint,
               ]}
@@ -112,7 +121,7 @@ export default function ChallengesScreen() {
           );
         })}
       </View>
-      {!isWide && <View style={styles.below}>{hint}</View>}
+      {!isWide && <View style={[styles.below, { paddingRight: insets.right }]}>{hint}</View>}
     </ScrollView>
   );
 }
@@ -142,7 +151,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 18,
-    paddingHorizontal: 24,
+    paddingLeft: 24,
     paddingVertical: 12,
   },
   faint: {
