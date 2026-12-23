@@ -110,6 +110,9 @@ struct AlarmRecord: Codable, Equatable, Sendable {
 
     /// Whether the app is waiting for the user to do something on screen.
     var needsAnswer: Bool { phase == .challenge || phase == .asking }
+
+    /// Whether its next ring, or the one sounding now, is the wake-up check.
+    var isChecking: Bool { phase == .check || phase == .asking }
 }
 
 extension AlarmRecord {
@@ -134,7 +137,7 @@ enum Ring: String, Codable, Sendable {
 }
 
 /// The button next to Stop. AlarmKit allows only one.
-enum SecondButton: String, Codable, Sendable {
+enum SecondButton: Sendable {
     case snooze, startChallenge, none
     /// No button, but Stop opens the app to ask whether the user is awake.
     case wakeCheck

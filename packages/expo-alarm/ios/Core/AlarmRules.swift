@@ -24,7 +24,7 @@ struct AlarmRules {
     func stop(_ record: inout AlarmRecord, ring: Ring) -> [AlarmEffect] {
         let previous = startSession(&record, ring: ring)
 
-        if record.phase == .check || record.phase == .asking {
+        if record.isChecking {
             record.phase = .asking
         } else if record.plan.hasChallenge {
             record.phase = .challenge
@@ -279,7 +279,7 @@ struct AlarmRules {
     }
 
     private func nextButton(_ record: AlarmRecord) -> SecondButton {
-        if record.phase == .check || record.phase == .asking { return .wakeCheck }
+        if record.isChecking { return .wakeCheck }
         if record.phase != .challenge, record.snoozesUsed < record.plan.maxSnoozes { return .snooze }
         return record.plan.hasChallenge ? .startChallenge : .none
     }

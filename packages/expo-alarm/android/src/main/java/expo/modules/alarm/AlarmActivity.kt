@@ -7,10 +7,7 @@ import android.os.Bundle
 import android.util.Log
 import android.view.WindowManager
 
-/**
- * Transparent activity that shows over the lock screen and turns on the display.
- * This activity immediately forwards to the main app with alarm intent extras.
- */
+/** Turns on the display and opens the app over the lock screen. Never seen itself. */
 class AlarmActivity : Activity() {
     companion object {
         private const val TAG = "AlarmActivity"
@@ -21,13 +18,12 @@ class AlarmActivity : Activity() {
 
         Log.d(TAG, "onCreate: Setting up lock screen flags")
 
-        // Show over lock screen and turn on display
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
         }
 
-        // Also set window flags for older APIs and as backup
+        // For Android 8.0 and older, and in case the calls above are not enough
         @Suppress("DEPRECATION")
         window.addFlags(
             WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
@@ -36,15 +32,11 @@ class AlarmActivity : Activity() {
             WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
         )
 
-        // Get alarm ID from intent
         val alarmId = intent.getStringExtra(AlarmReceiver.EXTRA_ALARM_ID)
         Log.d(TAG, "onCreate: alarmId=$alarmId")
 
-        // Launch main app with alarm intent
         val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
         if (launchIntent != null) {
-            launchIntent.putExtra(AlarmReceiver.EXTRA_ALARM_ID, alarmId)
-            launchIntent.putExtra("alarmRinging", true)
             launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             Log.d(TAG, "onCreate: Launching main app")
             startActivity(launchIntent)
@@ -52,7 +44,6 @@ class AlarmActivity : Activity() {
             Log.e(TAG, "onCreate: Could not get launch intent for $packageName")
         }
 
-        // Finish this transparent activity
         finish()
     }
 }

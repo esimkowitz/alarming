@@ -49,7 +49,7 @@ tasks:
       - assets/images/icon.png
       - assets/images/adaptive-icon.png
       - assets/images/monochrome-icon.png
-      - assets/images/favicon.png
+      - site/public/favicon.png
     cmds:
       - pnpm tsx scripts/generate-icons.ts
 

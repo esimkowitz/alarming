@@ -1,5 +1,4 @@
-import { Platform, requireNativeModule } from 'expo-modules-core';
-import type { EventSubscription } from 'expo-modules-core';
+import { Platform, requireNativeModule, type EventSubscription } from 'expo-modules-core';
 import type {
   AlarmConfig,
   AlarmFiredEvent,
@@ -46,9 +45,7 @@ interface ExpoAlarmModuleType {
 const ExpoAlarmModule = requireNativeModule<ExpoAlarmModuleType>('ExpoAlarm');
 const isIOS = Platform.OS === 'ios';
 
-// ============================================================================
-// Permission
-// ============================================================================
+// MARK: Permission
 
 export async function getAuthorizationStatus(): Promise<AuthorizationStatus> {
   return ExpoAlarmModule.getAuthorizationStatus();
@@ -62,9 +59,7 @@ export async function requestAuthorization(): Promise<AuthorizationStatus> {
   return ExpoAlarmModule.requestAuthorization();
 }
 
-// ============================================================================
-// Setting alarms
-// ============================================================================
+// MARK: Setting alarms
 
 /** Set an alarm, replacing any earlier one with the same ID. Starts it fresh. */
 export async function scheduleAlarm(config: AlarmConfig): Promise<void> {
@@ -102,9 +97,7 @@ export function getSoundUri(soundId: string): string | null {
   return isIOS ? ExpoAlarmModule.getSoundUri(soundId) : soundId;
 }
 
-// ============================================================================
-// While an alarm rings
-// ============================================================================
+// MARK: While an alarm rings
 
 /** @param durationMinutes - Android only. iOS uses the alarm's own setting. */
 export async function snoozeAlarm(id: string, durationMinutes: number): Promise<void> {
@@ -126,9 +119,7 @@ export async function extendChallengeDeadline(id: string): Promise<void> {
   return ExpoAlarmModule.extendChallengeDeadline(id);
 }
 
-// ============================================================================
-// iOS
-// ============================================================================
+// MARK: iOS
 
 /** The alarm that is ringing or waiting for its challenge, if any. */
 export async function getSession(): Promise<AlarmSession | null> {
@@ -155,9 +146,7 @@ export function addSessionListener(
   return ExpoAlarmModule.addListener('onSessionChange', ({ session }) => callback(session));
 }
 
-// ============================================================================
-// Android
-// ============================================================================
+// MARK: Android
 
 /** The alarm is over. A repeating alarm rings again at its next time. */
 export async function dismissAlarm(id: string): Promise<void> {

@@ -1,16 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useState } from 'react';
-import {
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { BigButton } from '@/components/BigButton';
@@ -20,9 +10,10 @@ import { DeleteRow } from '@/components/DeleteRow';
 import { OutlineButton } from '@/components/OutlineButton';
 import { Select } from '@/components/ui';
 import { useColorScheme } from '@/components/useColorScheme';
+import { usePageLayout } from '@/components/usePageLayout';
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
-import { belowSideStatus, belowTopEdge, isWideWindow } from '@/constants/Layout';
+import { belowSideStatus } from '@/constants/Layout';
 import { PLACES, putChallenge, removeChallenge } from '@/lib/challenges/choose';
 import { CHALLENGE_INFO } from '@/lib/challenges/info';
 import { useChallengeChoiceStore } from '@/lib/stores/challengeChoice';
@@ -39,9 +30,7 @@ export default function ChallengeSettingsScreen() {
   const router = useRouter();
   const { type, from } = useLocalSearchParams<{ type: ChallengeType; from?: 'list' }>();
   const colors = Colors[useColorScheme()];
-  const insets = useSafeAreaInsets();
-  const headerHeight = useHeaderHeight();
-  const window = useWindowDimensions();
+  const { insets, isWide, width, paddingTop } = usePageLayout();
   const { name, description, levels } = CHALLENGE_INFO[type];
 
   const { choice, choose } = useChallengeChoiceStore();
@@ -63,10 +52,6 @@ export default function ChallengeSettingsScreen() {
   };
   const leave = () => (from === 'list' ? router.dismiss(2) : router.back());
 
-  const isWide = isWideWindow(window);
-  const width = (window.width - insets.right) / (isWide ? 2 : 1);
-  const paddingTop =
-    Platform.OS === 'ios' ? (insets.right > 0 ? belowTopEdge(insets.top) : headerHeight) : 0;
   // The chosen level runs under the side column of an iPhone Duo, but not under its status icons
   const rowsTop = insets.right > 0 ? belowSideStatus(isWide) : paddingTop;
   const paddingBottom = insets.bottom + 12;

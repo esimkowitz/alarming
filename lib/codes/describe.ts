@@ -1,12 +1,9 @@
 import type { Alarm, ScanTarget } from '../types';
+import { joinNames } from '../utils/text';
 import { isPrinted } from './printed';
 
 export const alarmsUsing = ({ id }: Pick<ScanTarget, 'id'>, alarms: Alarm[]) =>
   alarms.filter(({ challenges }) => challenges.some(({ targetIds }) => targetIds.includes(id)));
-
-/** "Work, Gym and Nap" */
-export const joinNames = (names: string[]) =>
-  names.length < 2 ? names.join() : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
 export function kindOf({ type, value }: ScanTarget): string {
   if (type === 'nfc') return 'NFC tag';

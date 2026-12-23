@@ -1,6 +1,5 @@
 import { sqliteTable, text, integer, real } from 'drizzle-orm/sqlite-core';
 
-// Alarm table
 export const alarms = sqliteTable('alarms', {
   id: text('id').primaryKey(),
   label: text('label').notNull().default('Alarm'),
@@ -26,7 +25,7 @@ export const alarms = sqliteTable('alarms', {
   updatedAt: text('updated_at').notNull(),
 });
 
-// Scan targets table (codes and tags to find)
+/** Codes and tags to find */
 export const scanTargets = sqliteTable('scan_targets', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
@@ -35,8 +34,10 @@ export const scanTargets = sqliteTable('scan_targets', {
   createdAt: text('created_at').notNull(),
 });
 
-// Finished wake-ups, for the streak and history. Keeps its own copy of the
-// alarm's details so history survives the alarm being edited or deleted.
+/**
+ * Finished wake-ups, for the streak and history. Keeps its own copy of the
+ * alarm's details so history survives the alarm being edited or deleted.
+ */
 export const wakeEvents = sqliteTable('wake_events', {
   id: text('id').primaryKey(),
   alarmId: text('alarm_id').notNull(),
@@ -47,17 +48,10 @@ export const wakeEvents = sqliteTable('wake_events', {
   challenges: text('challenges').notNull().default('[]'), // JSON array of Challenge
 });
 
-// Settings table (key-value store)
 export const settings = sqliteTable('settings', {
   key: text('key').primaryKey(),
-  value: text('value').notNull(), // JSON encoded value
+  value: text('value').notNull(), // JSON
 });
 
-// Type inference
 export type Alarm = typeof alarms.$inferSelect;
-export type NewAlarm = typeof alarms.$inferInsert;
 export type ScanTarget = typeof scanTargets.$inferSelect;
-export type NewScanTarget = typeof scanTargets.$inferInsert;
-export type WakeEvent = typeof wakeEvents.$inferSelect;
-export type NewWakeEvent = typeof wakeEvents.$inferInsert;
-export type Setting = typeof settings.$inferSelect;

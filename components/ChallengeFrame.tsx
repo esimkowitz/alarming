@@ -13,6 +13,7 @@ import { Fonts } from '@/constants/Fonts';
 import { belowTopEdge } from '@/constants/Layout';
 import { describeToGo, shareDone } from '@/lib/utils/challengeProgress';
 import { useColorScheme } from './useColorScheme';
+import { useSecondsUntil } from './useSecondsUntil';
 
 interface ChallengeFrameProps {
   /** The current challenge, from 0 */
@@ -21,8 +22,8 @@ interface ChallengeFrameProps {
   /** How many of its steps are right */
   done: number;
   total: number;
-  /** Until the alarm rings again, or null if it does not */
-  secondsLeft: number | null;
+  /** When the alarm rings again, if it does (ISO timestamp) */
+  deadline?: string | null;
   soundIsQuiet?: boolean;
   /** Only when there is no alarm to stop */
   onClose?: () => void;
@@ -35,7 +36,7 @@ export function ChallengeFrame({
   count,
   done,
   total,
-  secondsLeft,
+  deadline,
   soundIsQuiet,
   onClose,
   children,
@@ -58,8 +59,6 @@ export function ChallengeFrame({
   }));
 
   const toGo = describeToGo(done, total);
-  const minutes = Math.floor((secondsLeft ?? 0) / 60);
-  const seconds = String((secondsLeft ?? 0) % 60).padStart(2, '0');
 
   return (
     <Animated.View
@@ -92,11 +91,7 @@ export function ChallengeFrame({
             <Text style={[styles.strong, { color: wake.text }]}>Close</Text>
           </Pressable>
         )}
-        {secondsLeft !== null && (
-          <Text style={[styles.strong, styles.countdown, { color: wake.text }]}>
-            Rings in {minutes}:{seconds}
-          </Text>
-        )}
+        <Countdown deadline={deadline} color={wake.text} />
       </View>
       {soundIsQuiet && (
         <Text style={[styles.plain, { color: wake.text }]}>
@@ -105,6 +100,20 @@ export function ChallengeFrame({
       )}
       <View style={styles.challenge}>{children}</View>
     </Animated.View>
+  );
+}
+
+/** On its own, so that a tick does not draw the whole challenge again */
+function Countdown({ deadline, color }: { deadline?: string | null; color: string }) {
+  const secondsLeft = useSecondsUntil(deadline);
+  if (secondsLeft === null) return null;
+
+  const minutes = Math.floor(secondsLeft / 60);
+  const seconds = String(secondsLeft % 60).padStart(2, '0');
+  return (
+    <Text style={[styles.strong, styles.countdown, { color }]}>
+      Rings in {minutes}:{seconds}
+    </Text>
   );
 }
 

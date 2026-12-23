@@ -1,26 +1,14 @@
-import { usePreventRemove, useRouter } from 'expo-router';
-import { useFocusEffect, useHeaderHeight } from 'expo-router/react-navigation';
+import { useFocusEffect, usePreventRemove, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import {
-  Alert,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Alert, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
-import { isWideWindow } from '@/constants/Layout';
 import { getSoundLabel } from '@/lib/sounds';
 import { useAlarmsStore } from '@/lib/stores/alarms';
 import { useChallengeChoiceStore } from '@/lib/stores/challengeChoice';
 import { useSoundChoiceStore } from '@/lib/stores/soundChoice';
-import { DEFAULT_SETTINGS, type Alarm } from '@/lib/types';
+import { NEW_ALARM, type Alarm, type AlarmForm } from '@/lib/types';
 import { describeDays } from '@/lib/utils/nextAlarm';
 import { count } from '@/lib/utils/time';
 import { AlarmTime } from './AlarmTime';
@@ -31,10 +19,11 @@ import { RepeatDaysPicker } from './RepeatDaysPicker';
 import { SettingRow } from './SettingRow';
 import { Select, Switch, type MenuOption } from './ui';
 import { useColorScheme } from './useColorScheme';
+import { usePageLayout } from './usePageLayout';
 import { MIN_VOLUME, VolumeRow } from './VolumeRow';
 
 interface AlarmEditorProps {
-  mode: 'create' | 'edit';
+  /** Without one, the editor makes a new alarm */
   alarmId?: string;
 }
 
@@ -56,41 +45,21 @@ const WAKE_CHECK_OPTIONS: MenuOption[] = [
   ...[3, 5, 10, 15].map((d) => ({ value: String(d), label: `After ${d} min` })),
 ];
 
-/** The parts of an alarm the editor can change. */
-type AlarmForm = Omit<Alarm, 'id' | 'enabled' | 'createdAt' | 'updatedAt'>;
-
 function initialForm(alarm: Alarm | undefined): AlarmForm {
   if (alarm) {
     const { id, enabled, createdAt, updatedAt, ...form } = alarm;
     return { ...form, volume: Math.max(MIN_VOLUME, form.volume) };
   }
-  return {
-    hour: 7,
-    minute: 0,
-    label: '',
-    repeatDays: [],
-    soundId: DEFAULT_SETTINGS.defaultSoundId,
-    volume: DEFAULT_SETTINGS.defaultVolume,
-    fadeInSeconds: DEFAULT_SETTINGS.defaultFadeInSeconds,
-    snoozeDurationMinutes: DEFAULT_SETTINGS.defaultSnoozeDurationMinutes,
-    maxSnoozes: DEFAULT_SETTINGS.defaultMaxSnoozes,
-    challenges: DEFAULT_SETTINGS.defaultChallenges,
-    wakeCheckMinutes: DEFAULT_SETTINGS.defaultWakeCheckMinutes,
-    muteWhileSolving: DEFAULT_SETTINGS.defaultMuteWhileSolving,
-  };
+  return { ...NEW_ALARM, label: '' };
 }
 
-export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
+export function AlarmEditor({ alarmId }: AlarmEditorProps) {
   const router = useRouter();
   const colors = Colors[useColorScheme()];
-  const insets = useSafeAreaInsets();
-  const headerHeight = useHeaderHeight();
-  const window = useWindowDimensions();
+  const { insets, window, isWide, width, paddingTop } = usePageLayout();
 
-  const { alarms, createAlarm, updateAlarm, deleteAlarm } = useAlarmsStore();
-  const existingAlarm = mode === 'edit' ? alarms.find((a) => a.id === alarmId) : undefined;
-
-  const [form, setForm] = useState<AlarmForm>(() => initialForm(existingAlarm));
+  const { alarms, createAlarm, updateAlarm, deleteAlarm } = useAlarmsStore.getState();
+  const [form, setForm] = useState(() => initialForm(alarms.find((a) => a.id === alarmId)));
   const [savedForm] = useState(form);
   const update = useCallback(
     (changes: Partial<AlarmForm>) => setForm((current) => ({ ...current, ...changes })),
@@ -116,7 +85,7 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
   );
 
   // Android: confirm before discarding changes. iOS closes with an explicit button instead.
-  const hasUnsavedChanges = mode === 'create' || JSON.stringify(form) !== JSON.stringify(savedForm);
+  const hasUnsavedChanges = !alarmId || JSON.stringify(form) !== JSON.stringify(savedForm);
   const [isLeaving, setIsLeaving] = useState(false);
   const allowLeaving = usePreventRemove(
     Platform.OS === 'android' && hasUnsavedChanges && !isLeaving,
@@ -143,31 +112,27 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
 
   const save = () => {
     const alarmData = { ...form, label: form.label.trim() || 'Alarm' };
-    if (mode === 'create') {
-      createAlarm(alarmData);
-    } else if (alarmId) {
+    if (alarmId) {
       updateAlarm(alarmId, alarmData);
+    } else {
+      createAlarm(alarmData);
     }
     leave();
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = (id: string) => {
     Alert.alert('Delete this alarm?', undefined, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
         style: 'destructive',
         onPress: () => {
-          if (alarmId) deleteAlarm(alarmId);
+          deleteAlarm(id);
           leave();
         },
       },
     ]);
   };
-
-  const isWide = isWideWindow(window);
-  const width = (window.width - insets.right) / (isWide ? 2 : 1);
-  const hasSideColumn = insets.right > 0;
 
   const when = (
     <View style={{ width }}>
@@ -267,7 +232,7 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
           </View>
         </SettingRow>
       )}
-      {mode === 'edit' && <DeleteRow title="Delete alarm" onPress={confirmDelete} />}
+      {alarmId && <DeleteRow title="Delete alarm" onPress={() => confirmDelete(alarmId)} />}
     </View>
   );
 
@@ -280,8 +245,7 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
         contentContainerStyle={[
           isWide && styles.wide,
           {
-            paddingTop:
-              Platform.OS === 'ios' ? (hasSideColumn ? insets.top + 12 : headerHeight) : 0,
+            paddingTop: Platform.OS === 'ios' && insets.right > 0 ? insets.top + 12 : paddingTop,
             paddingRight: insets.right,
             paddingBottom: insets.bottom + 24,
           },
@@ -336,8 +300,5 @@ const styles = StyleSheet.create({
   },
   switch: {
     marginLeft: 'auto',
-  },
-  pressed: {
-    opacity: 0.6,
   },
 });

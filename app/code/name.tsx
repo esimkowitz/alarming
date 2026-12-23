@@ -1,15 +1,13 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScrollView, StyleSheet, Text } from 'react-native';
 
 import { CodeNameInput } from '@/components/CodeNameInput';
 import { HeaderButton } from '@/components/HeaderButton';
 import { useColorScheme } from '@/components/useColorScheme';
+import { usePageLayout } from '@/components/usePageLayout';
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
-import { belowTopEdge } from '@/constants/Layout';
 import { useTargetsStore } from '@/lib/stores';
 import { useNewCodeStore } from '@/lib/stores/newCode';
 
@@ -17,8 +15,7 @@ export default function NameCodeScreen() {
   const router = useRouter();
   const { from } = useLocalSearchParams<{ from: 'scan' | 'print' }>();
   const colors = Colors[useColorScheme()];
-  const insets = useSafeAreaInsets();
-  const headerHeight = useHeaderHeight();
+  const { insets, paddingTop } = usePageLayout();
   const [code] = useState(() => useNewCodeStore.getState().code);
   const createTarget = useTargetsStore((state) => state.createTarget);
   const [name, setName] = useState('');
@@ -42,12 +39,7 @@ export default function NameCodeScreen() {
       <ScrollView
         style={{ backgroundColor: colors.background }}
         contentContainerStyle={{
-          paddingTop:
-            Platform.OS === 'ios'
-              ? insets.right > 0
-                ? belowTopEdge(insets.top)
-                : headerHeight
-              : 0,
+          paddingTop,
           paddingBottom: 24,
           paddingLeft: 24,
           paddingRight: insets.right + 24,

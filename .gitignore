@@ -18,8 +18,9 @@ expo-env.d.ts
 *.key
 *.mobileprovision
 
-# Expo build artifacts
+# Expo build artifacts, except for the config plugin, which is committed
 packages/**/build
+!packages/expo-alarm/build/
 
 # Metro
 .metro-health-check*
@@ -47,15 +48,10 @@ yarn-error.*
 .aicontext/
 .claude/plans
 
-# Temporary files
-.DS_Store
-
 # Taskfile
 .task/
 
 .env
-
-.aicontext/
 
 # Swift package used for testing
 .build/

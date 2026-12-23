@@ -19,9 +19,7 @@ import android.os.VibratorManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 
-/**
- * Foreground service that plays alarm sound and shows notification.
- */
+/** Plays the sound of a ringing alarm, vibrates and shows its notification. */
 class AlarmService : Service() {
     companion object {
         private const val TAG = "AlarmService"
@@ -33,7 +31,7 @@ class AlarmService : Service() {
         private const val CHANNEL_ID = "alarm_channel"
         private const val NOTIFICATION_ID = 1001
 
-        // Vibration pattern: wait 0ms, vibrate 500ms, wait 500ms, repeat
+        // In milliseconds: the wait before it starts, then on and off
         private val VIBRATION_PATTERN = longArrayOf(0, 500, 500)
 
         /** The alarm that sounds now, for an app that starts in the middle of it */
@@ -52,7 +50,6 @@ class AlarmService : Service() {
         super.onCreate()
         createNotificationChannel()
 
-        // Get vibrator service
         vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val vibratorManager = getSystemService(VIBRATOR_MANAGER_SERVICE) as VibratorManager
             vibratorManager.defaultVibrator
@@ -86,27 +83,22 @@ class AlarmService : Service() {
         currentAlarmId = alarmId
         ringingAlarmId = alarmId
 
-        // Build notification with snooze/dismiss actions
         Log.d(TAG, "Building notification...")
         val notification = buildNotification(alarmId, label)
 
-        // Start as foreground service
         Log.d(TAG, "Starting foreground service...")
         startForeground(NOTIFICATION_ID, notification)
         Log.d(TAG, "Foreground service started")
 
-        // Start audio playback
         Log.d(TAG, "Starting audio playback...")
         playAlarmSound(soundId)
 
-        // Start vibration
         Log.d(TAG, "Starting vibration...")
         startVibration()
         Log.d(TAG, "Alarm started successfully")
     }
 
     private fun buildNotification(alarmId: String, label: String): Notification {
-        // Snooze action
         val snoozeIntent = Intent(this, AlarmService::class.java).apply {
             action = ACTION_SNOOZE
             putExtra(AlarmReceiver.EXTRA_ALARM_ID, alarmId)
@@ -116,7 +108,6 @@ class AlarmService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        // Dismiss action
         val dismissIntent = Intent(this, AlarmService::class.java).apply {
             action = ACTION_DISMISS
             putExtra(AlarmReceiver.EXTRA_ALARM_ID, alarmId)
@@ -126,21 +117,14 @@ class AlarmService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        // Full screen intent to launch AlarmActivity (shows over lock screen)
         val fullScreenIntent = Intent(this, AlarmActivity::class.java).apply {
             putExtra(AlarmReceiver.EXTRA_ALARM_ID, alarmId)
-            putExtra("alarmRinging", true)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
-        Log.d(TAG, "buildNotification: fullScreenIntent targeting AlarmActivity")
-
-        val fullScreenPendingIntent = fullScreenIntent?.let {
-            PendingIntent.getActivity(
-                this, 2, it,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-        }
-        Log.d(TAG, "buildNotification: fullScreenPendingIntent=${fullScreenPendingIntent != null}")
+        val fullScreenPendingIntent = PendingIntent.getActivity(
+            this, 2, fullScreenIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
@@ -153,11 +137,7 @@ class AlarmService : Service() {
             .setAutoCancel(false)
             .addAction(android.R.drawable.ic_popup_sync, "Snooze", snoozePendingIntent)
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Dismiss", dismissPendingIntent)
-            .apply {
-                fullScreenPendingIntent?.let {
-                    setFullScreenIntent(it, true)
-                }
-            }
+            .setFullScreenIntent(fullScreenPendingIntent, true)
             .build()
     }
 
@@ -166,7 +146,7 @@ class AlarmService : Service() {
         try {
             mediaPlayer?.release()
 
-            // Maximize alarm stream volume to ensure alarm is audible
+            // The phone's alarm volume may be turned all the way down
             val audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
             val maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
             val currentVolume = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
@@ -184,7 +164,6 @@ class AlarmService : Service() {
             mediaPlayer = MediaPlayer().apply {
                 setAudioAttributes(audioAttributes)
 
-                // Load custom sound from resources
                 Log.d(TAG, "Setting data source...")
                 setDataSource(this@AlarmService, soundUri)
                 isLooping = true
@@ -201,14 +180,13 @@ class AlarmService : Service() {
     }
 
     private fun getSoundUri(soundId: String?): Uri {
-        // Convert soundId to Android resource name (lowercase, underscores)
+        // The config plugin renames the files in the same way
         val resourceName = (soundId ?: "bell")
             .lowercase()
             .replace("-", "_")
 
         Log.d(TAG, "getSoundUri: soundId=$soundId, resourceName=$resourceName")
 
-        // Try to find in res/raw
         val resId = resources.getIdentifier(resourceName, "raw", packageName)
         Log.d(TAG, "Resource ID for '$resourceName': $resId")
 
@@ -217,7 +195,6 @@ class AlarmService : Service() {
             Log.d(TAG, "Using custom sound: $uri")
             uri
         } else {
-            // Fallback to system alarm sound
             val fallbackUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
                 ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
             Log.d(TAG, "Using fallback system sound: $fallbackUri")
@@ -238,26 +215,14 @@ class AlarmService : Service() {
         }
     }
 
-    private fun stopAlarm() {
-        ringingAlarmId = null
-        mediaPlayer?.apply {
-            stop()
-            release()
-        }
-        mediaPlayer = null
+    private fun stopAlarm() = finish { id -> AlarmScheduler(this).dismissAlarm(id) }
 
-        vibrator?.cancel()
-
-        currentAlarmId?.let { id ->
-            val scheduler = AlarmScheduler(this)
-            scheduler.dismissAlarm(id)
-        }
-
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+    private fun snoozeAlarm() = finish { id ->
+        val duration = AlarmStorage(this).getAlarm(id)?.snoozeDurationMinutes ?: 10
+        AlarmScheduler(this).snoozeAlarm(id, duration)
     }
 
-    private fun snoozeAlarm() {
+    private fun finish(answer: (alarmId: String) -> Unit) {
         ringingAlarmId = null
         mediaPlayer?.apply {
             stop()
@@ -267,13 +232,7 @@ class AlarmService : Service() {
 
         vibrator?.cancel()
 
-        currentAlarmId?.let { id ->
-            val scheduler = AlarmScheduler(this)
-            val storage = AlarmStorage(this)
-            val alarm = storage.getAlarm(id)
-            val snoozeDuration = alarm?.snoozeDurationMinutes ?: 10
-            scheduler.snoozeAlarm(id, snoozeDuration)
-        }
+        currentAlarmId?.let(answer)
 
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -289,8 +248,8 @@ class AlarmService : Service() {
                 description = "Alarm notifications"
                 setBypassDnd(true)
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-                setSound(null, null) // We handle sound ourselves
-                enableVibration(false) // We handle vibration ourselves
+                setSound(null, null) // This service plays it
+                enableVibration(false) // And this too
             }
 
             val notificationManager = getSystemService(NotificationManager::class.java)

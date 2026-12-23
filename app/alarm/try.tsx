@@ -28,14 +28,7 @@ export default function TryScreen() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false, animation: 'fade', gestureEnabled: false }} />
-      <ChallengeFrame
-        number={0}
-        count={1}
-        done={done}
-        total={total}
-        secondsLeft={null}
-        onClose={() => router.back()}
-      >
+      <ChallengeFrame number={0} count={1} done={done} total={total} onClose={() => router.back()}>
         <Component challenge={challenge} done={done} total={total} onStep={onStep} />
       </ChallengeFrame>
     </>

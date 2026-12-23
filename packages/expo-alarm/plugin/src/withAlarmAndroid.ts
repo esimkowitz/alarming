@@ -21,8 +21,7 @@ export const withAlarmAndroid: ConfigPlugin<ExpoAlarmPluginProps> = (config, pro
       mainActivity.$['android:configChanges'] = [...changes, 'density'].join('|') as any;
     }
 
-    // Add required permissions
-    const permissions = [
+    AndroidConfig.Permissions.ensurePermissions(manifest, [
       'android.permission.USE_EXACT_ALARM',
       'android.permission.SCHEDULE_EXACT_ALARM',
       'android.permission.RECEIVE_BOOT_COMPLETED',
@@ -31,25 +30,8 @@ export const withAlarmAndroid: ConfigPlugin<ExpoAlarmPluginProps> = (config, pro
       'android.permission.WAKE_LOCK',
       'android.permission.VIBRATE',
       'android.permission.USE_FULL_SCREEN_INTENT',
-    ];
+    ]);
 
-    if (!manifest.manifest['uses-permission']) {
-      manifest.manifest['uses-permission'] = [];
-    }
-
-    permissions.forEach((permission) => {
-      const exists = manifest.manifest['uses-permission']!.some(
-        (p: any) => p.$?.['android:name'] === permission
-      );
-
-      if (!exists) {
-        manifest.manifest['uses-permission']!.push({
-          $: { 'android:name': permission },
-        });
-      }
-    });
-
-    // Add BroadcastReceiver
     if (!mainApplication.receiver) {
       mainApplication.receiver = [];
     }
@@ -86,7 +68,6 @@ export const withAlarmAndroid: ConfigPlugin<ExpoAlarmPluginProps> = (config, pro
       } as any);
     }
 
-    // Add Foreground Service
     if (!mainApplication.service) {
       mainApplication.service = [];
     }
@@ -105,7 +86,6 @@ export const withAlarmAndroid: ConfigPlugin<ExpoAlarmPluginProps> = (config, pro
       });
     }
 
-    // Add AlarmActivity for showing over lock screen
     if (!mainApplication.activity) {
       mainApplication.activity = [];
     }
@@ -131,7 +111,6 @@ export const withAlarmAndroid: ConfigPlugin<ExpoAlarmPluginProps> = (config, pro
     return config;
   });
 
-  // Copy sound files to Android res/raw directory
   config = withDangerousMod(config, [
     'android',
     (config) => {
@@ -142,17 +121,13 @@ export const withAlarmAndroid: ConfigPlugin<ExpoAlarmPluginProps> = (config, pro
           'app/src/main/res/raw'
         );
 
-        // Create res/raw directory if it doesn't exist
-        if (!fs.existsSync(androidResRaw)) {
-          fs.mkdirSync(androidResRaw, { recursive: true });
-        }
+        fs.mkdirSync(androidResRaw, { recursive: true });
 
-        // Copy each sound file
         for (const soundPath of props.sounds) {
           const absoluteSoundPath = path.resolve(projectRoot, soundPath);
 
           if (fs.existsSync(absoluteSoundPath)) {
-            // Android res/raw requires lowercase with underscores, no hyphens
+            // Resource names allow no capitals or hyphens. AlarmService.getSoundUri does the same.
             const fileName = path.basename(absoluteSoundPath).toLowerCase().replace(/-/g, '_');
             const destPath = path.join(androidResRaw, fileName);
             fs.copyFileSync(absoluteSoundPath, destPath);

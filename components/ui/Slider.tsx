@@ -6,20 +6,12 @@ import { useColorScheme } from '../useColorScheme';
 export type SliderProps = {
   value: number;
   onValueChange: (value: number) => void;
-  min?: number;
-  max?: number;
+  min: number;
   step?: number;
   accessibilityLabel: string;
 };
 
-export function Slider({
-  value,
-  onValueChange,
-  min = 0,
-  max = 1,
-  step,
-  accessibilityLabel,
-}: SliderProps) {
+export function Slider({ value, onValueChange, min, step, accessibilityLabel }: SliderProps) {
   const colors = Colors[useColorScheme()];
 
   return (
@@ -27,7 +19,7 @@ export function Slider({
       value={value}
       onValueChange={onValueChange}
       minimumValue={min}
-      maximumValue={max}
+      maximumValue={1}
       step={step}
       minimumTrackTintColor={Brand.red}
       maximumTrackTintColor={colors.unfilled}

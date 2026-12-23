@@ -47,16 +47,14 @@ test('extending the challenge pushes the deadline out from now', () => {
   expect(store().activeAlarm?.challengeDeadline).toBe('2026-12-22T07:01:30.000Z');
 });
 
-test('ringing again after a timeout stays in challenge mode and counts the attempt', () => {
+test('ringing again after a timeout stays in challenge mode', () => {
   store().startAlarm('a');
   store().startChallengeMode();
-  store().challengeTimeout();
   store().startAlarm('a');
 
   expect(store().activeAlarm).toMatchObject({
     inChallengeMode: true,
     challengeDeadline: null,
-    challengeAttempts: 1,
   });
 });
 
@@ -68,10 +66,10 @@ test('a different alarm starts fresh even during a challenge', () => {
   expect(store().activeAlarm).toMatchObject({ alarmId: 'b', inChallengeMode: false });
 });
 
-test('completing the challenge clears the active alarm', () => {
+test('dismissing the alarm clears it, also during a challenge', () => {
   store().startAlarm('a');
   store().startChallengeMode();
-  store().completeChallenge();
+  store().dismiss();
 
   expect(store().activeAlarm).toBeNull();
 });
@@ -107,7 +105,6 @@ test('finished challenges stay finished when the alarm rings again', () => {
     challengeDeadline: '2026-12-22T07:01:30.000Z',
   });
 
-  store().challengeTimeout();
   store().startAlarm('a');
   store().startChallengeMode();
   expect(store().activeAlarm?.challengesDone).toBe(1);

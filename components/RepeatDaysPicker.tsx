@@ -4,7 +4,6 @@ import Animated, {
   interpolate,
   interpolateColor,
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withSpring,
 } from 'react-native-reanimated';
@@ -69,13 +68,11 @@ export function RepeatDaysPicker({ selectedDays, onDaysChange }: RepeatDaysPicke
 /** Grows when its day is chosen and shrinks back when it is not. Calmer than the bell: there are seven. */
 function Mark({ isSelected }: { isSelected: boolean }) {
   const { unfilled } = Colors[useColorScheme()];
-  const reduceMotion = useReducedMotion();
   const progress = useSharedValue(isSelected ? 1 : 0);
 
   useEffect(() => {
-    const target = isSelected ? 1 : 0;
-    progress.set(reduceMotion ? target : withSpring(target, { damping: 26, stiffness: 260 }));
-  }, [isSelected, progress, reduceMotion]);
+    progress.set(withSpring(isSelected ? 1 : 0, { damping: 26, stiffness: 260 }));
+  }, [isSelected, progress]);
 
   const mark = useAnimatedStyle(() => ({
     height: interpolate(progress.get(), [0, 1], [SHORT, TALL]),

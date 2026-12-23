@@ -1,8 +1,4 @@
-/**
- * Generates lib/sounds.generated.ts from assets/sounds/sounds.yaml and the sounds themselves
- *
- * Run with: task generate:sounds
- */
+/** Writes lib/sounds.generated.ts from sounds.yaml and the sounds themselves. */
 
 import { readFileSync, writeFileSync } from 'fs';
 import { dirname, resolve } from 'path';
@@ -34,13 +30,8 @@ const BARS = 30;
 const yamlContent = readFileSync(YAML_PATH, 'utf-8');
 const data = parse(yamlContent) as SoundsYaml;
 
-// Extract sound ID from filename (remove .wav extension)
-function fileToId(file: string): string {
-  return file.replace(/\.wav$/, '');
-}
-
 const sounds = data.sounds.map((s) => ({
-  id: fileToId(s.file),
+  id: s.file.replace(/\.wav$/, ''),
   label: s.title,
   ...soundShape(readFileSync(resolve(SOUNDS_DIR, s.file)), BARS),
 }));

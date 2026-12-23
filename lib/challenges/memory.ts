@@ -1,7 +1,7 @@
 import type { ChallengeLevel } from '../types';
 
 /** Also what VoiceOver says */
-export const PICTURES = [
+const PICTURES = [
   'sun',
   'moon',
   'cup',

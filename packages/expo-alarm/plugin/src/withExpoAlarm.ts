@@ -10,15 +10,13 @@ export interface ExpoAlarmPluginProps {
   iosAlarmUsageDescription?: string;
 
   /**
-   * iOS: App Group identifier for sharing data with system alarm UI.
-   * Required for AlarmKit to work properly.
+   * iOS: App Group to save alarms in, so that a widget can read them too.
    * @example "group.com.yourapp.alarms"
    */
   iosAppGroupIdentifier?: string;
 
   /**
-   * Sound files to copy to the iOS app bundle for AlarmKit.
-   * These will be available via .named("filename.wav") in AlarmKit.
+   * Sounds to bundle for alarms to ring with.
    * @example ["./assets/sounds/alarm.wav", "./assets/sounds/bell.wav"]
    */
   sounds?: string[];

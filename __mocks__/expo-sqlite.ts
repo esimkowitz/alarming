@@ -1,13 +1,9 @@
-import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 
 /**
  * Runs the app's database code against Node's built-in SQLite, so tests cover
  * the real SQL. Implements only the calls Drizzle's Expo driver makes.
- *
- * Loaded through process.getBuiltinModule because Jest 29 cannot require
- * built-ins that exist only under the `node:` prefix.
  */
-const { DatabaseSync: NodeDatabase } = process.getBuiltinModule('node:sqlite');
 
 export function wrapDatabase(db: DatabaseSync) {
   return {
@@ -44,5 +40,5 @@ export function wrapDatabase(db: DatabaseSync) {
 }
 
 export function openDatabaseSync() {
-  return wrapDatabase(new NodeDatabase(':memory:'));
+  return wrapDatabase(new DatabaseSync(':memory:'));
 }

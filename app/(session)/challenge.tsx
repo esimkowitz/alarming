@@ -3,7 +3,6 @@ import { useState } from 'react';
 
 import { ChallengeFrame } from '@/components/ChallengeFrame';
 import { CHALLENGE_KINDS, useSteps } from '@/components/challenges';
-import { useSecondsUntil } from '@/components/useSecondsUntil';
 import { finishChallenge, giveMoreTime } from '@/lib/scheduling/challenge';
 import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
 import { useAlarmsStore } from '@/lib/stores/alarms';
@@ -15,7 +14,6 @@ export default function ChallengeScreen() {
     state.alarms.find(({ id }) => id === alarmId)
   )?.challenges;
   const activeAlarm = useActiveAlarmStore((state) => state.activeAlarm);
-  const secondsLeft = useSecondsUntil(activeAlarm?.challengeDeadline);
 
   // After the last one nothing is active any more, but the screen is still there while it closes
   const [number, setNumber] = useState(activeAlarm?.challengesDone ?? 0);
@@ -42,7 +40,7 @@ export default function ChallengeScreen() {
       count={challenges.length}
       done={done}
       total={total}
-      secondsLeft={secondsLeft}
+      deadline={activeAlarm?.challengeDeadline}
       soundIsQuiet={activeAlarm?.soundIsQuiet}
     >
       <Component key={number} challenge={challenge} done={done} total={total} onStep={onStep} />

@@ -1,9 +1,5 @@
 import { isPrinted, newPrintedValue, qrPattern } from './printed';
 
-jest.mock('expo-crypto', () => ({
-  randomUUID: () => process.getBuiltinModule('node:crypto').randomUUID(),
-}));
-
 test('every printed code is another one, and can be told from other codes', () => {
   const values = Array.from({ length: 200 }, newPrintedValue);
   expect(new Set(values).size).toBe(200);

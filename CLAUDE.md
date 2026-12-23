@@ -15,7 +15,6 @@ Use [Task](https://taskfile.dev) to run project commands. Available tasks are au
 - **TypeScript** (strict mode)
 - **Zustand** for state management
 - **Drizzle ORM** + expo-sqlite for persistence
-- **React Native Paper** (Material Design 3)
 - **@expo/ui** for native controls (SwiftUI/Jetpack Compose)
 
 ## Project Structure
@@ -32,16 +31,14 @@ components/             # Reusable components
 └── *.tsx               # Shared components (AlarmEditor, AlarmBand, ClockFace, etc.)
 
 lib/
-├── audio/              # Audio playback utilities
 ├── challenges/         # Rules of the challenges, and of choosing them
 ├── codes/              # Rules of the codes to scan, and the ones to print
 ├── db/                 # Drizzle schema, migrations and DB init
 ├── scheduling/         # Alarm scheduling logic
 ├── stores/             # Zustand stores (alarms, targets, settings, activeAlarm)
-├── utils/              # Utilities (time formatting)
+├── utils/              # Utilities (time and text)
 ├── types.ts            # TypeScript types and helpers
-├── sounds.ts           # Sound asset definitions
-└── ios.ts              # iOS-specific utilities
+└── sounds.ts           # Sound asset definitions
 
 packages/
 └── expo-alarm/         # Native module for alarm scheduling (iOS/Android)
@@ -65,8 +62,8 @@ import { useAlarmsStore } from '@/lib/stores';
 import { Alarm } from '@/lib/types';
 ```
 
-Import React Navigation hooks and themes from `expo-router` or `expo-router/react-navigation`,
-never from `@react-navigation/*`.
+Import React Navigation hooks and themes from `expo-router`, or from `expo-router/react-navigation` if
+only that has them. Never from `@react-navigation/*`.
 
 ### Platform-Specific Components
 
@@ -86,7 +83,8 @@ Import from the base file; Metro picks the right implementation at build time.
 Zustand stores in `lib/stores/` sync with SQLite. Always use store actions for data mutations:
 
 ```typescript
-const { alarms, createAlarm, updateAlarm } = useAlarmsStore();
+const alarms = useAlarmsStore((state) => state.alarms);
+useAlarmsStore.getState().updateAlarm(id, { enabled: false });
 ```
 
 ### iOS Alarm Engine
@@ -153,7 +151,8 @@ every text and background pair is readable, so add new pairs there.
 
 - `HeaderButton` is a button at the top of a screen: an X, a check or a plus on iPhone, so that it also
   fits in the side column of an iPhone Duo. Save and Done are dark red. Bright red is for adding. Android
-  has the word Save, and an X for Done, as Material asks. A stack with such screens takes its options from `useHeaderOptions`.
+  has the word Save, and an X for Done, as Material asks. A stack with such screens takes its options from
+  `useHeaderOptions`, and the screens take their width and top padding from `usePageLayout`.
 
 A page that covers the others uses `transparentModal` on iOS, or the page below does not notice that an
 iPhone Duo is turned. Wrap its stack in `PageLayer`, which hides covered pages from VoiceOver, and put
@@ -179,8 +178,7 @@ native one at the bottom. Its colors are `androidTabs`, or Android takes them fr
 - Apply theme colors dynamically via `useColorScheme()`:
 
 ```typescript
-const colorScheme = useColorScheme() ?? 'light';
-const colors = Colors[colorScheme];
+const colors = Colors[useColorScheme()];
 ```
 
 ## Adding New Features
@@ -204,18 +202,18 @@ const colors = Colors[colorScheme];
 
 1. Add column in `lib/db/schema.ts` and create a migration (see Database Changes)
 2. Add to `Alarm` interface in `lib/types.ts`
-3. Update store actions in `lib/stores/alarms.ts`
+3. Give it a value in `NEW_ALARM`, also in `lib/types.ts`
 4. Add UI in `components/AlarmEditor.tsx`
 
 ## Claude Code
 
 ### Task Runner (IMPORTANT)
 
-**Always use Taskfile for running commands.** Never add scripts to `package.json` - all new commands should be added to `Taskfile.yml` instead.
+**Always use Taskfile for running commands.** Never add scripts to `package.json` - all new commands should be added to `Taskfile.yaml` instead.
 
-**Never use `npm` to run scripts.** Always use `task` if the script exists in Taskfile.yml (add it if it's a reusable script), otherwise use `pnpm`.
+**Never use `npm` to run scripts.** Always use `task` if the script exists in Taskfile.yaml (add it if it's a reusable script), otherwise use `pnpm`.
 
-Available tasks from `Taskfile.yml` are automatically indexed on session start and after context compaction. Common tasks:
+Available tasks from `Taskfile.yaml` are automatically indexed on session start and after context compaction. Common tasks:
 
 - `task ios` / `task android` - Build and run the dev app
 - `task release -- --dry-run` - Check that a release would work
@@ -229,8 +227,6 @@ Available tasks from `Taskfile.yml` are automatically indexed on session start a
 `task ios` and `task android` build **Alarming Dev** (`app.alarming.dev`), so they never replace the
 real app. Only `task release` builds the real one. Never run `task release` without being asked:
 it uploads to TestFlight. `task release -- --dry-run` is safe.
-
-The only exception is `prepare` in package.json which is required for husky git hooks.
 
 ### MCP Servers (IMPORTANT)
 

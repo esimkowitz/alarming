@@ -33,7 +33,7 @@ Under Settings, choose what you'll be sent to find:
 
 ### Snooze Control
 
-- Set snooze duration (5, 10, 15, 30 min, or custom)
+- Set snooze duration (1 to 30 min)
 - Limit how many times you can snooze
 - When you hit the limit, you have to complete a challenge
 
@@ -52,4 +52,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for setup instructions.
 
 Copyright (C) 2026 Evan Simkowitz
 
-See [LICENSE](LICENSE) for details.
+Alarming is free software under the [GNU Affero General Public License version 3](LICENSE) only
+(`AGPL-3.0-only`), with an [additional permission for app stores](APP-STORE-EXCEPTION.md). Sounds,
+fonts and other third-party material keep their own licenses.

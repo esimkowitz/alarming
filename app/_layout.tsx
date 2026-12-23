@@ -1,5 +1,3 @@
-import FontAwesome from '@expo/vector-icons/FontAwesome';
-import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -12,7 +10,6 @@ import { useStatusBarStore } from '@/components/LightStatusBar';
 import { ThemeWrapper } from '@/components/ThemeWrapper';
 import { initializeDatabase } from '@/lib/db';
 import { useAlarmsStore, useTargetsStore, useSettingsStore } from '@/lib/stores';
-import { isIOS26OrLater } from '@/lib/ios';
 import { useAlarmRouting } from '@/lib/scheduling/useAlarmRouting';
 
 export { ErrorBoundary } from 'expo-router';
@@ -26,15 +23,11 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const [dbReady, setDbReady] = useState(false);
   const [dbError, setDbError] = useState<Error | null>(null);
-  const [loaded, error] = useFonts({
-    ...FontAwesome.font,
-  });
 
   const loadAlarms = useAlarmsStore((state) => state.loadAlarms);
   const loadTargets = useTargetsStore((state) => state.loadTargets);
   const loadSettings = useSettingsStore((state) => state.loadSettings);
 
-  // Initialize database and load data
   useEffect(() => {
     initializeDatabase()
       .then(() => {
@@ -49,27 +42,19 @@ export default function RootLayout() {
   useAlarmRouting(dbReady);
 
   useEffect(() => {
-    if (error) throw error;
     if (dbError) throw dbError;
-  }, [error, dbError]);
+  }, [dbError]);
 
   useEffect(() => {
-    if (loaded && dbReady) {
-      SplashScreen.hideAsync();
-    }
-  }, [loaded, dbReady]);
+    if (dbReady) SplashScreen.hide();
+  }, [dbReady]);
 
-  if (!loaded || !dbReady) {
-    return null;
-  }
-
-  return <RootLayoutNav />;
+  return dbReady ? <RootLayoutNav /> : null;
 }
 
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
   const isLight = useStatusBarStore((state) => state.isLight);
-  const isIOS26 = Platform.OS === 'ios' && isIOS26OrLater();
 
   // Covers the whole screen, and keeps the page below attached. With `fullScreenModal` iOS takes that
   // page away, so it does not notice that an iPhone Duo is turned or folded: the safe area stays
@@ -77,15 +62,13 @@ function RootLayoutNav() {
   const overThePage =
     Platform.OS === 'ios' ? ('transparentModal' as const) : ('fullScreenModal' as const);
 
-  const editorOptions = isIOS26
-    ? {
-        headerShown: false,
-        presentation: overThePage,
-        gestureDirection: 'vertical' as const,
-      }
-    : {
-        headerShown: false,
-      };
+  const editorOptions = {
+    headerShown: false,
+    ...(Platform.OS === 'ios' && {
+      presentation: overThePage,
+      gestureDirection: 'vertical' as const,
+    }),
+  };
 
   return (
     <ThemeWrapper>
