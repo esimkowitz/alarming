@@ -182,7 +182,7 @@ export function perChallenge(mornings: MorningDetails[]): ChallengeStats[] {
   );
 }
 
-interface Overall {
+export interface Overall {
   snoozing: number;
   fastest: { time: number; day: DateKey } | null;
   /** In days with an alarm */

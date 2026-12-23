@@ -3,29 +3,48 @@ import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MonthCalendar } from '@/components/MonthCalendar';
+import { AlarmStatRows, ChallengeStatRows, OverallRows } from '@/components/StatRows';
 import { useColorScheme } from '@/components/useColorScheme';
 import { useNow } from '@/components/useNow';
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
 import { belowTopEdge, isWideWindow } from '@/constants/Layout';
+import {
+  comparisons,
+  overall,
+  perAlarm,
+  perChallenge,
+  sentences,
+  timeToGetUp,
+} from '@/lib/mornings/details';
 import { streaks, toDays, usualTime } from '@/lib/mornings/stats';
-import { useMorningsStore } from '@/lib/stores';
-import { count, formatTime } from '@/lib/utils/time';
+import { useAlarmsStore, useMorningsStore } from '@/lib/stores';
+import { count, describeDuration, formatTime } from '@/lib/utils/time';
 
 const PAGE_MARGIN = 24;
 
-function headlineFor(current: number, longest: number): { headline: string; text: string } {
-  if (current > 0) {
+interface Heading {
+  intro?: string;
+  headline: string;
+  texts: string[];
+}
+
+function headingFor(getUp: number | null, found: string[], hasMornings: boolean): Heading {
+  if (getUp !== null) {
     return {
-      headline: `${count(current, 'morning')} without giving in`,
-      text: 'Days with no alarm don’t count against you.',
+      intro: 'You usually get up in',
+      headline: describeDuration(getUp),
+      texts:
+        found.length > 0
+          ? found
+          : ['In a few weeks, you’ll see here what gets you up faster and what doesn’t.'],
     };
   }
-  return longest > 0
-    ? { headline: 'A fresh start', text: 'Your next run begins with the next alarm.' }
+  return hasMornings
+    ? { headline: 'A fresh start', texts: ['Your next run begins with the next alarm.'] }
     : {
         headline: 'No mornings yet',
-        text: 'After your next alarm, a small clock here shows when you got up.',
+        texts: ['After your next alarm, a small clock here shows when you got up.'],
       };
 }
 
@@ -36,20 +55,56 @@ export default function MorningsScreen() {
   const now = useNow();
 
   const mornings = useMorningsStore((state) => state.mornings);
+  const alarms = useAlarmsStore((state) => state.alarms);
   const days = useMemo(() => toDays(mornings), [mornings]);
   const { current, longest } = useMemo(() => streaks(days), [days]);
   const usual = useMemo(() => usualTime(days), [days]);
-  const { headline, text } = headlineFor(current, longest);
+  const compared = useMemo(() => comparisons(mornings), [mornings]);
+  const alarmStats = useMemo(() => perAlarm(mornings, alarms), [mornings, alarms]);
+  const challengeStats = useMemo(() => perChallenge(mornings), [mornings]);
+  const total = useMemo(() => overall(mornings), [mornings]);
+
+  const hasMornings = mornings.some(({ outcome }) => outcome !== 'open');
+  const { intro, headline, texts } = headingFor(
+    timeToGetUp(mornings),
+    sentences(compared),
+    hasMornings
+  );
 
   const isWide = isWideWindow(window);
   const width = (window.width - insets.right) / (isWide ? 2 : 1) - 2 * PAGE_MARGIN;
+  const column = [styles.column, { width: width + 2 * PAGE_MARGIN }];
 
+  const heading = (
+    <>
+      <View accessible accessibilityRole="header">
+        {intro && (
+          <Text style={[styles.intro, { color: colors.text }]} maxFontSizeMultiplier={1.6}>
+            {intro}
+          </Text>
+        )}
+        <Text style={[styles.headline, { color: colors.text }]} maxFontSizeMultiplier={1.2}>
+          {headline}
+        </Text>
+      </View>
+      {texts.map((text) => (
+        <Text key={text} style={[styles.text, { color: colors.text }]}>
+          {text}
+        </Text>
+      ))}
+    </>
+  );
+  const calendar = <MonthCalendar days={days} today={now} width={width} />;
   const facts = usual !== null && (
     <View style={styles.facts}>
       <Fact label="Usually up at" value={formatTime(Math.floor(usual / 60), usual % 60)} />
+      <Fact label="Without giving in" value={count(current, 'morning')} />
       <Fact label="Longest run" value={count(longest, 'morning')} />
     </View>
   );
+  const alarmRows = <AlarmStatRows stats={alarmStats} />;
+  const challengeRows = <ChallengeStatRows stats={challengeStats} />;
+  const overallRows = hasMornings && <OverallRows overall={total} weekdays={compared.weekdays} />;
 
   return (
     <ScrollView
@@ -64,21 +119,29 @@ export default function MorningsScreen() {
       ]}
       contentInsetAdjustmentBehavior="never"
     >
-      <View style={[styles.half, { width: width + 2 * PAGE_MARGIN }]}>
-        <Text
-          accessibilityRole="header"
-          style={[styles.headline, { color: colors.text }]}
-          maxFontSizeMultiplier={1.2}
-        >
-          {headline}
-        </Text>
-        <Text style={[styles.text, { color: colors.text }]}>{text}</Text>
-        {isWide && facts}
-      </View>
-      <View style={[styles.half, !isWide && styles.below, { width: width + 2 * PAGE_MARGIN }]}>
-        <MonthCalendar days={days} today={now} width={width} />
-        {!isWide && facts}
-      </View>
+      {isWide ? (
+        <>
+          <View style={column}>
+            {heading}
+            {facts}
+            {alarmRows}
+            {overallRows}
+          </View>
+          <View style={column}>
+            {calendar}
+            {challengeRows}
+          </View>
+        </>
+      ) : (
+        <View style={column}>
+          {heading}
+          <View style={styles.below}>{calendar}</View>
+          {facts}
+          {alarmRows}
+          {challengeRows}
+          {overallRows}
+        </View>
+      )}
     </ScrollView>
   );
 }
@@ -97,11 +160,15 @@ const styles = StyleSheet.create({
   wide: {
     flexDirection: 'row',
   },
-  half: {
+  column: {
     paddingHorizontal: PAGE_MARGIN,
   },
   below: {
     marginTop: 14,
+  },
+  intro: {
+    fontFamily: Fonts.semibold,
+    fontSize: 17,
   },
   headline: {
     ...displayText(44),
