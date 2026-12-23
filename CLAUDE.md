@@ -199,6 +199,12 @@ native one at the bottom. Its colors are `androidTabs`, or Android takes them fr
 `_redirects`, and a page must lose its line, as a redirect hides it. Never link from the screens that wake
 someone up, and put nothing about the user or the version in an address.
 
+### Licenses
+
+`task generate:licenses` lists every sound, font, package and native library in the app, for the Licenses
+page. It fails on a license it does not know. Native libraries that no npm package covers are in
+`assets/licenses/native.yaml`, by hand: read its first lines when adding a package with native code.
+
 ### Component Styling
 
 - Use `StyleSheet.create()` at bottom of file
