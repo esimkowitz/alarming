@@ -24,18 +24,21 @@ interface SettingRowProps {
 export function SettingRow({ label, value, opens, onPress, hint, children }: SettingRowProps) {
   const colors = Colors[useColorScheme()];
 
+  const isLabelOnly = value === undefined && !children;
   const content = (
     <>
-      <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
+      <Text style={[styles.label, isLabelOnly && styles.shrink, { color: colors.text }]}>
+        {label}
+      </Text>
       {children ?? (
         <View style={styles.valueGroup}>
-          <Text style={[styles.value, { color: colors.text }]}>{value}</Text>
+          {!isLabelOnly && <Text style={[styles.value, { color: colors.text }]}>{value}</Text>}
           {opens && <Arrow opens={opens} color={colors.text} />}
         </View>
       )}
     </>
   );
-  const row = [styles.row, { borderTopColor: colors.separator }];
+  const row = [styles.row, isLabelOnly && styles.oneLine, { borderTopColor: colors.separator }];
   // The menu around a row that opens one handles the press and names it
   if (!onPress) return <View style={row}>{content}</View>;
 
@@ -94,6 +97,13 @@ const styles = StyleSheet.create({
     columnGap: 20,
     borderTopWidth: 2,
     paddingVertical: 6,
+  },
+  /** Keeps the arrow beside a label of several lines */
+  oneLine: {
+    flexWrap: 'nowrap',
+  },
+  shrink: {
+    flexShrink: 1,
   },
   pressed: {
     opacity: 0.6,
