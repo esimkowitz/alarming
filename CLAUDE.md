@@ -115,7 +115,8 @@ from there.
 
 `wake_log` holds one row for each thing an alarm did (rang, snoozed, solved, up, missed and so on), and
 `lib/mornings/stats.ts` works out everything from it. Add a stat there, not a column, so that it also covers
-past mornings.
+past mornings. `details.ts` beside it has the stats per alarm and challenge, and compares nothing until each side has
+10 mornings. What was solved in place of a challenge never counts in that challenge's time or mistakes.
 
 On iOS the rules in `Core/` write it, as `.log` effects, because an alarm can ring and be stopped while the app
 is closed. `importLog` copies it into the database. iOS never says that nobody answered, so the rules find those
