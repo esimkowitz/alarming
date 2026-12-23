@@ -1,0 +1,1 @@
+ALTER TABLE `alarms` ADD `wake_check_minutes` integer DEFAULT 0 NOT NULL;

@@ -28,6 +28,8 @@ export interface ActiveAlarmState {
   snoozesLeft?: number;
   /** iOS only: the challenge's sound is playing, but the media volume is very low */
   soundIsQuiet?: boolean;
+  /** iOS only: when the wake-up check rings, while waiting for it (ISO timestamp) */
+  wakeCheckAt?: string | null;
   snoozeCount: number;
   isMuted: boolean;
   challengeStartedAt: string | null;
@@ -46,6 +48,7 @@ export interface AppSettings {
   defaultSoundId: string;
   defaultVolume: number;
   defaultFadeInSeconds: number;
+  defaultWakeCheckMinutes: number;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -56,6 +59,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultSoundId: 'bell',
   defaultVolume: 1,
   defaultFadeInSeconds: 0,
+  defaultWakeCheckMinutes: 0,
 };
 
 // Helper to parse alarm from DB

@@ -18,6 +18,8 @@ export const alarms = sqliteTable('alarms', {
 
   challenges: text('challenges').notNull().default('[]'), // JSON array of Challenge, in order
 
+  wakeCheckMinutes: integer('wake_check_minutes').notNull().default(0), // 0 = off
+
   muteWhileSolving: integer('mute_while_solving', { mode: 'boolean' }).notNull().default(true),
 
   createdAt: text('created_at').notNull(),

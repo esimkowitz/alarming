@@ -21,6 +21,7 @@ function toConfig(alarm: Alarm): ExpoAlarm.AlarmConfig {
     volume: alarm.volume,
     fadeInSeconds: alarm.fadeInSeconds,
     soundInChallenge: !alarm.muteWhileSolving,
+    wakeCheckMinutes: alarm.wakeCheckMinutes,
   };
 }
 

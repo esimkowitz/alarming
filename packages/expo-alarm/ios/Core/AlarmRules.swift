@@ -24,15 +24,20 @@ struct AlarmRules {
     func stop(_ record: inout AlarmRecord, ring: Ring) -> [AlarmEffect] {
         let previous = startSession(&record, ring: ring)
 
-        guard record.plan.hasChallenge else { return finish(&record) }
-        record.phase = .challenge
+        if record.phase == .check || record.phase == .asking {
+            record.phase = .asking
+        } else if record.plan.hasChallenge {
+            record.phase = .challenge
+        } else {
+            return finishOrCheck(&record)
+        }
         return ringAgain(&record, in: Self.challengeTime) + [.silence(record.mainID)] + previous
     }
 
     func snooze(_ record: inout AlarmRecord, ring: Ring) -> [AlarmEffect] {
         var updated = record
         let previous = startSession(&updated, ring: ring)
-        guard updated.phase != .challenge, updated.snoozesUsed < updated.plan.maxSnoozes else { return [] }
+        guard updated.phase == .idle || updated.phase == .snoozed, updated.snoozesUsed < updated.plan.maxSnoozes else { return [] }
 
         updated.snoozesUsed += 1
         updated.phase = .snoozed
@@ -45,7 +50,7 @@ struct AlarmRules {
 
     /// The user made progress, so give them the full time again.
     func extendChallenge(_ record: inout AlarmRecord) -> [AlarmEffect] {
-        guard record.phase == .challenge else { return [] }
+        guard record.needsAnswer else { return [] }
         let previous = cancelPending(record)
         return ringAgain(&record, in: Self.challengeTime) + previous
     }
@@ -55,19 +60,37 @@ struct AlarmRules {
     func leaveApp(_ record: inout AlarmRecord, ringing: Ring? = nil) -> [AlarmEffect] {
         if let ringing {
             let previous = startSession(&record, ring: ringing)
-            if record.phase != .challenge { record.phase = .snoozed }
+            if record.phase == .idle { record.phase = .snoozed }
             return ringAgain(&record, in: Self.returnTime, fadesIn: false) + [.silence(record.mainID)] + previous
         }
-        guard record.phase == .challenge, let pending = record.followUp,
+        guard record.needsAnswer, let pending = record.followUp,
             pending.at > now + Self.returnTime
         else { return [] }
         let previous = cancelPending(record)
         return ringAgain(&record, in: Self.returnTime) + previous
     }
 
-    /// The challenge is finished.
+    /// The challenge is finished, or the user said they are awake.
     func complete(_ record: inout AlarmRecord) -> [AlarmEffect] {
-        finish(&record)
+        switch record.phase {
+        case .asking:
+            return finish(&record)
+        case .check:
+            // Only an answer once the check has rung: a second tap on the
+            // challenge must not skip it
+            guard let followUp = record.followUp, followUp.at <= now else { return [] }
+            return finish(&record)
+        case .idle, .snoozed, .challenge, .finished:
+            return finishOrCheck(&record)
+        }
+    }
+
+    private func finishOrCheck(_ record: inout AlarmRecord) -> [AlarmEffect] {
+        guard record.plan.wakeCheckMinutes > 0 else { return finish(&record) }
+        let previous = cancelPending(record)
+        record.phase = .check
+        return ringAgain(&record, in: TimeInterval(record.plan.wakeCheckMinutes * 60))
+            + [.silence(record.mainID)] + previous
     }
 
     // MARK: - Setting alarms
@@ -136,7 +159,7 @@ struct AlarmRules {
         if let backup = record.backup, backup.at <= now, live.contains(backup.id) { return [] }
 
         let previous = cancelPending(record)
-        if record.phase == .challenge {
+        if record.needsAnswer {
             guard now < followUp.at + Self.challengeExpires else { return endSession(&record) + previous }
             return ringAgain(&record, in: Self.challengeTime) + previous
         }
@@ -168,7 +191,7 @@ struct AlarmRules {
         switch record.phase {
         case .idle:
             return record.isOneTime && record.mainDue <= now ? [] : backUpMain(&record)
-        case .snoozed, .challenge:
+        case .snoozed, .challenge, .check, .asking:
             guard let followUp = record.followUp, followUp.at > now else { return [] }
             return backUp(&record, followUp)
         case .finished:
@@ -210,12 +233,12 @@ struct AlarmRules {
         let followUp = FollowUp(id: UUID(), at: now + seconds)
         record.followUp = followUp
         // Someone who ignored the challenge needs waking, not another gentle start
-        let sound = fadesIn && record.phase != .challenge ? record.plan.firstSound : record.plan.steadySound
+        let sound = fadesIn && !record.needsAnswer ? record.plan.firstSound : record.plan.steadySound
         return [.scheduleFollowUp(followUp, record.plan, nextButton(record), sound)] + backUp(&record, followUp)
     }
 
     private func backUp(_ record: inout AlarmRecord, _ followUp: FollowUp) -> [AlarmEffect] {
-        let delay = record.phase == .challenge ? Self.backupDelay : backupDelay(record.plan)
+        let delay = record.needsAnswer ? Self.backupDelay : backupDelay(record.plan)
         let backup = Backup(id: UUID(), at: followUp.at + delay, ring: .followUp, followsLocalTime: false)
         record.backup = backup
         return [.scheduleBackup(backup, record.plan, nextButton(record))]
@@ -248,6 +271,7 @@ struct AlarmRules {
     }
 
     private func nextButton(_ record: AlarmRecord) -> SecondButton {
+        if record.phase == .check || record.phase == .asking { return .wakeCheck }
         if record.phase != .challenge, record.snoozesUsed < record.plan.maxSnoozes { return .snooze }
         return record.plan.hasChallenge ? .startChallenge : .none
     }
