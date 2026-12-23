@@ -29,6 +29,13 @@
       "when": 1797997604104,
       "tag": "0003_fade_in",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798002702832,
+      "tag": "0004_replace_sounds",
+      "breakpoints": true
     }
   ]
 }

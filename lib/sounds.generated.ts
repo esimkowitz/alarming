@@ -2,49 +2,58 @@
 // Generated from assets/sounds/sounds.yaml
 // Run `task generate:sounds` to regenerate
 
-import { AudioSource } from 'expo-audio';
-
 export interface SoundOption {
   value: string;
   label: string;
 }
 
 export const SOUNDS: SoundOption[] = [
+  { value: 'argon', label: 'Argon' },
   { value: 'bell', label: 'Bell' },
-  { value: 'beeps', label: 'Beeps' },
-  { value: 'classic', label: 'Classic' },
-  { value: 'electronic', label: 'Electronic' },
-  { value: 'gentle', label: 'Gentle' },
-  { value: 'loop', label: 'Loop' },
-  { value: 'short_beep', label: 'Short Beep' },
-  { value: 'sony', label: 'Sony' },
-  { value: 'vintage', label: 'Vintage' },
-  { value: 'alarm_tone', label: 'Alarm Tone' },
+  { value: 'bollywood', label: 'Bollywood' },
+  { value: 'bounce', label: 'Bounce' },
   { value: 'bugle', label: 'Bugle' },
-  { value: 'cause_for_alarm', label: 'Cause for Alarm' },
-  { value: 'cheerful', label: 'Cheerful' },
-  { value: 'good_morning', label: 'Good Morning' },
+  { value: 'classic', label: 'Classic' },
+  { value: 'clock_chime', label: 'Clock Chime' },
+  { value: 'drip', label: 'Drip' },
+  { value: 'eastern_sky', label: 'Eastern Sky' },
+  { value: 'enter_the_nexus', label: 'Enter the Nexus' },
+  { value: 'fermium', label: 'Fermium' },
+  { value: 'full_of_energy', label: 'Full of Energy' },
+  { value: 'gallop', label: 'Gallop' },
+  { value: 'ganymede', label: 'Ganymede' },
+  { value: 'ganymede_classic', label: 'Ganymede Classic' },
+  { value: 'krypton', label: 'Krypton' },
+  { value: 'loop', label: 'Loop' },
+  { value: 'looping_bell', label: 'Looping Bell' },
+  { value: 'luna', label: 'Luna' },
   { value: 'man_laughing', label: 'Man Laughing' },
+  { value: 'marimba', label: 'Marimba' },
+  { value: 'neon', label: 'Neon' },
+  { value: 'oberon', label: 'Oberon' },
+  { value: 'oberon_classic', label: 'Oberon Classic' },
+  { value: 'orbit', label: 'Orbit' },
+  { value: 'orion', label: 'Orion' },
+  { value: 'osmium', label: 'Osmium' },
+  { value: 'oxygen', label: 'Oxygen' },
+  { value: 'paradise_island', label: 'Paradise Island' },
+  { value: 'perseus', label: 'Perseus' },
+  { value: 'platinum', label: 'Platinum' },
+  { value: 'promethium', label: 'Promethium' },
   { value: 'quest', label: 'Quest' },
+  { value: 'rasalas', label: 'Rasalas' },
+  { value: 'rhodes', label: 'Rhodes' },
+  { value: 'rise', label: 'Rise' },
+  { value: 'sedna', label: 'Sedna' },
+  { value: 'seville', label: 'Seville' },
+  { value: 'solarium', label: 'Solarium' },
+  { value: 'story_of_the_sea', label: 'Story of the Sea' },
+  { value: 'sway', label: 'Sway' },
+  { value: 'synthwave_chords', label: 'Synthwave Chords' },
+  { value: 'timer', label: 'Timer' },
+  { value: 'ursa_minor', label: 'Ursa Minor' },
+  { value: 'very_alarmed', label: 'Very Alarmed' },
+  { value: 'vibes', label: 'Vibes' },
+  { value: 'vibraphone', label: 'Vibraphone' },
+  { value: 'world', label: 'World' },
 ];
-
-// Static asset map required for Metro bundler
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-export const SOUND_ASSETS: Record<string, AudioSource> = {
-  'bell': require('@/assets/sounds/bell.wav'),
-  'beeps': require('@/assets/sounds/beeps.wav'),
-  'classic': require('@/assets/sounds/classic.wav'),
-  'electronic': require('@/assets/sounds/electronic.wav'),
-  'gentle': require('@/assets/sounds/gentle.wav'),
-  'loop': require('@/assets/sounds/loop.wav'),
-  'short_beep': require('@/assets/sounds/short_beep.wav'),
-  'sony': require('@/assets/sounds/sony.wav'),
-  'vintage': require('@/assets/sounds/vintage.wav'),
-  'alarm_tone': require('@/assets/sounds/alarm_tone.wav'),
-  'bugle': require('@/assets/sounds/bugle.wav'),
-  'cause_for_alarm': require('@/assets/sounds/cause_for_alarm.wav'),
-  'cheerful': require('@/assets/sounds/cheerful.wav'),
-  'good_morning': require('@/assets/sounds/good_morning.wav'),
-  'man_laughing': require('@/assets/sounds/man_laughing.wav'),
-  'quest': require('@/assets/sounds/quest.wav'),
-};

@@ -36,6 +36,10 @@ public class ExpoAlarmModule: Module {
             try await AlarmEngine.shared.sync(configs.map(\.plan))
         }
 
+        Function("getSoundUri") { (soundId: String) -> String? in
+            Bundle.main.url(forResource: soundId, withExtension: "wav")?.absoluteString
+        }
+
         AsyncFunction("getSession") { () -> [String: Any]? in
             await AlarmEngine.shared.session?.dictionary
         }

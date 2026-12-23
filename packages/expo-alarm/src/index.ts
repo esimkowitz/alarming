@@ -28,6 +28,7 @@ interface ExpoAlarmModuleType {
   // iOS
   syncAlarms(configs: AlarmConfig[]): Promise<string[]>;
   getSession(): Promise<AlarmSession | null>;
+  getSoundUri(soundId: string): string | null;
   // Android
   cancelAllAlarms(): Promise<void>;
   scheduleChallengeSnooze(id: string, soundId: string): Promise<void>;
@@ -87,6 +88,15 @@ export async function syncAlarms(configs: AlarmConfig[]): Promise<string[]> {
     await ExpoAlarmModule.scheduleAlarm(config);
   }
   return [];
+}
+
+/**
+ * Where to find the sound an alarm rings with, to play it with expo-audio.
+ * Null if there is no such sound (iOS).
+ */
+export function getSoundUri(soundId: string): string | null {
+  // On Android, expo-audio looks up a bare name in res/raw, where alarm sounds are
+  return isIOS ? ExpoAlarmModule.getSoundUri(soundId) : soundId;
 }
 
 // ============================================================================
