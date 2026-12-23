@@ -20,6 +20,7 @@ struct AlarmConfigRecord: Record {
     @Field var volume: Double?
     @Field var fadeInSeconds: Int?
     @Field var soundInChallenge: Bool?
+    @Field var wakeCheckMinutes: Int?
 
     var plan: AlarmPlan {
         AlarmPlan(
@@ -28,6 +29,6 @@ struct AlarmConfigRecord: Record {
             snoozeMinutes: snoozeDurationMinutes ?? 10, maxSnoozes: maxSnoozes ?? 3,
             hasChallenge: challengeType.map { $0 != "none" } ?? false,
             volume: Int(((volume ?? 1) * 100).rounded()), fadeInSeconds: fadeInSeconds ?? 0,
-            soundInChallenge: soundInChallenge ?? false)
+            soundInChallenge: soundInChallenge ?? false, wakeCheckMinutes: wakeCheckMinutes ?? 0)
     }
 }

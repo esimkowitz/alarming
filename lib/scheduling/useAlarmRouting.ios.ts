@@ -20,7 +20,9 @@ export function useAlarmRouting(ready: boolean): void {
     useActiveAlarmStore.getState().follow(session);
 
     const target = screenFor(session);
-    const onAlarmScreen = pathname.startsWith('/ringing') || pathname.startsWith('/challenge');
+    const onAlarmScreen = ['/ringing', '/challenge', '/awake'].some((path) =>
+      pathname.startsWith(path)
+    );
     if (!target) {
       if (!onAlarmScreen) return;
       // Return to wherever the alarm interrupted, such as an unsaved alarm
@@ -58,10 +60,13 @@ export function useAlarmRouting(ready: boolean): void {
 }
 
 function screenFor(session: AlarmSession | null) {
-  if (!session) return null;
+  if (!session || session.phase === 'waiting') return null;
   const { alarmId, phase } = session;
   if (phase === 'ringing') {
     return { pathname: `/ringing/${alarmId}`, href: `/ringing/${alarmId}` as const };
+  }
+  if (phase === 'check') {
+    return { pathname: '/awake', href: `/awake?alarmId=${alarmId}` as const };
   }
   const alarm = useAlarmsStore.getState().alarms.find(({ id }) => id === alarmId);
   const type = alarm?.challenges.at(0)?.type;

@@ -26,14 +26,20 @@ export interface AlarmConfig {
   fadeInSeconds: number;
   /** iOS only. Keep playing while the challenge is open, at the media volume. */
   soundInChallenge: boolean;
+  /** iOS only. How long after the alarm is over to ask "Are you awake?". 0 to not ask. */
+  wakeCheckMinutes: number;
 }
 
 /** What the app should be showing because of an alarm (iOS). */
 export interface AlarmSession {
   alarmId: string;
-  phase: 'ringing' | 'challenge';
+  /**
+   * - `check`: asking whether the user is awake
+   * - `waiting`: nothing to show yet, but the wake-up check rings at `deadline`
+   */
+  phase: 'ringing' | 'challenge' | 'check' | 'waiting';
   snoozesLeft: number;
-  /** When it rings again unless the challenge is finished (Unix ms) */
+  /** When it rings again unless the user answers (Unix ms) */
   deadline: number | null;
   /** The challenge's sound is playing, but the media volume is very low */
   soundIsQuiet: boolean;
