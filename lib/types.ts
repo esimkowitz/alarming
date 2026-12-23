@@ -3,7 +3,7 @@ import type { Alarm as DbAlarm, ScanTarget as DbScanTarget } from './db/schema';
 // Challenge types
 export type ChallengeType = 'math' | 'memory' | 'qr' | 'nfc';
 export type ChallengeLevel = 'easy' | 'medium' | 'hard';
-export type ScanTargetType = 'qr' | 'nfc';
+export type ScanTargetType = 'qr' | 'barcode' | 'nfc';
 
 export interface Challenge {
   type: ChallengeType;

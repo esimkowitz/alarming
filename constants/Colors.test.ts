@@ -1,4 +1,4 @@
-import Colors, { bandFor, Brand, type ColorSchemeName } from './Colors';
+import Colors, { bandFor, Brand, Scanner, type ColorSchemeName } from './Colors';
 
 /** WCAG contrast ratio of two #RRGGBB colours. */
 function contrast(a: string, b: string): number {
@@ -32,10 +32,11 @@ describe.each<ColorSchemeName>(['light', 'dark'])('%s mode', (scheme) => {
     }
   });
 
-  test('text is readable on every band and challenge', () => {
+  test('text is readable on every band, challenge and code', () => {
     const surfaces = [
       ...Object.values(colors.bands),
       ...Object.values(colors.challenges),
+      ...colors.codes,
       colors.chosen,
     ];
     for (const { background, text } of surfaces) {
@@ -68,6 +69,12 @@ test('white is readable on the reds', () => {
   expect(contrast('#FFFFFF', Brand.deepRed)).toBeGreaterThanOrEqual(4.5);
   // Symbols need less than words
   expect(contrast('#FFFFFF', Brand.red)).toBeGreaterThanOrEqual(3);
+});
+
+test('text and the light button are readable while scanning', () => {
+  expect(contrast(Scanner.text, Scanner.background)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(Scanner.text, Scanner.camera)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(Brand.ink, Brand.gold)).toBeGreaterThanOrEqual(4.5);
 });
 
 test('bands get lighter through the morning, and evenings have their own', () => {

@@ -16,6 +16,8 @@ import Svg, { Path } from 'react-native-svg';
 import { BigButton } from '@/components/BigButton';
 import { ChallengeIcon } from '@/components/ChallengeIcon';
 import { CHALLENGE_KINDS } from '@/components/challenges';
+import { DeleteRow } from '@/components/DeleteRow';
+import { OutlineButton } from '@/components/OutlineButton';
 import { Select } from '@/components/ui';
 import { useColorScheme } from '@/components/useColorScheme';
 import Colors from '@/constants/Colors';
@@ -118,20 +120,13 @@ export default function ChallengeSettingsScreen() {
           />
         )}
         {!isNew && (
-          <Pressable
-            style={({ pressed }) => [
-              styles.remove,
-              { borderTopColor: colors.separator },
-              pressed && styles.pressed,
-            ]}
+          <DeleteRow
+            title="Remove from alarm"
             onPress={() => {
               choose({ challenges: removeChallenge(chosen, type) });
               leave();
             }}
-            accessibilityRole="button"
-          >
-            <Text style={[styles.strong, { color: colors.destructive }]}>Remove from alarm</Text>
-          </Pressable>
+          />
         )}
       </View>
     </>
@@ -140,24 +135,15 @@ export default function ChallengeSettingsScreen() {
   const actions = (
     <View style={styles.actions}>
       {CHALLENGE_KINDS[type].isBuilt && (
-        <Pressable
-          style={({ pressed }) => [
-            styles.try,
-            { borderColor: colors.text },
-            pressed && styles.pressed,
-          ]}
+        <OutlineButton
+          title="Try it"
           onPress={() =>
             router.push({
               pathname: '/alarm/try',
               params: { challenge: JSON.stringify(challenge) },
             })
           }
-          accessibilityRole="button"
-        >
-          <Text style={[styles.strong, { color: colors.text }]} maxFontSizeMultiplier={1.6}>
-            Try it
-          </Text>
-        </Pressable>
+        />
       )}
       <BigButton
         title={isNew ? 'Add to alarm' : 'Done'}
@@ -172,17 +158,16 @@ export default function ChallengeSettingsScreen() {
   if (isWide) {
     return (
       <View style={[styles.wide, { backgroundColor: colors.background }]}>
-        <View style={{ width, paddingTop, paddingBottom }}>
-          {heading}
-          <View style={styles.fill} />
-          {actions}
+        <View style={{ width, paddingTop }}>{heading}</View>
+        <View style={{ flex: 1, paddingBottom }}>
+          <ScrollView
+            contentContainerStyle={{ paddingTop: rowsTop }}
+            contentInsetAdjustmentBehavior="never"
+          >
+            {settings}
+          </ScrollView>
+          <View style={{ paddingRight: insets.right }}>{actions}</View>
         </View>
-        <ScrollView
-          contentContainerStyle={{ paddingTop: rowsTop, paddingBottom }}
-          contentInsetAdjustmentBehavior="never"
-        >
-          {settings}
-        </ScrollView>
       </View>
     );
   }
@@ -302,11 +287,6 @@ const styles = StyleSheet.create({
     marginTop: 16,
     paddingLeft: 24,
   },
-  remove: {
-    minHeight: 50,
-    justifyContent: 'center',
-    borderTopWidth: 2,
-  },
   pressed: {
     opacity: 0.6,
   },
@@ -314,12 +294,5 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 24,
     paddingTop: 12,
-  },
-  try: {
-    minHeight: 56,
-    borderRadius: 28,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });
