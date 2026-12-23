@@ -1,9 +1,9 @@
 import { create } from 'zustand';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { randomUUID } from 'expo-crypto';
 import { db, schema } from '../db';
 import { Alarm, parseAlarm, serializeAlarm, DEFAULT_SETTINGS } from '../types';
-import { scheduleAlarm, cancelAlarm, rescheduleAlarm } from '../scheduling';
+import { applyAlarm, cancelAlarm } from '../scheduling';
 
 interface AlarmsState {
   alarms: Alarm[];
@@ -15,6 +15,16 @@ interface AlarmsState {
   updateAlarm: (id: string, updates: Partial<Alarm>) => void;
   deleteAlarm: (id: string) => void;
   toggleAlarm: (id: string) => void;
+  /** Record that one-time alarms are done. The system has already removed them. */
+  switchOff: (ids: string[]) => void;
+}
+
+/** Pass an alarm on to the system. If that fails, show it as off, because it is. */
+async function apply(alarm: Alarm): Promise<void> {
+  const worked = await applyAlarm(alarm);
+  if (!worked && alarm.enabled) {
+    useAlarmsStore.getState().switchOff([alarm.id]);
+  }
 }
 
 export const useAlarmsStore = create<AlarmsState>((set, get) => ({
@@ -54,9 +64,8 @@ export const useAlarmsStore = create<AlarmsState>((set, get) => ({
 
     set((state) => ({ alarms: [...state.alarms, alarm] }));
 
-    // Schedule alarm if enabled
     if (alarm.enabled) {
-      scheduleAlarm(alarm).catch(console.error);
+      void apply(alarm);
     }
 
     return alarm;
@@ -83,8 +92,7 @@ export const useAlarmsStore = create<AlarmsState>((set, get) => ({
       alarms: state.alarms.map((a) => (a.id === id ? updatedAlarm : a)),
     }));
 
-    // Reschedule alarm (with delay to avoid AlarmKit race condition)
-    rescheduleAlarm(updatedAlarm).catch(console.error);
+    void apply(updatedAlarm);
   },
 
   deleteAlarm: (id) => {
@@ -102,5 +110,13 @@ export const useAlarmsStore = create<AlarmsState>((set, get) => ({
     if (alarm) {
       get().updateAlarm(id, { enabled: !alarm.enabled });
     }
+  },
+
+  switchOff: (ids) => {
+    if (ids.length === 0) return;
+    db.update(schema.alarms).set({ enabled: false }).where(inArray(schema.alarms.id, ids)).run();
+    set((state) => ({
+      alarms: state.alarms.map((a) => (ids.includes(a.id) ? { ...a, enabled: false } : a)),
+    }));
   },
 }));

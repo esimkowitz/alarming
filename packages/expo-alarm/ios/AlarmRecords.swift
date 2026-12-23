@@ -1,52 +1,27 @@
 import ExpoModulesCore
 
-/**
- * Record for alarm schedule configuration from JavaScript.
- * Maps to TypeScript AlarmSchedule interface.
- */
+/// Maps to the TypeScript `AlarmSchedule`.
 struct AlarmScheduleRecord: Record {
-    @Field
-    var type: String = "relative"
-
-    @Field
-    var hour: Int = 0
-
-    @Field
-    var minute: Int = 0
-
-    @Field
-    var repeatDays: [Int] = []
+    @Field var hour: Int = 0
+    @Field var minute: Int = 0
+    @Field var repeatDays: [Int] = []
 }
 
-/**
- * Record for alarm configuration from JavaScript.
- * Maps to TypeScript AlarmConfig interface.
- */
+/// Maps to the TypeScript `AlarmConfig`.
 struct AlarmConfigRecord: Record {
-    @Field
-    var id: String = ""
+    @Field var id: String = ""
+    @Field var schedule: AlarmScheduleRecord = AlarmScheduleRecord()
+    @Field var label: String?
+    @Field var soundId: String?
+    @Field var snoozeDurationMinutes: Int?
+    @Field var maxSnoozes: Int?
+    @Field var challengeType: String?
 
-    @Field
-    var schedule: AlarmScheduleRecord = AlarmScheduleRecord()
-
-    @Field
-    var label: String?
-
-    @Field
-    var soundId: String?
-
-    @Field
-    var snoozeEnabled: Bool?
-
-    @Field
-    var snoozeDurationMinutes: Int?
-
-    @Field
-    var maxSnoozes: Int?
-
-    @Field
-    var challengeType: String?
-
-    @Field
-    var data: [String: Any]?
+    var plan: AlarmPlan {
+        AlarmPlan(
+            id: id, label: label ?? "Alarm", hour: schedule.hour, minute: schedule.minute,
+            repeatDays: schedule.repeatDays.sorted(), sound: "\(soundId ?? "bell").wav",
+            snoozeMinutes: snoozeDurationMinutes ?? 10, maxSnoozes: maxSnoozes ?? 3,
+            hasChallenge: challengeType.map { $0 != "none" } ?? false)
+    }
 }

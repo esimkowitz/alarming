@@ -13,7 +13,7 @@ import { ExpoAlarmPluginProps } from './withExpoAlarm';
 export const withAlarmIOS: ConfigPlugin<ExpoAlarmPluginProps> = (config, props) => {
   // Set iOS deployment target in Podfile.properties.json (required for CocoaPods)
   config = withPodfileProperties(config, (config) => {
-    config.modResults['ios.deploymentTarget'] = '26.0';
+    config.modResults['ios.deploymentTarget'] = '26.1';
     return config;
   });
 
@@ -22,6 +22,11 @@ export const withAlarmIOS: ConfigPlugin<ExpoAlarmPluginProps> = (config, props) 
     config.modResults.NSAlarmKitUsageDescription =
       props.iosAlarmUsageDescription ??
       'This app uses alarms to wake you up at your scheduled times.';
+
+    // Tells the native module where to save alarms
+    if (props.iosAppGroupIdentifier) {
+      config.modResults.ExpoAlarmAppGroup = props.iosAppGroupIdentifier;
+    }
 
     return config;
   });
@@ -55,7 +60,7 @@ export const withAlarmIOS: ConfigPlugin<ExpoAlarmPluginProps> = (config, props) 
     if (buildConfigurations) {
       Object.values(buildConfigurations).forEach((config: any) => {
         if (config.buildSettings) {
-          config.buildSettings.IPHONEOS_DEPLOYMENT_TARGET = '26.0';
+          config.buildSettings.IPHONEOS_DEPLOYMENT_TARGET = '26.1';
         }
       });
     }
