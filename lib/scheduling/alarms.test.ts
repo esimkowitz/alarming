@@ -13,6 +13,7 @@ const on: Alarm = {
   repeatDays: [],
   soundId: 'bell',
   volume: 1,
+  fadeInSeconds: 0,
   snoozeDurationMinutes: 5,
   maxSnoozes: 3,
   challenges: [],

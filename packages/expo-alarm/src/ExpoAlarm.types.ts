@@ -20,6 +20,12 @@ export interface AlarmConfig {
   maxSnoozes: number;
   /** The first challenge, or 'none' */
   challengeType: 'none' | 'qr' | 'nfc' | 'math' | 'memory';
+  /** iOS only. 0 to 1, relative to the system's alarm volume. Never fully silent. */
+  volume: number;
+  /** iOS only. How long the sound takes to reach `volume`. 0 for no fade. */
+  fadeInSeconds: number;
+  /** iOS only. Keep playing while the challenge is open, at the media volume. */
+  soundInChallenge: boolean;
 }
 
 /** What the app should be showing because of an alarm (iOS). */
@@ -29,6 +35,8 @@ export interface AlarmSession {
   snoozesLeft: number;
   /** When it rings again unless the challenge is finished (Unix ms) */
   deadline: number | null;
+  /** The challenge's sound is playing, but the media volume is very low */
+  soundIsQuiet: boolean;
 }
 
 export type AuthorizationStatus = 'notDetermined' | 'authorized' | 'denied';

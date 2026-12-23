@@ -95,9 +95,15 @@ Lock Screen buttons must work while the app is closed. In `packages/expo-alarm/i
   behavior here, and test it with `task test:swift`.
 - `AlarmEngine.swift` carries out what the rules decide, using AlarmKit.
 - `AlarmIntents.swift` holds the Lock Screen buttons.
+- `ChallengeSound.swift` plays the sound while a challenge is open, since AlarmKit stops at Stop.
+
+AlarmKit has no volume or fade-in, so `Core/SoundLibrary.swift` writes a changed copy of the sound to
+`Library/Sounds` when an alarm is saved. A new field in `AlarmPlan` needs a default in its
+`init(from:)`, or an app update forgets every alarm that is already set.
 
 Always schedule the next ring before silencing the current one, so a failure never leaves an alarm
-silent. `lib/scheduling/useAlarmRouting.ios.ts` opens the screen for the state the engine reports.
+silent. Every ring also has a backup a minute later, because locking an unlocked phone cuts an alarm's
+sound without telling the app. `lib/scheduling/useAlarmRouting.ios.ts` opens the screen for the state the engine reports.
 On Android, JavaScript still keeps track of this itself.
 
 ### Database Types

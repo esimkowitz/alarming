@@ -87,6 +87,7 @@ test('an existing alarm keeps all its other settings', async () => {
     repeat_days: '[1,2]',
     sound_id: 'bugle',
     volume: 0.4,
+    fade_in_seconds: 0,
     snooze_duration_minutes: 5,
     max_snoozes: 2,
     challenges: '[]',
