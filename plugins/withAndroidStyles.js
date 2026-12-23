@@ -4,7 +4,7 @@
  * This persists style changes across expo prebuild by modifying
  * styles.xml programmatically during the build process.
  */
-const { withAndroidStyles } = require('@expo/config-plugins');
+const { withAndroidStyles } = require('expo/config-plugins');
 
 module.exports = function withCustomAndroidStyles(config) {
   return withAndroidStyles(config, (config) => {

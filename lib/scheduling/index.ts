@@ -25,10 +25,3 @@ export type {
 
 // Re-export the event hook
 export { useAlarmEvent, addAlarmFiredListener } from 'expo-alarm';
-
-// Background task (may still be useful for other purposes)
-export {
-  registerBackgroundFetch,
-  unregisterBackgroundFetch,
-  getBackgroundFetchStatus,
-} from './backgroundTask';

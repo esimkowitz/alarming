@@ -23,10 +23,9 @@ import { useAlarmsStore } from '@/lib/stores/alarms';
 import { useSoundSelectionStore } from '@/lib/stores/soundSelection';
 import {
   DEFAULT_SETTINGS,
-  type ChallengeConfig,
+  type Challenge,
+  type ChallengeLevel,
   type ChallengeType,
-  type MathDifficulty,
-  type MemoryGridSize,
 } from '@/lib/types';
 import { formatRepeatDays } from '@/lib/utils/time';
 import { DiscardDialog } from './DiscardDialog';
@@ -53,28 +52,18 @@ const MAX_SNOOZES_OPTIONS: SelectOption[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].m
   label: n === 0 ? 'No snoozing' : `${n} time${n > 1 ? 's' : ''}`,
 }));
 
-const MATH_DIFFICULTY_OPTIONS: SelectOption[] = [
-  { value: 'easy', label: 'Easy (single digit)' },
-  { value: 'medium', label: 'Medium (two digit)' },
-];
-
-const MATH_COUNT_OPTIONS: SelectOption[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ({
-  value: String(n),
-  label: `${n} problem${n > 1 ? 's' : ''}`,
-}));
-
-const MEMORY_GRID_OPTIONS: SelectOption[] = [
-  { value: '3x4', label: '3x4 (6 pairs)' },
-  { value: '4x4', label: '4x4 (8 pairs)' },
-  { value: '4x6', label: '4x6 (12 pairs)' },
+const LEVEL_OPTIONS: SelectOption[] = [
+  { value: 'easy', label: 'Easy' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'hard', label: 'Hard' },
 ];
 
 const CHALLENGE_OPTIONS: {
-  type: ChallengeType;
+  type: ChallengeType | null;
   label: string;
   icon: keyof typeof MaterialIcons.glyphMap;
 }[] = [
-  { type: 'none', label: 'None', icon: 'alarm' },
+  { type: null, label: 'None', icon: 'alarm' },
   { type: 'math', label: 'Math Problems', icon: 'calculate' },
   { type: 'memory', label: 'Memory Game', icon: 'grid-view' },
   { type: 'qr', label: 'QR Code Scan', icon: 'qr-code' },
@@ -107,16 +96,11 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
   const [maxSnoozes, setMaxSnoozes] = useState(
     existingAlarm?.maxSnoozes ?? DEFAULT_SETTINGS.defaultMaxSnoozes
   );
-  const [challengeType, setChallengeType] = useState<ChallengeType>(
-    existingAlarm?.challengeType ?? DEFAULT_SETTINGS.defaultChallengeType
+  const [challenges, setChallenges] = useState<Challenge[]>(
+    existingAlarm?.challenges ?? DEFAULT_SETTINGS.defaultChallenges
   );
-  const [challengeConfig, setChallengeConfig] = useState<ChallengeConfig>(
-    existingAlarm?.challengeConfig ?? {
-      mathDifficulty: DEFAULT_SETTINGS.defaultMathDifficulty,
-      mathCount: DEFAULT_SETTINGS.defaultMathCount,
-      memoryGridSize: DEFAULT_SETTINGS.defaultMemoryGridSize,
-    }
-  );
+  // Alarms can hold several challenges, but the editor only offers one so far
+  const challenge = challenges.at(0);
   const [muteWhileSolving, setMuteWhileSolving] = useState(
     existingAlarm?.muteWhileSolving ?? DEFAULT_SETTINGS.defaultMuteWhileSolving
   );
@@ -146,8 +130,7 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
     volume,
     snoozeDurationMinutes,
     maxSnoozes,
-    challengeType,
-    challengeConfig,
+    challenges,
     muteWhileSolving,
   });
   formValuesRef.current = {
@@ -159,8 +142,7 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
     volume,
     snoozeDurationMinutes,
     maxSnoozes,
-    challengeType,
-    challengeConfig,
+    challenges,
     muteWhileSolving,
   };
 
@@ -175,8 +157,7 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
     volume: number;
     snoozeDurationMinutes: number;
     maxSnoozes: number;
-    challengeType: ChallengeType;
-    challengeConfig: ChallengeConfig;
+    challenges: Challenge[];
     muteWhileSolving: boolean;
   } | null>(null);
 
@@ -191,8 +172,7 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
       volume: existingAlarm.volume,
       snoozeDurationMinutes: existingAlarm.snoozeDurationMinutes,
       maxSnoozes: existingAlarm.maxSnoozes,
-      challengeType: existingAlarm.challengeType,
-      challengeConfig: existingAlarm.challengeConfig,
+      challenges: existingAlarm.challenges,
       muteWhileSolving: existingAlarm.muteWhileSolving,
     };
   }
@@ -217,10 +197,9 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
       c.volume !== i.volume ||
       c.snoozeDurationMinutes !== i.snoozeDurationMinutes ||
       c.maxSnoozes !== i.maxSnoozes ||
-      c.challengeType !== i.challengeType ||
       c.muteWhileSolving !== i.muteWhileSolving ||
       JSON.stringify(c.repeatDays) !== JSON.stringify(i.repeatDays) ||
-      JSON.stringify(c.challengeConfig) !== JSON.stringify(i.challengeConfig)
+      JSON.stringify(c.challenges) !== JSON.stringify(i.challenges)
     );
   }, [mode]);
 
@@ -235,8 +214,7 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
       volume: v.volume,
       snoozeDurationMinutes: v.snoozeDurationMinutes,
       maxSnoozes: v.maxSnoozes,
-      challengeType: v.challengeType,
-      challengeConfig: v.challengeConfig,
+      challenges: v.challenges,
       muteWhileSolving: v.muteWhileSolving,
     };
 
@@ -318,6 +296,13 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
     }
     // Android: No header buttons - uses default back arrow + FAB for save
   }, [navigation, isIOS26, accentColor, colors.tint, handleSave, handleCancel]);
+
+  const isSelected = (type: ChallengeType | null) => type === (challenge?.type ?? null);
+
+  const selectChallenge = (type: ChallengeType | null) => {
+    if (isSelected(type)) return;
+    setChallenges(type ? [{ type, level: challenge?.level ?? 'easy', targetIds: [] }] : []);
+  };
 
   const handleDelete = () => {
     const doDelete = () => {
@@ -473,22 +458,22 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
           </Text>
           <View style={[styles.groupedRows, { backgroundColor: colors.card }]}>
             {CHALLENGE_OPTIONS.map((option, index) => (
-              <View key={option.type}>
+              <View key={option.label}>
                 {index > 0 && (
                   <View style={[styles.rowDivider, { backgroundColor: colors.separator }]} />
                 )}
-                <Pressable style={styles.row} onPress={() => setChallengeType(option.type)}>
+                <Pressable style={styles.row} onPress={() => selectChallenge(option.type)}>
                   <View style={styles.challengeOption}>
                     <MaterialIcons
                       name={option.icon}
                       size={22}
-                      color={challengeType === option.type ? accentColor : colors.secondaryText}
+                      color={isSelected(option.type) ? accentColor : colors.secondaryText}
                     />
                     <Text style={[styles.rowLabel, { color: colors.text, marginLeft: 12 }]}>
                       {option.label}
                     </Text>
                   </View>
-                  {challengeType === option.type && (
+                  {isSelected(option.type) && (
                     <MaterialIcons name="check" size={22} color={accentColor} />
                   )}
                 </Pressable>
@@ -498,69 +483,30 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
         </View>
 
         {/* Challenge Configuration */}
-        {challengeType === 'math' && (
+        {(challenge?.type === 'math' || challenge?.type === 'memory') && (
           <View style={styles.section}>
             <Text style={[styles.sectionHeader, { color: colors.secondaryText }]}>
-              MATH SETTINGS
+              CHALLENGE SETTINGS
             </Text>
             <View style={[styles.groupedRows, { backgroundColor: colors.card }]}>
               <Select
-                label="Difficulty"
-                title="Difficulty"
-                value={challengeConfig.mathDifficulty ?? 'easy'}
+                label="Level"
+                title="Level"
+                value={challenge.level}
                 onValueChange={(value) =>
-                  setChallengeConfig({
-                    ...challengeConfig,
-                    mathDifficulty: value as MathDifficulty,
-                  })
+                  setChallenges([{ ...challenge, level: value as ChallengeLevel }])
                 }
-                options={MATH_DIFFICULTY_OPTIONS}
-                fieldName="mathDifficulty"
-              />
-            </View>
-            <View style={{ height: 12 }} />
-            <View style={[styles.groupedRows, { backgroundColor: colors.card }]}>
-              <Select
-                label="Problems"
-                title="Number of Problems"
-                value={String(challengeConfig.mathCount ?? DEFAULT_SETTINGS.defaultMathCount)}
-                onValueChange={(value) =>
-                  setChallengeConfig({ ...challengeConfig, mathCount: Number(value) })
-                }
-                options={MATH_COUNT_OPTIONS}
-                fieldName="mathCount"
+                options={LEVEL_OPTIONS}
+                fieldName="challengeLevel"
               />
             </View>
           </View>
         )}
 
-        {challengeType === 'memory' && (
+        {(challenge?.type === 'qr' || challenge?.type === 'nfc') && (
           <View style={styles.section}>
             <Text style={[styles.sectionHeader, { color: colors.secondaryText }]}>
-              MEMORY SETTINGS
-            </Text>
-            <View style={[styles.groupedRows, { backgroundColor: colors.card }]}>
-              <Select
-                label="Grid Size"
-                title="Grid Size"
-                value={challengeConfig.memoryGridSize ?? DEFAULT_SETTINGS.defaultMemoryGridSize}
-                onValueChange={(value) =>
-                  setChallengeConfig({
-                    ...challengeConfig,
-                    memoryGridSize: value as MemoryGridSize,
-                  })
-                }
-                options={MEMORY_GRID_OPTIONS}
-                fieldName="memoryGridSize"
-              />
-            </View>
-          </View>
-        )}
-
-        {(challengeType === 'qr' || challengeType === 'nfc') && (
-          <View style={styles.section}>
-            <Text style={[styles.sectionHeader, { color: colors.secondaryText }]}>
-              {challengeType === 'qr' ? 'QR CODE' : 'NFC TAG'} TARGETS
+              {challenge.type === 'qr' ? 'QR CODE' : 'NFC TAG'} TARGETS
             </Text>
             <Pressable
               style={[styles.row, { backgroundColor: colors.card }]}
@@ -575,15 +521,15 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
               <Text style={[styles.rowLabel, { color: colors.text }]}>Select Targets</Text>
               <View style={styles.rowRight}>
                 <Text style={[styles.rowValue, { color: colors.secondaryText }]}>
-                  {(challengeConfig.targetIds?.length ?? 0) > 0
-                    ? `${challengeConfig.targetIds!.length} selected`
+                  {challenge.targetIds.length > 0
+                    ? `${challenge.targetIds.length} selected`
                     : 'None'}
                 </Text>
                 <MaterialIcons name="chevron-right" size={20} color={colors.secondaryText} />
               </View>
             </Pressable>
             <Text style={[styles.helperText, { color: colors.secondaryText }]}>
-              {challengeType === 'qr'
+              {challenge.type === 'qr'
                 ? 'Scan a QR code to dismiss the alarm'
                 : 'Tap an NFC tag to dismiss the alarm'}
             </Text>
@@ -591,7 +537,7 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
         )}
 
         {/* Mute While Solving */}
-        {challengeType !== 'none' && (
+        {challenge && (
           <View style={styles.section}>
             <View style={[styles.row, { backgroundColor: colors.card }]}>
               <View style={styles.switchLabelContainer}>

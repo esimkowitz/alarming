@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { eq } from 'drizzle-orm';
 import { randomUUID } from 'expo-crypto';
 import { db, schema } from '../db';
-import { Alarm, parseAlarm, DEFAULT_SETTINGS } from '../types';
+import { Alarm, parseAlarm, serializeAlarm, DEFAULT_SETTINGS } from '../types';
 import { scheduleAlarm, cancelAlarm, rescheduleAlarm } from '../scheduling';
 
 interface AlarmsState {
@@ -43,21 +43,14 @@ export const useAlarmsStore = create<AlarmsState>((set, get) => ({
       snoozeDurationMinutes:
         partial.snoozeDurationMinutes ?? DEFAULT_SETTINGS.defaultSnoozeDurationMinutes,
       maxSnoozes: partial.maxSnoozes ?? DEFAULT_SETTINGS.defaultMaxSnoozes,
-      challengeType: partial.challengeType ?? DEFAULT_SETTINGS.defaultChallengeType,
-      challengeConfig: partial.challengeConfig ?? {},
+      challenges: partial.challenges ?? DEFAULT_SETTINGS.defaultChallenges,
       muteWhileSolving: partial.muteWhileSolving ?? DEFAULT_SETTINGS.defaultMuteWhileSolving,
       createdAt: now,
       updatedAt: now,
     };
 
     // Insert into database
-    db.insert(schema.alarms)
-      .values({
-        ...alarm,
-        repeatDays: JSON.stringify(alarm.repeatDays),
-        challengeConfig: JSON.stringify(alarm.challengeConfig),
-      })
-      .run();
+    db.insert(schema.alarms).values(serializeAlarm(alarm)).run();
 
     set((state) => ({ alarms: [...state.alarms, alarm] }));
 
@@ -82,11 +75,7 @@ export const useAlarmsStore = create<AlarmsState>((set, get) => ({
 
     // Update in database
     db.update(schema.alarms)
-      .set({
-        ...updatedAlarm,
-        repeatDays: JSON.stringify(updatedAlarm.repeatDays),
-        challengeConfig: JSON.stringify(updatedAlarm.challengeConfig),
-      })
+      .set(serializeAlarm(updatedAlarm))
       .where(eq(schema.alarms.id, id))
       .run();
 

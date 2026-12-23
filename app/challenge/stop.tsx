@@ -26,9 +26,10 @@ export default function StopIntentHandler() {
     }
 
     const alarm = useAlarmsStore.getState().alarms.find((a) => a.id === alarmId);
-    console.log('[StopIntent] Found alarm:', alarm?.id, 'challengeType:', alarm?.challengeType);
+    const challenge = alarm?.challenges.at(0);
+    console.log('[StopIntent] Found alarm:', alarm?.id, 'challenge:', challenge?.type);
 
-    if (!alarm || !alarm.challengeType || alarm.challengeType === 'none') {
+    if (!alarm || !challenge) {
       console.log('[StopIntent] No challenge configured, going home');
       router.replace('/');
       return;
@@ -49,9 +50,9 @@ export default function StopIntentHandler() {
       console.warn('[StopIntent] Failed to schedule challenge snooze:', error);
     });
 
-    console.log('[StopIntent] Redirecting to challenge:', alarm.challengeType);
+    console.log('[StopIntent] Redirecting to challenge:', challenge.type);
     // Navigate to the actual challenge screen
-    router.replace(`/challenge/${alarm.challengeType}?alarmId=${alarmId}`);
+    router.replace(`/challenge/${challenge.type}?alarmId=${alarmId}`);
   }, [alarmId]);
 
   // Show loading while redirecting

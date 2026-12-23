@@ -33,7 +33,7 @@ components/             # Reusable components
 
 lib/
 ├── audio/              # Audio playback utilities
-├── db/                 # Drizzle schema and DB init
+├── db/                 # Drizzle schema, migrations and DB init
 ├── scheduling/         # Alarm scheduling logic
 ├── stores/             # Zustand stores (alarms, targets, settings, activeAlarm)
 ├── utils/              # Utilities (time formatting)
@@ -93,6 +93,21 @@ parseAlarm(dbAlarm); // DB row → runtime Alarm
 serializeAlarm(alarm); // runtime Alarm → DB row
 ```
 
+An alarm's `challenges` is an ordered list; an empty list means no challenge.
+
+### Database Changes
+
+Never edit the tables by hand or change a migration that has shipped. Change `lib/db/schema.ts`,
+run `task db:migration -- --name <name>`, and commit the SQL and generated files. If the change
+needs existing data converted, add the SQL to the new migration and cover it in
+`lib/db/migrate.test.ts`.
+
+### Tests
+
+Unit tests sit next to the code as `*.test.ts`. Tests that touch the database run against real
+SQLite through `__mocks__/expo-sqlite.ts`. Don't put tests in `app/`: Expo Router treats every file
+there as a route.
+
 ### Component Styling
 
 - Use `StyleSheet.create()` at bottom of file
@@ -119,7 +134,7 @@ const colors = Colors[colorScheme];
 
 ### New Alarm Field
 
-1. Add column in `lib/db/schema.ts`
+1. Add column in `lib/db/schema.ts` and create a migration (see Database Changes)
 2. Add to `Alarm` interface in `lib/types.ts`
 3. Update store actions in `lib/stores/alarms.ts`
 4. Add UI in `components/AlarmEditor.tsx`
@@ -136,6 +151,8 @@ Available tasks from `Taskfile.yml` are automatically indexed on session start a
 
 - `task ios` / `task android` - Build and run the app
 - `task typecheck` - Run TypeScript type checking
+- `task test` - Run unit tests
+- `task db:migration -- --name <name>` - Create a migration after changing the schema
 - `task lint` / `task lint:fix` - Run ESLint
 - `task format` / `task format:check` - Run Prettier
 

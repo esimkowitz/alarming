@@ -18,14 +18,31 @@ tasks:
     cmds:
       - pnpm tsx scripts/generate-sounds.ts
 
+  generate:migrations:
+    desc: Generate the embedded migrations from lib/db/migrations
+    sources:
+      - lib/db/migrations/**/*
+      - scripts/generate-migrations.ts
+    generates:
+      - lib/db/migrations.generated.ts
+    cmds:
+      - pnpm tsx scripts/generate-migrations.ts
+
+  db:migration:
+    desc: Create a migration after changing lib/db/schema.ts (task db:migration -- --name add_thing)
+    cmds:
+      - pnpm drizzle-kit generate {{.CLI_ARGS}}
+      - task: generate:migrations
+
   generate:icons:
     desc: Generate Android icons and misc assets from Icon Composer source
     aliases:
       - icons
     sources:
-      - assets/images/icon.png
+      - assets/images/app-icon.icon/**/*
       - scripts/generate-icons.ts
     generates:
+      - assets/images/icon.png
       - assets/images/adaptive-icon.png
       - assets/images/monochrome-icon.png
       - assets/images/favicon.png
@@ -36,6 +53,7 @@ tasks:
     desc: Run all code generation tasks
     deps:
       - generate:sounds
+      - generate:migrations
 
   build:plugin:
     desc: Build expo-alarm config plugin
@@ -125,6 +143,24 @@ tasks:
     desc: Run TypeScript type checking
     cmds:
       - pnpm tsc
+
+  test:
+    desc: Run unit tests (task test -- --watch)
+    cmds:
+      - pnpm jest {{.CLI_ARGS}}
+
+  doctor:
+    desc: Check the project for common Expo problems
+    cmds:
+      - pnpm dlx expo-doctor@latest
+
+  generate:check:
+    desc: Check that generated files match their sources
+    cmds:
+      - pnpm drizzle-kit check
+      - task: generate
+      - task: build:plugin
+      - git diff --exit-code
 
   lint:
     desc: Run ESLint
