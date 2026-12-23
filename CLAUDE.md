@@ -175,8 +175,8 @@ const colors = Colors[colorScheme];
 2. Write a component in `components/challenges/` that takes `ChallengeProps` and calls `onStep` each time
    something is right. The frame around it counts, gives more time and moves on.
 3. Register it in `components/challenges/index.ts` with its number of steps
-4. Offer it in `app/alarm/challenges.tsx`, name it in `ChallengeTile`, and give it a `ChallengeIcon` and
-   its colors in `Colors.challenges`
+4. Offer it in `app/alarm/challenges.tsx`, describe it and its levels in `lib/challenges/info.ts`, name it
+   in `ChallengeTile`, and give it a `ChallengeIcon` and its colors in `Colors.challenges`
 5. Keep its rules in `lib/challenges/`, without React, and test them there
 
 ### New Alarm Field
