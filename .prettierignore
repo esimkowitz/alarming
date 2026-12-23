@@ -5,4 +5,7 @@ ios/
 dist/
 *.lock
 *.log
-lib/sounds.generated.ts
+lib/*.generated.ts
+lib/db/*.generated.ts
+lib/db/migrations/meta/
+pnpm-lock.yaml

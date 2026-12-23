@@ -15,12 +15,7 @@ export const alarms = sqliteTable('alarms', {
   snoozeDurationMinutes: integer('snooze_duration_minutes').notNull().default(10),
   maxSnoozes: integer('max_snoozes').notNull().default(3), // 0-10
 
-  challengeType: text('challenge_type', {
-    enum: ['none', 'qr', 'nfc', 'math', 'memory'],
-  })
-    .notNull()
-    .default('none'),
-  challengeConfig: text('challenge_config').notNull().default('{}'), // JSON object
+  challenges: text('challenges').notNull().default('[]'), // JSON array of Challenge, in order
 
   muteWhileSolving: integer('mute_while_solving', { mode: 'boolean' }).notNull().default(true),
 
@@ -37,6 +32,18 @@ export const scanTargets = sqliteTable('scan_targets', {
   createdAt: text('created_at').notNull(),
 });
 
+// Finished wake-ups, for the streak and history. Keeps its own copy of the
+// alarm's details so history survives the alarm being edited or deleted.
+export const wakeEvents = sqliteTable('wake_events', {
+  id: text('id').primaryKey(),
+  alarmId: text('alarm_id').notNull(),
+  alarmLabel: text('alarm_label').notNull(),
+  rangAt: text('rang_at'), // Null when the app never learned the exact time
+  challengeStartedAt: text('challenge_started_at'),
+  finishedAt: text('finished_at').notNull(),
+  challenges: text('challenges').notNull().default('[]'), // JSON array of Challenge
+});
+
 // Settings table (key-value store)
 export const settings = sqliteTable('settings', {
   key: text('key').primaryKey(),
@@ -48,4 +55,6 @@ export type Alarm = typeof alarms.$inferSelect;
 export type NewAlarm = typeof alarms.$inferInsert;
 export type ScanTarget = typeof scanTargets.$inferSelect;
 export type NewScanTarget = typeof scanTargets.$inferInsert;
+export type WakeEvent = typeof wakeEvents.$inferSelect;
+export type NewWakeEvent = typeof wakeEvents.$inferInsert;
 export type Setting = typeof settings.$inferSelect;

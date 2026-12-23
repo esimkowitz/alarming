@@ -1,22 +1,20 @@
 import type { Alarm as DbAlarm, ScanTarget as DbScanTarget } from './db/schema';
 
 // Challenge types
-export type ChallengeType = 'none' | 'qr' | 'nfc' | 'math' | 'memory';
-export type MathDifficulty = 'easy' | 'medium';
-export type MemoryGridSize = '3x4' | '4x4' | '4x6';
+export type ChallengeType = 'math' | 'memory' | 'qr' | 'nfc';
+export type ChallengeLevel = 'easy' | 'medium' | 'hard';
 export type ScanTargetType = 'qr' | 'nfc';
 
-export interface ChallengeConfig {
-  targetIds?: string[];
-  mathDifficulty?: MathDifficulty;
-  mathCount?: number;
-  memoryGridSize?: MemoryGridSize;
+export interface Challenge {
+  type: ChallengeType;
+  level: ChallengeLevel;
+  targetIds: string[]; // Accepted scan targets, for QR and NFC
 }
 
 // Parsed alarm (with JSON fields parsed)
-export interface Alarm extends Omit<DbAlarm, 'repeatDays' | 'challengeConfig'> {
+export interface Alarm extends Omit<DbAlarm, 'repeatDays' | 'challenges'> {
   repeatDays: number[];
-  challengeConfig: ChallengeConfig;
+  challenges: Challenge[]; // In the order they must be completed. Empty = no challenge
 }
 
 // Re-export database types
@@ -37,10 +35,7 @@ export interface ActiveAlarmState {
 
 // Settings/defaults
 export interface AppSettings {
-  defaultChallengeType: ChallengeType;
-  defaultMathDifficulty: MathDifficulty;
-  defaultMathCount: number;
-  defaultMemoryGridSize: MemoryGridSize;
+  defaultChallenges: Challenge[];
   defaultSnoozeDurationMinutes: number;
   defaultMaxSnoozes: number;
   defaultMuteWhileSolving: boolean;
@@ -51,10 +46,7 @@ export interface AppSettings {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  defaultChallengeType: 'none',
-  defaultMathDifficulty: 'easy',
-  defaultMathCount: 3,
-  defaultMemoryGridSize: '3x4',
+  defaultChallenges: [],
   defaultSnoozeDurationMinutes: 10,
   defaultMaxSnoozes: 3,
   defaultMuteWhileSolving: true,
@@ -69,7 +61,7 @@ export function parseAlarm(dbAlarm: DbAlarm): Alarm {
   return {
     ...dbAlarm,
     repeatDays: JSON.parse(dbAlarm.repeatDays) as number[],
-    challengeConfig: JSON.parse(dbAlarm.challengeConfig) as ChallengeConfig,
+    challenges: JSON.parse(dbAlarm.challenges) as Challenge[],
   };
 }
 
@@ -78,6 +70,6 @@ export function serializeAlarm(alarm: Alarm): DbAlarm {
   return {
     ...alarm,
     repeatDays: JSON.stringify(alarm.repeatDays),
-    challengeConfig: JSON.stringify(alarm.challengeConfig),
+    challenges: JSON.stringify(alarm.challenges),
   };
 }
