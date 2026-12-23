@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { ChallengeFrame } from '@/components/ChallengeFrame';
-import { CHALLENGE_KINDS, useSteps } from '@/components/challenges';
+import { useChallengeRun } from '@/components/challenges/useChallengeRun';
 import { finishChallenge, giveMoreTime } from '@/lib/scheduling/challenge';
 import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
 import { useAlarmsStore } from '@/lib/stores/alarms';
@@ -21,18 +21,15 @@ export default function ChallengeScreen() {
     setNumber(activeAlarm.challengesDone);
   }
 
-  const challenge = challenges?.at(number);
-  const total = challenge ? CHALLENGE_KINDS[challenge.type].steps(challenge) : 1;
-  const { done, onStep } = useSteps({
+  const { Component, props, done, total } = useChallengeRun({
+    challenge: challenges?.at(number),
     number,
-    total,
     onProgress: () => void giveMoreTime(alarmId).catch(console.error),
     onFinish: () =>
       void finishChallenge(alarmId, number, number + 1 === challenges?.length).catch(console.error),
   });
 
-  if (!challenges || !challenge) return null;
-  const { Component } = CHALLENGE_KINDS[challenge.type];
+  if (!challenges || !Component || !props) return null;
 
   return (
     <ChallengeFrame
@@ -43,7 +40,7 @@ export default function ChallengeScreen() {
       deadline={activeAlarm?.challengeDeadline}
       soundIsQuiet={activeAlarm?.soundIsQuiet}
     >
-      <Component key={number} challenge={challenge} done={done} total={total} onStep={onStep} />
+      <Component key={number} {...props} />
     </ChallengeFrame>
   );
 }

@@ -5,10 +5,9 @@ import { pairsFor } from '@/lib/challenges/memory';
 import type { Challenge, ChallengeType } from '@/lib/types';
 import { MathChallenge } from './MathChallenge';
 import { MemoryChallenge } from './MemoryChallenge';
+import { ScanChallenge } from './ScanChallenge';
 import { StandIn } from './StandIn';
 import type { ChallengeProps } from './types';
-
-export { useSteps } from './useSteps';
 
 interface ChallengeKind {
   Component: ComponentType<ChallengeProps>;
@@ -20,6 +19,6 @@ interface ChallengeKind {
 export const CHALLENGE_KINDS: Record<ChallengeType, ChallengeKind> = {
   math: { Component: MathChallenge, steps: () => SUMS_PER_CHALLENGE, isBuilt: true },
   memory: { Component: MemoryChallenge, steps: ({ level }) => pairsFor(level), isBuilt: true },
-  qr: { Component: StandIn, steps: () => 1, isBuilt: false },
+  qr: { Component: ScanChallenge, steps: () => 1, isBuilt: true },
   nfc: { Component: StandIn, steps: () => 1, isBuilt: false },
 };

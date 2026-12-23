@@ -121,6 +121,10 @@ serializeAlarm(alarm); // runtime Alarm → DB row
 
 An alarm's `challenges` is an ordered list; an empty list means no challenge.
 
+A challenge must never be a dead end. One that needs a thing or a permission calls `onSums` when that is
+missing, and five sums take its place (`useChallengeRun`). `Detour` is the page that offers them. The engine
+does not notice: it only counts challenges.
+
 ### Database Changes
 
 Never edit the tables by hand or change a migration that has shipped. Change `lib/db/schema.ts`,
@@ -144,6 +148,7 @@ every text and background pair is readable, so add new pairs there.
 - `DoubleVision` is text seen double, and gets sharper as a challenge is solved.
 - `BellSwitch` turns an alarm on and off, and is a switch for VoiceOver.
 - `WakeLayout` places the text, clock and buttons of a screen that wakes someone up.
+- `useFrameColors` gives a challenge its own dark background, and `ScanCamera` is the round camera.
 - `ChoiceList` is a headline with colored rows that each open a screen.
 - `SettingRow` is one line of the editor or Settings. What comes and goes with another setting goes last, so that
   nothing moves under a finger.

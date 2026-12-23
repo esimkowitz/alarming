@@ -10,4 +10,6 @@ export interface ChallengeProps {
   done: number;
   total: number;
   onStep: () => void;
+  /** It cannot be done, so go on with sums instead */
+  onSums: () => void;
 }

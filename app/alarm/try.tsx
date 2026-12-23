@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { ChallengeFrame } from '@/components/ChallengeFrame';
-import { CHALLENGE_KINDS, useSteps } from '@/components/challenges';
+import { useChallengeRun } from '@/components/challenges/useChallengeRun';
 import type { Challenge } from '@/lib/types';
 
 /** Long enough to see it in focus */
@@ -14,10 +14,12 @@ export default function TryScreen() {
   const params = useLocalSearchParams<{ challenge: string }>();
   const [challenge] = useState(() => JSON.parse(params.challenge) as Challenge);
 
-  const { Component, steps } = CHALLENGE_KINDS[challenge.type];
-  const total = steps(challenge);
   const [isDone, setIsDone] = useState(false);
-  const { done, onStep } = useSteps({ number: 0, total, onFinish: () => setIsDone(true) });
+  const { Component, props, done, total } = useChallengeRun({
+    challenge,
+    number: 0,
+    onFinish: () => setIsDone(true),
+  });
 
   useEffect(() => {
     if (!isDone) return;
@@ -29,7 +31,7 @@ export default function TryScreen() {
     <>
       <Stack.Screen options={{ headerShown: false, animation: 'fade', gestureEnabled: false }} />
       <ChallengeFrame number={0} count={1} done={done} total={total} onClose={() => router.back()}>
-        <Component challenge={challenge} done={done} total={total} onStep={onStep} />
+        {Component && props && <Component {...props} />}
       </ChallengeFrame>
     </>
   );

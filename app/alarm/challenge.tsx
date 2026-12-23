@@ -1,5 +1,5 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -8,6 +8,7 @@ import { ChallengeIcon } from '@/components/ChallengeIcon';
 import { CHALLENGE_KINDS } from '@/components/challenges';
 import { DeleteRow } from '@/components/DeleteRow';
 import { OutlineButton } from '@/components/OutlineButton';
+import { SettingRow } from '@/components/SettingRow';
 import { Select } from '@/components/ui';
 import { useColorScheme } from '@/components/useColorScheme';
 import { usePageLayout } from '@/components/usePageLayout';
@@ -16,7 +17,11 @@ import { displayText, Fonts } from '@/constants/Fonts';
 import { belowSideStatus } from '@/constants/Layout';
 import { PLACES, putChallenge, removeChallenge } from '@/lib/challenges/choose';
 import { CHALLENGE_INFO } from '@/lib/challenges/info';
+import { codesOf, scannable, withCode } from '@/lib/challenges/scan';
+import { kindOf } from '@/lib/codes/describe';
+import { useTargetsStore } from '@/lib/stores';
 import { useChallengeChoiceStore } from '@/lib/stores/challengeChoice';
+import { useNewCodeStore } from '@/lib/stores/newCode';
 import type { Challenge, ChallengeLevel, ChallengeType } from '@/lib/types';
 
 const LEVELS: { level: ChallengeLevel; label: string }[] = [
@@ -38,8 +43,9 @@ export default function ChallengeSettingsScreen() {
   const found = chosen.findIndex((challenge) => challenge.type === type);
   // Not again after adding it, or the buttons would change while the screen closes
   const [isNew] = useState(found < 0);
-  const [challenge, setChallenge] = useState<Challenge>(
-    () => chosen[found] ?? { type, level: 'easy', targetIds: [] }
+  const allCodes = useTargetsStore((state) => state.targets);
+  const [challenge, setChallenge] = useState<Challenge>(() =>
+    withCode(chosen[found] ?? { type, level: 'easy', targetIds: [] }, allCodes)
   );
   const [place, setPlace] = useState(found < 0 ? chosen.length : found);
   const others = removeChallenge(chosen, type).length;
@@ -51,6 +57,32 @@ export default function ChallengeSettingsScreen() {
     if (!isNew) choose({ challenges: putChallenge(chosen, changed, to) });
   };
   const leave = () => (from === 'list' ? router.dismiss(2) : router.back());
+
+  const codes = type === 'qr' ? scannable(allCodes) : [];
+  const needsCode = type === 'qr' && codesOf(challenge, allCodes).length === 0;
+  const isAddingCode = useRef(false);
+  const addCode = () => {
+    isAddingCode.current = true;
+    useNewCodeStore.setState({ addedId: null });
+    router.push('/code/new');
+  };
+  // Coming back with a new code, which is the one that was wanted. One added in Settings is not.
+  useFocusEffect(
+    useCallback(() => {
+      if (!isAddingCode.current) return;
+      isAddingCode.current = false;
+      const { addedId } = useNewCodeStore.getState();
+      if (!addedId) return;
+      setChallenge((current) => ({ ...current, targetIds: [addedId] }));
+      if (isNew) return;
+      const saved = useChallengeChoiceStore.getState().choice?.challenges ?? [];
+      choose({
+        challenges: saved.map((each) =>
+          each.type === type ? { ...each, targetIds: [addedId] } : each
+        ),
+      });
+    }, [type, isNew, choose])
+  );
 
   // The chosen level runs under the side column of an iPhone Duo, but not under its status icons
   const rowsTop = insets.right > 0 ? belowSideStatus(isWide) : paddingTop;
@@ -81,7 +113,7 @@ export default function ChallengeSettingsScreen() {
     <>
       {levels &&
         LEVELS.map(({ level, label }) => (
-          <LevelRow
+          <ChoiceRow
             key={level}
             label={label}
             example={levels[level]}
@@ -91,7 +123,24 @@ export default function ChallengeSettingsScreen() {
             onPress={() => change({ ...challenge, level }, place)}
           />
         ))}
+      {codes.map((code) => (
+        <ChoiceRow
+          key={code.id}
+          label={code.name}
+          example={kindOf(code)}
+          isChosen={challenge.targetIds.includes(code.id)}
+          chosenColors={tile}
+          rightInset={insets.right}
+          onPress={() => change({ ...challenge, targetIds: [code.id] }, place)}
+        />
+      ))}
+      {needsCode && (
+        <Text style={[styles.needsCode, { color: colors.text, marginRight: insets.right + 24 }]}>
+          You need a code first. Use one that’s already on something at home, or print your own.
+        </Text>
+      )}
       <View style={[styles.rows, { paddingRight: insets.right + 24 }]}>
+        {codes.length > 0 && <SettingRow label="Use a new code" opens="screen" onPress={addCode} />}
         {others > 0 && (
           <Select
             label="When you do it"
@@ -118,7 +167,7 @@ export default function ChallengeSettingsScreen() {
 
   const actions = (
     <View style={styles.actions}>
-      {CHALLENGE_KINDS[type].isBuilt && (
+      {CHALLENGE_KINDS[type].isBuilt && !needsCode && (
         <OutlineButton
           title="Try it"
           onPress={() =>
@@ -129,13 +178,17 @@ export default function ChallengeSettingsScreen() {
           }
         />
       )}
-      <BigButton
-        title={isNew ? 'Add to alarm' : 'Done'}
-        onPress={() => {
-          if (isNew) choose({ challenges: putChallenge(chosen, challenge, place) });
-          leave();
-        }}
-      />
+      {needsCode ? (
+        <BigButton title="Add a code" onPress={addCode} />
+      ) : (
+        <BigButton
+          title={isNew ? 'Add to alarm' : 'Done'}
+          onPress={() => {
+            choose({ challenges: putChallenge(chosen, challenge, place) });
+            leave();
+          }}
+        />
+      )}
     </View>
   );
 
@@ -167,7 +220,7 @@ export default function ChallengeSettingsScreen() {
   );
 }
 
-interface LevelRowProps {
+interface ChoiceRowProps {
   label: string;
   example: string;
   isChosen: boolean;
@@ -177,7 +230,15 @@ interface LevelRowProps {
   onPress: () => void;
 }
 
-function LevelRow({ label, example, isChosen, chosenColors, rightInset, onPress }: LevelRowProps) {
+/** A level or a code */
+function ChoiceRow({
+  label,
+  example,
+  isChosen,
+  chosenColors,
+  rightInset,
+  onPress,
+}: ChoiceRowProps) {
   const colors = Colors[useColorScheme()];
   const text = isChosen ? chosenColors.text : colors.text;
 
@@ -194,7 +255,12 @@ function LevelRow({ label, example, isChosen, chosenColors, rightInset, onPress 
       accessibilityState={{ checked: isChosen }}
       accessibilityLabel={`${label}, ${example}`}
     >
-      <Text style={[isChosen ? styles.strong : styles.plain, { color: text }]}>{label}</Text>
+      <Text
+        style={[styles.label, isChosen ? styles.strong : styles.plain, { color: text }]}
+        numberOfLines={1}
+      >
+        {label}
+      </Text>
       <Text style={[styles.example, { color: text }]} numberOfLines={1} adjustsFontSizeToFit>
         {example}
       </Text>
@@ -253,6 +319,9 @@ const styles = StyleSheet.create({
     paddingLeft: 24,
     paddingVertical: 8,
   },
+  label: {
+    flexShrink: 1,
+  },
   plain: {
     fontFamily: Fonts.regular,
     fontSize: 19,
@@ -266,6 +335,11 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.regular,
     fontSize: 17,
     textAlign: 'right',
+  },
+  needsCode: {
+    fontFamily: Fonts.regular,
+    fontSize: 19,
+    marginLeft: 24,
   },
   rows: {
     marginTop: 16,
