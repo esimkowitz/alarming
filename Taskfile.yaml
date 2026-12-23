@@ -33,12 +33,6 @@ tasks:
     cmds:
       - pnpm tsx scripts/generate-icons.ts
 
-  optimize:icons:
-    desc: Shrink the app icon's SVG layers with SVGO (run after editing them)
-    cmds:
-      - pnpm dlx svgo@4 --config svgo.config.mjs assets/images/app-icon.icon/Assets
-      - task: generate:icons
-
   generate:
     desc: Run all code generation tasks
     deps:
