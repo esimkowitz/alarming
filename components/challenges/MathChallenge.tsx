@@ -123,6 +123,9 @@ const styles = StyleSheet.create({
   },
   fill: {
     flex: 1,
+    // Folding a phone turns the halves into a stack, and the layout engine then keeps the old width
+    // as the height to start from. Without this, the number pad ends up below the screen.
+    flexShrink: 1,
   },
   question: {
     alignItems: 'center',
