@@ -1,22 +1,24 @@
 import { Stack } from 'expo-router';
 import { Platform } from 'react-native';
 
-import { isIOS26OrLater } from '@/lib/ios';
-
-const isIOS26 = Platform.OS === 'ios' && isIOS26OrLater();
+import { useColorScheme } from '@/components/useColorScheme';
+import Colors from '@/constants/Colors';
 
 export default function AlarmLayout() {
+  const colors = Colors[useColorScheme()];
+
   return (
     <Stack
       screenOptions={{
-        headerTransparent: Platform.OS === 'ios',
-        headerBlurEffect: isIOS26 ? undefined : 'regular',
+        // The screens show their own headlines
+        headerTitle: '',
+        headerBackButtonDisplayMode: 'minimal',
+        headerTintColor: colors.text,
+        headerShadowVisible: false,
+        ...(Platform.OS === 'ios'
+          ? { headerTransparent: true }
+          : { headerStyle: { backgroundColor: colors.background } }),
       }}
-    >
-      <Stack.Screen name="new" options={{ title: 'New Alarm' }} />
-      <Stack.Screen name="[id]" options={{ title: 'Edit Alarm' }} />
-      <Stack.Screen name="sound" options={{ title: 'Alarm Sound' }} />
-      <Stack.Screen name="select" options={{ title: 'Select' }} />
-    </Stack>
+    />
   );
 }

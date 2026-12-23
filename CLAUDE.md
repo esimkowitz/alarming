@@ -27,7 +27,7 @@ app/                    # Expo Router screens (file path = route)
 └── (session)/          # Shown because of an alarm: ringing/, challenge/ and awake (wake-up check)
 
 components/             # Reusable components
-├── ui/                 # Platform-adaptive components (TimePicker, Select, Slider, Switch)
+├── ui/                 # Platform-adaptive components (TimePicker, Select, PopupMenu, Slider, Switch)
 └── *.tsx               # Shared components (AlarmEditor, AlarmBand, ClockFace, etc.)
 
 lib/
@@ -140,6 +140,9 @@ every text and background pair is readable, so add new pairs there.
 - `DoubleVision` is text seen double, and gets sharper as a challenge is solved.
 - `BellSwitch` turns an alarm on and off, and is a switch for VoiceOver.
 - `WakeLayout` places the text, clock and buttons of a screen that wakes someone up.
+- `SettingRow` is one line of the editor. What comes and goes with another setting goes last, so that
+  nothing moves under a finger.
+- `SoundShape` draws a sound. `task generate:sounds` measures the shapes from the files.
 
 Use native controls for entering or choosing a value, and our own look for seeing alarms and waking up.
 
@@ -167,7 +170,7 @@ const colors = Colors[colorScheme];
 
 1. Add to `ChallengeType` union in `lib/types.ts`
 2. Create screen in `app/(session)/challenge/`
-3. Update `AlarmEditor` to configure it
+3. Add it to `ChallengeTile`, where the editor offers it
 4. Update ringing screen to route to it
 
 ### New Alarm Field

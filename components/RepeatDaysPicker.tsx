@@ -1,7 +1,17 @@
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Colors from '@/constants/Colors';
+import Animated, {
+  interpolate,
+  interpolateColor,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
+
+import Colors, { Brand } from '@/constants/Colors';
+import { Fonts } from '@/constants/Fonts';
 import { useColorScheme } from './useColorScheme';
-import { useAccentColor } from './useAccentColor';
 
 interface RepeatDaysPickerProps {
   selectedDays: number[];
@@ -9,56 +19,45 @@ interface RepeatDaysPickerProps {
 }
 
 const DAYS = [
-  { index: 0, short: 'S', label: 'Sunday' },
-  { index: 1, short: 'M', label: 'Monday' },
-  { index: 2, short: 'T', label: 'Tuesday' },
-  { index: 3, short: 'W', label: 'Wednesday' },
-  { index: 4, short: 'T', label: 'Thursday' },
-  { index: 5, short: 'F', label: 'Friday' },
-  { index: 6, short: 'S', label: 'Saturday' },
+  { index: 1, label: 'Monday' },
+  { index: 2, label: 'Tuesday' },
+  { index: 3, label: 'Wednesday' },
+  { index: 4, label: 'Thursday' },
+  { index: 5, label: 'Friday' },
+  { index: 6, label: 'Saturday' },
+  { index: 0, label: 'Sunday' },
 ];
 
-export function RepeatDaysPicker({ selectedDays, onDaysChange }: RepeatDaysPickerProps) {
-  const colorScheme = useColorScheme() ?? 'light';
-  const colors = Colors[colorScheme];
-  const accentColor = useAccentColor();
+const SHORT = 12;
+const TALL = 30;
 
-  const toggleDay = (dayIndex: number) => {
-    if (selectedDays.includes(dayIndex)) {
-      onDaysChange(selectedDays.filter((d) => d !== dayIndex));
-    } else {
-      onDaysChange([...selectedDays, dayIndex].sort((a, b) => a - b));
-    }
-  };
+/** The days an alarm repeats: a tall red mark for each, a short grey one for the others. */
+export function RepeatDaysPicker({ selectedDays, onDaysChange }: RepeatDaysPickerProps) {
+  const colors = Colors[useColorScheme()];
+
+  const toggleDay = (day: number) =>
+    onDaysChange(
+      selectedDays.includes(day)
+        ? selectedDays.filter((selected) => selected !== day)
+        : [...selectedDays, day].sort((a, b) => a - b)
+    );
 
   return (
-    <View style={styles.container}>
-      {DAYS.map((day) => {
-        const isSelected = selectedDays.includes(day.index);
+    <View style={styles.days}>
+      {DAYS.map(({ index, label }) => {
+        const isSelected = selectedDays.includes(index);
         return (
           <Pressable
-            key={day.index}
-            style={[
-              styles.dayButton,
-              {
-                backgroundColor: isSelected ? accentColor : 'transparent',
-                borderColor: isSelected ? accentColor : colors.separator,
-              },
-            ]}
-            onPress={() => toggleDay(day.index)}
+            key={index}
+            style={({ pressed }) => [styles.day, pressed && styles.pressed]}
+            onPress={() => toggleDay(index)}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: isSelected }}
-            accessibilityLabel={day.label}
+            accessibilityLabel={label}
           >
-            <Text
-              style={[
-                styles.dayText,
-                {
-                  color: isSelected ? colors.background : colors.text,
-                },
-              ]}
-            >
-              {day.short}
+            <Mark isSelected={isSelected} />
+            <Text style={[styles.letter, { color: colors.text }]} maxFontSizeMultiplier={1.6}>
+              {label[0]}
             </Text>
           </Pressable>
         );
@@ -67,22 +66,56 @@ export function RepeatDaysPicker({ selectedDays, onDaysChange }: RepeatDaysPicke
   );
 }
 
+/** Grows when its day is chosen and shrinks back when it is not. Calmer than the bell: there are seven. */
+function Mark({ isSelected }: { isSelected: boolean }) {
+  const { unfilled } = Colors[useColorScheme()];
+  const reduceMotion = useReducedMotion();
+  const progress = useSharedValue(isSelected ? 1 : 0);
+
+  useEffect(() => {
+    const target = isSelected ? 1 : 0;
+    progress.set(reduceMotion ? target : withSpring(target, { damping: 26, stiffness: 260 }));
+  }, [isSelected, progress, reduceMotion]);
+
+  const mark = useAnimatedStyle(() => ({
+    height: interpolate(progress.get(), [0, 1], [SHORT, TALL]),
+    backgroundColor: interpolateColor(progress.get(), [0, 1], [unfilled, Brand.red]),
+  }));
+
+  return (
+    <View style={styles.markSpace}>
+      <Animated.View style={[styles.mark, mark]} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: {
+  days: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 8,
   },
-  dayButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: 1,
+  day: {
+    flex: 1,
+    minHeight: 62,
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-end',
+    gap: 7,
   },
-  dayText: {
-    fontSize: 15,
-    fontWeight: '600',
+  pressed: {
+    opacity: 0.6,
+  },
+  markSpace: {
+    width: 10,
+    height: TALL,
+  },
+  // Outside the layout, so that the spring never pushes anything
+  mark: {
+    position: 'absolute',
+    bottom: 0,
+    width: 10,
+    borderRadius: 5,
+  },
+  letter: {
+    fontFamily: Fonts.bold,
+    fontSize: 17,
   },
 });
