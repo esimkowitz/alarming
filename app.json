@@ -7,7 +7,6 @@
     "icon": "./assets/images/adaptive-icon.png",
     "scheme": "alarming",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "app.alarming",
@@ -22,8 +21,6 @@
         "monochromeImage": "./assets/images/monochrome-icon.png",
         "backgroundColor": "#79CDD1"
       },
-      "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": true,
       "package": "app.alarming"
     },
     "plugins": [

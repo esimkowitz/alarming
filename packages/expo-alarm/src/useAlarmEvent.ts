@@ -1,4 +1,4 @@
-import { useEffect, useCallback } from 'react';
+import { useEffect } from 'react';
 import { requireNativeModule } from 'expo-modules-core';
 import type { EventSubscription } from 'expo-modules-core';
 import type { AlarmFiredEvent } from './ExpoAlarm.types';
@@ -22,11 +22,8 @@ const ExpoAlarmModule = requireNativeModule<{
  * ```
  */
 export function useAlarmEvent(callback: (event: AlarmFiredEvent) => void): void {
-  // Memoize callback to avoid re-subscribing on every render
-  const stableCallback = useCallback(callback, [callback]);
-
   useEffect(() => {
-    const subscription = ExpoAlarmModule.addListener('onAlarmFired', stableCallback);
+    const subscription = ExpoAlarmModule.addListener('onAlarmFired', callback);
     return () => subscription.remove();
-  }, [stableCallback]);
+  }, [callback]);
 }
