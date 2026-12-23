@@ -27,7 +27,9 @@ interface ActiveAlarmStore {
 export const useActiveAlarmStore = create<ActiveAlarmStore>((set, get) => ({
   activeAlarm: null,
 
-  follow: (session) =>
+  follow: (session) => {
+    const deadline = session?.deadline ? new Date(session.deadline).toISOString() : null;
+    const isWaiting = session?.phase === 'waiting';
     set({
       activeAlarm: session && {
         alarmId: session.alarmId,
@@ -37,11 +39,12 @@ export const useActiveAlarmStore = create<ActiveAlarmStore>((set, get) => ({
         isMuted: false,
         challengeStartedAt: null,
         inChallengeMode: session.phase === 'challenge',
-        challengeDeadline:
-          session.deadline === null ? null : new Date(session.deadline).toISOString(),
+        challengeDeadline: isWaiting ? null : deadline,
+        wakeCheckAt: isWaiting ? deadline : null,
         challengeAttempts: 0,
       },
-    }),
+    });
+  },
 
   startAlarm: (alarmId) => {
     const current = get().activeAlarm;

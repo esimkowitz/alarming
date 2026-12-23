@@ -19,6 +19,9 @@ struct AlarmPlan: Codable, Equatable, Sendable {
     var fadeInSeconds = 0
     /// Whether the app keeps playing the sound while the challenge is open.
     var soundInChallenge = false
+    /// How long after the alarm is over to ask whether the user is still awake.
+    /// 0 does not ask.
+    var wakeCheckMinutes = 0
 }
 
 extension AlarmPlan {
@@ -37,7 +40,8 @@ extension AlarmPlan {
             hasChallenge: try values.decode(Bool.self, forKey: .hasChallenge),
             volume: try values.decodeIfPresent(Int.self, forKey: .volume) ?? 100,
             fadeInSeconds: try values.decodeIfPresent(Int.self, forKey: .fadeInSeconds) ?? 0,
-            soundInChallenge: try values.decodeIfPresent(Bool.self, forKey: .soundInChallenge) ?? false)
+            soundInChallenge: try values.decodeIfPresent(Bool.self, forKey: .soundInChallenge) ?? false,
+            wakeCheckMinutes: try values.decodeIfPresent(Int.self, forKey: .wakeCheckMinutes) ?? 0)
     }
 }
 
@@ -71,6 +75,10 @@ enum AlarmPhase: String, Codable, Sendable {
     case snoozed
     /// Stop was pressed and the challenge is not finished.
     case challenge
+    /// Waiting to ask whether the user is still awake, or ringing to ask it.
+    case check
+    /// Stop was pressed on that ring and the question is not answered.
+    case asking
     /// A one-time alarm that is done, until the app has recorded that.
     case finished
 }
@@ -88,6 +96,9 @@ struct AlarmRecord: Codable, Equatable, Sendable {
     var backup: Backup?
 
     var isOneTime: Bool { plan.repeatDays.isEmpty }
+
+    /// Whether the app is waiting for the user to do something on screen.
+    var needsAnswer: Bool { phase == .challenge || phase == .asking }
 }
 
 /// Which of an alarm's rings a button press belongs to.
@@ -98,6 +109,8 @@ enum Ring: String, Codable, Sendable {
 /// The button next to Stop. AlarmKit allows only one.
 enum SecondButton: String, Codable, Sendable {
     case snooze, startChallenge, none
+    /// No button, but Stop opens the app to ask whether the user is awake.
+    case wakeCheck
 }
 
 /// Something to do in AlarmKit. Effects must run in order: a new ring is always

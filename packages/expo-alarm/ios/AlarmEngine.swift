@@ -12,14 +12,20 @@ struct AlarmDetails: AlarmMetadata {
 
 /// What the app should be showing because of an alarm, if anything.
 struct AlarmSession: Equatable {
-    enum Phase: String { case ringing, challenge }
+    enum Phase: String {
+        case ringing, challenge
+        /// Asking whether the user is awake.
+        case check
+        /// Nothing to show yet: the wake-up check rings at `deadline`.
+        case waiting
+    }
 
     var alarmId: String
     var phase: Phase
     var snoozesLeft: Int
-    /// When the alarm rings again unless the challenge is finished.
+    /// When the alarm rings again unless the user answers.
     var deadline: Date?
-    /// The challenge's sound is playing, but the media volume is very low.
+    /// The app's own sound is playing, but the media volume is very low.
     var soundIsQuiet = false
 }
 
@@ -165,6 +171,9 @@ final class AlarmEngine {
 
     var session: AlarmSession? {
         for record in records where isRinging(record) {
+            if record.phase == .check || record.phase == .asking, currentRing(record) == .followUp {
+                return AlarmSession(alarmId: record.plan.id, phase: .check, snoozesLeft: 0)
+            }
             let ring = currentRing(record)
             let used = ring == .main ? 0 : record.snoozesUsed
             let canSnooze = ring == .main || record.phase != .challenge
@@ -172,17 +181,20 @@ final class AlarmEngine {
                 alarmId: record.plan.id, phase: .ringing,
                 snoozesLeft: canSnooze ? max(0, record.plan.maxSnoozes - used) : 0)
         }
-        guard let record = records.first(where: { $0.phase == .challenge }) else { return nil }
+        if let record = records.first(where: \.needsAnswer) {
+            return AlarmSession(
+                alarmId: record.plan.id, phase: record.phase == .asking ? .check : .challenge, snoozesLeft: 0,
+                deadline: record.followUp?.at, soundIsQuiet: challengeSound.isQuiet)
+        }
+        guard let record = records.first(where: { $0.phase == .check }) else { return nil }
         return AlarmSession(
-            alarmId: record.plan.id, phase: .challenge, snoozesLeft: 0, deadline: record.followUp?.at,
-            soundIsQuiet: challengeSound.isQuiet)
+            alarmId: record.plan.id, phase: .waiting, snoozesLeft: 0, deadline: record.followUp?.at)
     }
 
     /// The sound the app itself should be playing now, if any.
     private var soundToPlay: URL? {
-        guard let session, session.phase == .challenge,
-            UIApplication.shared.applicationState != .background,
-            let plan = records.first(where: { $0.plan.id == session.alarmId })?.plan, plan.soundInChallenge
+        guard UIApplication.shared.applicationState != .background, !records.contains(where: isRinging),
+            let plan = records.first(where: \.needsAnswer)?.plan, plan.soundInChallenge
         else { return nil }
         return sounds.playableURL(plan.steadySound)
     }
@@ -287,7 +299,7 @@ final class AlarmEngine {
         _ id: UUID, _ schedule: Alarm.Schedule, _ plan: AlarmPlan, ring: Ring, _ button: SecondButton,
         _ sound: RingSound
     ) async throws {
-        let stop: any LiveActivityIntent = plan.hasChallenge
+        let stop: any LiveActivityIntent = plan.hasChallenge || button == .wakeCheck
             ? StartChallengeIntent(alarmId: plan.id, ring: ring)
             : StopAlarmIntent(alarmId: plan.id, ring: ring)
 
@@ -301,12 +313,12 @@ final class AlarmEngine {
             secondButton = AlarmButton(
                 text: "Start challenge", textColor: .white, systemImageName: "figure.walk")
             secondIntent = stop
-        case .none:
+        case .none, .wakeCheck:
             break
         }
 
         let alert = AlarmPresentation.Alert(
-            title: "\(plan.label)", secondaryButton: secondButton,
+            title: button == .wakeCheck ? "Are you awake?" : "\(plan.label)", secondaryButton: secondButton,
             secondaryButtonBehavior: secondButton == nil ? nil : .custom)
         let attributes = AlarmAttributes(
             presentation: AlarmPresentation(alert: alert),
@@ -330,7 +342,7 @@ final class AlarmEngine {
         NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                for record in self.records where record.phase == .challenge || self.isRinging(record) {
+                for record in self.records where record.needsAnswer || self.isRinging(record) {
                     let assertion = UIApplication.shared.beginBackgroundTask()
                     Task {
                         try? await self.update(record.plan.id) { _, record in rule(self, &record) }

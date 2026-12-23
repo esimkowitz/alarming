@@ -75,3 +75,24 @@ test('completing the challenge clears the active alarm', () => {
 
   expect(store().activeAlarm).toBeNull();
 });
+
+const session = { alarmId: 'a', snoozesLeft: 0, soundIsQuiet: false };
+
+test('waiting for the wake-up check is not a challenge, and says when it rings', () => {
+  store().follow({ ...session, phase: 'waiting', deadline: NOW.getTime() + 300_000 });
+
+  expect(store().activeAlarm).toMatchObject({
+    wakeCheckAt: '2026-12-22T07:05:00.000Z',
+    inChallengeMode: false,
+    challengeDeadline: null,
+  });
+});
+
+test('there is no upcoming check once the question is being asked', () => {
+  store().follow({ ...session, phase: 'check', deadline: NOW.getTime() + 60_000 });
+
+  expect(store().activeAlarm).toMatchObject({
+    wakeCheckAt: null,
+    challengeDeadline: '2026-12-22T07:01:00.000Z',
+  });
+});
