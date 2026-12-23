@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { Alert, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AboutRows, LinkRow } from '@/components/AboutRows';
 import { AlarmRows } from '@/components/AlarmRows';
 import { DeleteRow } from '@/components/DeleteRow';
 import { SettingRow } from '@/components/SettingRow';
@@ -10,6 +11,7 @@ import { useColorScheme } from '@/components/useColorScheme';
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
 import { belowTopEdge, isWideWindow } from '@/constants/Layout';
+import { Links } from '@/constants/Links';
 import { useMorningsStore, useSettingsStore, useTargetsStore } from '@/lib/stores';
 import { alarmDefaults, toSettings } from '@/lib/types';
 
@@ -73,7 +75,11 @@ export default function SettingsScreen() {
             opens="screen"
             onPress={permission.change}
           />
+          {heading('Your data')}
+          <LinkRow label="Privacy" url={Links.privacy} />
           {hasHistory && <DeleteRow title="Delete history" onPress={confirmDeleteHistory} />}
+          {heading('About')}
+          <AboutRows />
         </View>
       </View>
     </ScrollView>

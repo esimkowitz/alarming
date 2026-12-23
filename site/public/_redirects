@@ -1,0 +1,5 @@
+# The app links to these, see constants/Links.ts. A page here must lose its line, or it stays hidden.
+/support / 302
+/privacy / 302
+/terms / 302
+/source https://github.com/esimkowitz/alarming 302
