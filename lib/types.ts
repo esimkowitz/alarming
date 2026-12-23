@@ -26,6 +26,8 @@ export interface ActiveAlarmState {
   alarmId: string;
   /** iOS only: counted by the native engine */
   snoozesLeft?: number;
+  /** iOS only: the challenge's sound is playing, but the media volume is very low */
+  soundIsQuiet?: boolean;
   snoozeCount: number;
   isMuted: boolean;
   challengeStartedAt: string | null;
@@ -43,19 +45,17 @@ export interface AppSettings {
   defaultMuteWhileSolving: boolean;
   defaultSoundId: string;
   defaultVolume: number;
-  fadeInEnabled: boolean;
-  fadeInDurationSeconds: number;
+  defaultFadeInSeconds: number;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
   defaultChallenges: [],
   defaultSnoozeDurationMinutes: 10,
   defaultMaxSnoozes: 3,
-  defaultMuteWhileSolving: true,
+  defaultMuteWhileSolving: false,
   defaultSoundId: 'bell',
   defaultVolume: 1,
-  fadeInEnabled: false,
-  fadeInDurationSeconds: 10,
+  defaultFadeInSeconds: 0,
 };
 
 // Helper to parse alarm from DB

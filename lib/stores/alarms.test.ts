@@ -133,3 +133,26 @@ test('an alarm that could not be set is switched off, and the user is told', asy
   expect(reloaded(id)?.enabled).toBe(false);
   expect(alert).toHaveBeenCalledWith('Alarm not set', expect.any(String), expect.any(Array));
 });
+
+test('the native alarm is told the volume, fade-in and challenge sound', () => {
+  store().createAlarm({ volume: 0.4, fadeInSeconds: 30, muteWhileSolving: true });
+
+  expect(scheduleAlarm).toHaveBeenCalledWith(
+    expect.objectContaining({ volume: 0.4, fadeInSeconds: 30, soundInChallenge: false })
+  );
+});
+
+test('a new alarm does not fade in, and keeps sounding during its challenge', () => {
+  const { id } = store().createAlarm({});
+
+  expect(reloaded(id)).toMatchObject({ fadeInSeconds: 0, muteWhileSolving: false });
+  expect(scheduleAlarm).toHaveBeenCalledWith(
+    expect.objectContaining({ fadeInSeconds: 0, soundInChallenge: true })
+  );
+});
+
+test('the fade-in is saved', () => {
+  const { id } = store().createAlarm({ fadeInSeconds: 60 });
+
+  expect(reloaded(id)?.fadeInSeconds).toBe(60);
+});

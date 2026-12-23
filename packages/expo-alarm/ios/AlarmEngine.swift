@@ -19,6 +19,8 @@ struct AlarmSession: Equatable {
     var snoozesLeft: Int
     /// When the alarm rings again unless the challenge is finished.
     var deadline: Date?
+    /// The challenge's sound is playing, but the media volume is very low.
+    var soundIsQuiet = false
 }
 
 /// Carries out the decisions made by `AlarmRules` in AlarmKit, and remembers
@@ -35,6 +37,11 @@ final class AlarmEngine {
 
     private let manager = AlarmManager.shared
     private let store = AlarmStore()
+    private let sounds = SoundLibrary(
+        originals: Bundle.main.bundleURL, folder: .libraryDirectory.appending(path: "Sounds"))
+    private let challengeSound = ChallengeSound()
+    /// How many changes are under way that may use sounds not yet in `records`.
+    private var changesUsingSounds = 0
     private var records: [AlarmRecord]
     private var lastWork: Task<Void, Never>?
     private var lastSession: AlarmSession?
@@ -45,10 +52,19 @@ final class AlarmEngine {
         Task {
             for await _ in manager.alarmUpdates { publishSession() }
         }
+        challengeSound.onVolumeChange = { [weak self] in self?.publishSession() }
         observe(UIApplication.didEnterBackgroundNotification) { $0.leaveApp(&$1) }
         observe(UIApplication.willEnterForegroundNotification) { engine, record in
             // Opening the app while the alarm rings should show it ringing
             engine.isRinging(record) ? [] : engine.rules.extendChallenge(&record)
+        }
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.publishSession()
+                self?.challengeSound.resume()
+            }
         }
     }
 
@@ -63,13 +79,15 @@ final class AlarmEngine {
     // MARK: - Alarms
 
     func set(_ plan: AlarmPlan) async throws {
-        try await inOrder {
-            let index = self.records.firstIndex { $0.plan.id == plan.id }
-            let result = self.rules.set(plan, replacing: index.map { self.records[$0] })
-            // Save only once iOS has the alarm, so a failure leaves the old one in place
-            try await self.run(result.effects)
-            self.records.removeAll { $0.plan.id == plan.id }
-            self.records.append(result.record)
+        try await withSounds(for: [plan]) {
+            try await self.inOrder {
+                let index = self.records.firstIndex { $0.plan.id == plan.id }
+                let result = self.rules.set(plan, replacing: index.map { self.records[$0] })
+                // Save only once iOS has the alarm, so a failure leaves the old one in place
+                try await self.run(result.effects)
+                self.records.removeAll { $0.plan.id == plan.id }
+                self.records.append(result.record)
+            }
         }
     }
 
@@ -83,16 +101,45 @@ final class AlarmEngine {
 
     /// Returns the one-time alarms that are done and should be switched off.
     func sync(_ plans: [AlarmPlan]) async throws -> [String] {
-        try await inOrder {
-            let alarms = try self.manager.alarms
-            let result = self.rules.sync(
-                plans: plans, records: self.records,
-                live: Set(alarms.map(\.id)),
-                ringing: Set(alarms.filter { $0.state == .alerting }.map(\.id)))
-            self.records = result.records
-            try await self.run(result.effects)
-            return result.finished
+        let finished = try await withSounds(for: plans) {
+            try await self.inOrder {
+                let alarms = try self.manager.alarms
+                let result = self.rules.sync(
+                    plans: plans, records: self.records,
+                    live: Set(alarms.map(\.id)),
+                    ringing: Set(alarms.filter { $0.state == .alerting }.map(\.id)))
+                self.records = result.records
+                try await self.run(result.effects)
+                return result.finished
+            }
         }
+        if changesUsingSounds == 0 {
+            sounds.removeAll(except: Set(records.flatMap { [$0.plan.firstSound, $0.plan.steadySound] }))
+        }
+        return finished
+    }
+
+    /// Writes the sounds before anything is scheduled with them. Not part of
+    /// `inOrder`, so that a button never has to wait for it.
+    private func withSounds<T>(
+        for plans: [AlarmPlan], _ work: @MainActor () async throws -> T
+    ) async throws -> T {
+        // Someone may save an alarm and lock the phone at once
+        let assertion = UIApplication.shared.beginBackgroundTask()
+        changesUsingSounds += 1
+        defer {
+            changesUsingSounds -= 1
+            UIApplication.shared.endBackgroundTask(assertion)
+        }
+        await Task.detached(priority: .userInitiated) { [sounds] in
+            for sound in Set(plans.flatMap { [$0.firstSound, $0.steadySound] }) {
+                do { try sounds.prepare(sound) } catch {
+                    // The alarm falls back to the original sound
+                    NSLog("[ExpoAlarm] Could not write %@: %@", sound.fileName, String(describing: error))
+                }
+            }
+        }.value
+        return try await work()
     }
 
     // MARK: - Buttons
@@ -127,10 +174,21 @@ final class AlarmEngine {
         }
         guard let record = records.first(where: { $0.phase == .challenge }) else { return nil }
         return AlarmSession(
-            alarmId: record.plan.id, phase: .challenge, snoozesLeft: 0, deadline: record.followUp?.at)
+            alarmId: record.plan.id, phase: .challenge, snoozesLeft: 0, deadline: record.followUp?.at,
+            soundIsQuiet: challengeSound.isQuiet)
+    }
+
+    /// The sound the app itself should be playing now, if any.
+    private var soundToPlay: URL? {
+        guard let session, session.phase == .challenge,
+            UIApplication.shared.applicationState != .background,
+            let plan = records.first(where: { $0.plan.id == session.alarmId })?.plan, plan.soundInChallenge
+        else { return nil }
+        return sounds.playableURL(plan.steadySound)
     }
 
     private func publishSession() {
+        challengeSound.play(soundToPlay)
         let session = session
         guard session != lastSession else { return }
         lastSession = session
@@ -143,11 +201,12 @@ final class AlarmEngine {
     }
 
     private func isRinging(_ record: AlarmRecord) -> Bool {
-        isRinging(record.mainID) || isRinging(record.followUp?.id)
+        isRinging(record.mainID) || isRinging(record.followUp?.id) || isRinging(record.backup?.id)
     }
 
     private func currentRing(_ record: AlarmRecord) -> Ring {
-        isRinging(record.mainID) ? .main : .followUp
+        if let backup = record.backup, isRinging(backup.id) { return backup.ring }
+        return isRinging(record.mainID) ? .main : .followUp
     }
 
     // MARK: - Doing the work
@@ -186,13 +245,21 @@ final class AlarmEngine {
     private func run(_ effects: [AlarmEffect]) async throws {
         for effect in effects {
             switch effect {
-            case .scheduleMain(let id, let plan, let button):
+            case .scheduleMain(let id, let plan, let button, let sound):
                 let time = Alarm.Schedule.Relative.Time(hour: plan.hour, minute: plan.minute)
                 let days = plan.repeatDays.compactMap { Self.weekdays.indices.contains($0) ? Self.weekdays[$0] : nil }
                 let schedule = Alarm.Schedule.Relative(time: time, repeats: days.isEmpty ? .never : .weekly(days))
-                try await self.schedule(id, .relative(schedule), plan, ring: .main, button)
-            case .scheduleFollowUp(let followUp, let plan, let button):
-                try await self.schedule(followUp.id, .fixed(followUp.at), plan, ring: .followUp, button)
+                try await self.schedule(id, .relative(schedule), plan, ring: .main, button, sound)
+            case .scheduleFollowUp(let followUp, let plan, let button, let sound):
+                try await self.schedule(followUp.id, .fixed(followUp.at), plan, ring: .followUp, button, sound)
+            case .scheduleBackup(let backup, let plan, let button):
+                do {
+                    try await self.schedule(
+                        backup.id, Self.schedule(backup, repeats: !plan.repeatDays.isEmpty), plan,
+                        ring: backup.ring, button, plan.steadySound)
+                } catch {
+                    NSLog("[ExpoAlarm] Could not set a backup alarm: %@", String(describing: error))
+                }
             case .silence(let id):
                 if isRinging(id) { try manager.stop(id: id) }
             case .cancel(let id):
@@ -206,8 +273,19 @@ final class AlarmEngine {
         .sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday,
     ]
 
+    private static func schedule(_ backup: Backup, repeats: Bool) -> Alarm.Schedule {
+        guard backup.followsLocalTime else { return .fixed(backup.at) }
+        let parts = Calendar.current.dateComponents([.hour, .minute, .weekday], from: backup.at)
+        // Never means the next time the clock shows this, which may be the wrong day
+        // for an alarm on certain weekdays. It is replaced long before it repeats.
+        return .relative(.init(
+            time: .init(hour: parts.hour ?? 0, minute: parts.minute ?? 0),
+            repeats: repeats ? .weekly([weekdays[(parts.weekday ?? 1) - 1]]) : .never))
+    }
+
     private func schedule(
-        _ id: UUID, _ schedule: Alarm.Schedule, _ plan: AlarmPlan, ring: Ring, _ button: SecondButton
+        _ id: UUID, _ schedule: Alarm.Schedule, _ plan: AlarmPlan, ring: Ring, _ button: SecondButton,
+        _ sound: RingSound
     ) async throws {
         let stop: any LiveActivityIntent = plan.hasChallenge
             ? StartChallengeIntent(alarmId: plan.id, ring: ring)
@@ -238,13 +316,12 @@ final class AlarmEngine {
             id: id,
             configuration: .alarm(
                 schedule: schedule, attributes: attributes, stopIntent: stop, secondaryIntent: secondIntent,
-                sound: Bundle.main.url(forResource: plan.sound, withExtension: nil) == nil
-                    ? .default : .named(plan.sound)))
+                sound: sounds.playableName(sound).map { .named($0) } ?? .default))
     }
 
     // MARK: - Leaving and returning
 
-    /// Applies a rule to every alarm in a challenge when the app comes or goes,
+    /// Applies a rule to every alarm being answered when the app comes or goes,
     /// holding off suspension until iOS has the new alarm.
     private func observe(
         _ name: Notification.Name,
@@ -253,7 +330,7 @@ final class AlarmEngine {
         NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                for record in self.records where record.phase == .challenge {
+                for record in self.records where record.phase == .challenge || self.isRinging(record) {
                     let assertion = UIApplication.shared.beginBackgroundTask()
                     Task {
                         try? await self.update(record.plan.id) { _, record in rule(self, &record) }
@@ -266,6 +343,6 @@ final class AlarmEngine {
     }
 
     private func leaveApp(_ record: inout AlarmRecord) -> [AlarmEffect] {
-        rules.leaveApp(&record)
+        rules.leaveApp(&record, ringing: isRinging(record) ? currentRing(record) : nil)
     }
 }

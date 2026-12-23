@@ -65,6 +65,7 @@ extension AlarmSession {
             "phase": phase.rawValue,
             "snoozesLeft": snoozesLeft,
             "deadline": deadline.map { $0.timeIntervalSince1970 * 1000 } as Any,
+            "soundIsQuiet": soundIsQuiet,
         ]
     }
 }

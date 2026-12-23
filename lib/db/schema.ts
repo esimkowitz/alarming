@@ -11,6 +11,7 @@ export const alarms = sqliteTable('alarms', {
 
   soundId: text('sound_id').notNull().default('bell'),
   volume: real('volume').notNull().default(1), // 0-1
+  fadeInSeconds: integer('fade_in_seconds').notNull().default(0),
 
   snoozeDurationMinutes: integer('snooze_duration_minutes').notNull().default(10),
   maxSnoozes: integer('max_snoozes').notNull().default(3), // 0-10

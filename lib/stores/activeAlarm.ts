@@ -32,6 +32,7 @@ export const useActiveAlarmStore = create<ActiveAlarmStore>((set, get) => ({
       activeAlarm: session && {
         alarmId: session.alarmId,
         snoozesLeft: session.snoozesLeft,
+        soundIsQuiet: session.soundIsQuiet,
         snoozeCount: 0,
         isMuted: false,
         challengeStartedAt: null,

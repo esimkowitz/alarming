@@ -1,0 +1,1 @@
+ALTER TABLE `alarms` ADD `fade_in_seconds` integer DEFAULT 0 NOT NULL;

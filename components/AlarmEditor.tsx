@@ -40,6 +40,17 @@ const SNOOZE_DURATION_OPTIONS: SelectOption[] = [1, 5, 10, 15, 20, 30].map((d) =
   label: `${d} minutes`,
 }));
 
+const FADE_IN_OPTIONS: SelectOption[] = [
+  { value: '0', label: 'Off' },
+  { value: '10', label: '10 seconds' },
+  { value: '30', label: '30 seconds' },
+  { value: '60', label: '1 minute' },
+  { value: '120', label: '2 minutes' },
+];
+
+/** An alarm must always be audible */
+const MIN_VOLUME = 0.2;
+
 const LEVEL_OPTIONS: SelectOption[] = [
   { value: 'easy', label: 'Easy' },
   { value: 'medium', label: 'Medium' },
@@ -64,7 +75,7 @@ type AlarmForm = Omit<Alarm, 'id' | 'enabled' | 'createdAt' | 'updatedAt'>;
 function initialForm(alarm: Alarm | undefined): AlarmForm {
   if (alarm) {
     const { id, enabled, createdAt, updatedAt, ...form } = alarm;
-    return form;
+    return { ...form, volume: Math.max(MIN_VOLUME, form.volume) };
   }
   return {
     hour: 7,
@@ -73,6 +84,7 @@ function initialForm(alarm: Alarm | undefined): AlarmForm {
     repeatDays: [],
     soundId: DEFAULT_SETTINGS.defaultSoundId,
     volume: DEFAULT_SETTINGS.defaultVolume,
+    fadeInSeconds: DEFAULT_SETTINGS.defaultFadeInSeconds,
     snoozeDurationMinutes: DEFAULT_SETTINGS.defaultSnoozeDurationMinutes,
     maxSnoozes: DEFAULT_SETTINGS.defaultMaxSnoozes,
     challenges: DEFAULT_SETTINGS.defaultChallenges,
@@ -335,11 +347,32 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
           <View style={[styles.sliderContainer, { backgroundColor: colors.card }]}>
             <MaterialIcons name="volume-mute" size={20} color={colors.secondaryText} />
             <View style={styles.slider}>
-              <Slider value={form.volume} onValueChange={(volume) => update({ volume })} />
+              <Slider
+                value={form.volume}
+                min={MIN_VOLUME}
+                step={0.05}
+                onValueChange={(volume) => update({ volume: Math.round(volume * 20) / 20 })}
+              />
             </View>
             <MaterialIcons name="volume-up" size={20} color={colors.secondaryText} />
           </View>
         </View>
+
+        {/* Fade-in (Android does not support it yet) */}
+        {Platform.OS === 'ios' && (
+          <View style={styles.section}>
+            <View style={[styles.groupedRows, { backgroundColor: colors.card }]}>
+              <Select
+                label="Fade In"
+                title="Fade In"
+                value={String(form.fadeInSeconds)}
+                onValueChange={(value) => update({ fadeInSeconds: Number(value) })}
+                options={FADE_IN_OPTIONS}
+                fieldName="fadeIn"
+              />
+            </View>
+          </View>
+        )}
 
         {/* Snooze Settings */}
         <View style={styles.section}>

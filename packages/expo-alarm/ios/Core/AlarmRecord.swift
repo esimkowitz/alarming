@@ -13,6 +13,32 @@ struct AlarmPlan: Codable, Equatable, Sendable {
     var snoozeMinutes: Int
     var maxSnoozes: Int
     var hasChallenge: Bool
+    /// Percent of the sound's own level.
+    var volume = 100
+    /// 0 rings at `volume` straight away.
+    var fadeInSeconds = 0
+    /// Whether the app keeps playing the sound while the challenge is open.
+    var soundInChallenge = false
+}
+
+extension AlarmPlan {
+    /// Reads alarms saved by older versions, which lack the newer settings.
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try values.decode(String.self, forKey: .id),
+            label: try values.decode(String.self, forKey: .label),
+            hour: try values.decode(Int.self, forKey: .hour),
+            minute: try values.decode(Int.self, forKey: .minute),
+            repeatDays: try values.decode([Int].self, forKey: .repeatDays),
+            sound: try values.decode(String.self, forKey: .sound),
+            snoozeMinutes: try values.decode(Int.self, forKey: .snoozeMinutes),
+            maxSnoozes: try values.decode(Int.self, forKey: .maxSnoozes),
+            hasChallenge: try values.decode(Bool.self, forKey: .hasChallenge),
+            volume: try values.decodeIfPresent(Int.self, forKey: .volume) ?? 100,
+            fadeInSeconds: try values.decodeIfPresent(Int.self, forKey: .fadeInSeconds) ?? 0,
+            soundInChallenge: try values.decodeIfPresent(Bool.self, forKey: .soundInChallenge) ?? false)
+    }
 }
 
 /// A one-off alarm that brings the main one back: a snooze, or the re-ring
@@ -20,6 +46,19 @@ struct AlarmPlan: Codable, Equatable, Sendable {
 struct FollowUp: Codable, Equatable, Sendable {
     var id: UUID
     var at: Date
+}
+
+/// A second alarm shortly after a ring, in case nobody answers it. If the phone
+/// is unlocked when an alarm rings, locking it cuts the sound without pressing
+/// Stop, and iOS does not tell the app.
+struct Backup: Codable, Equatable, Sendable {
+    var id: UUID
+    var at: Date
+    /// The ring this stands in for. Its buttons do the same.
+    var ring: Ring
+    /// Whether to ring at this time of day rather than at this exact moment, so
+    /// that it stays behind its alarm when the time zone changes.
+    var followsLocalTime: Bool
 }
 
 /// Where an alarm is in its life. Saved, so it survives the app being killed.
@@ -45,6 +84,8 @@ struct AlarmRecord: Codable, Equatable, Sendable {
     var phase: AlarmPhase = .idle
     var snoozesUsed = 0
     var followUp: FollowUp?
+    /// For the ring that comes next, or is sounding now.
+    var backup: Backup?
 
     var isOneTime: Bool { plan.repeatDays.isEmpty }
 }
@@ -62,8 +103,10 @@ enum SecondButton: String, Codable, Sendable {
 /// Something to do in AlarmKit. Effects must run in order: a new ring is always
 /// set before the current one is silenced, so there is never a moment with none.
 enum AlarmEffect: Equatable, Sendable {
-    case scheduleMain(UUID, AlarmPlan, SecondButton)
-    case scheduleFollowUp(FollowUp, AlarmPlan, SecondButton)
+    case scheduleMain(UUID, AlarmPlan, SecondButton, RingSound)
+    case scheduleFollowUp(FollowUp, AlarmPlan, SecondButton, RingSound)
+    /// An extra. Failing to set it must not get in the way of anything else.
+    case scheduleBackup(Backup, AlarmPlan, SecondButton)
     /// Stop the alarm if it is ringing. A repeating alarm keeps its schedule.
     case silence(UUID)
     case cancel(UUID)
