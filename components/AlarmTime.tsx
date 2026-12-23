@@ -4,14 +4,12 @@ import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
 import { formatTime, splitTime } from '@/lib/utils/time';
-import { ClockFace } from './ClockFace';
+import { CLOCK_EMPTY, ClockFace } from './ClockFace';
 import { TimePicker } from './ui';
 import { useColorScheme } from './useColorScheme';
 
 /** Apple's wheel is this wide and does not get narrower, so it is scaled to leave room for the clock */
 const WHEEL = { width: 320, height: 216, scale: 0.82 };
-/** The part of the clock's drawing that is empty on each side */
-const CLOCK_EDGE = 0.145;
 /** The same as everything below it */
 const PAGE_MARGIN = 24;
 const GAP = 8;
@@ -32,7 +30,7 @@ export function AlarmTime({ hour, minute, onChange, width }: AlarmTimeProps) {
   // The clock is decoration, so it makes way for the time and for large text
   const besideClock = Platform.OS === 'ios' ? WHEEL.width * WHEEL.scale : 190;
   const roomForClock = Math.min(
-    (width - besideClock - PAGE_MARGIN - GAP) / (1 - 2 * CLOCK_EDGE),
+    (width - besideClock - PAGE_MARGIN - GAP) / (1 - 2 * CLOCK_EMPTY.side),
     200
   );
   const clockSize = fontScale > 1.35 || roomForClock < 80 ? 0 : roomForClock;
@@ -43,8 +41,8 @@ export function AlarmTime({ hour, minute, onChange, width }: AlarmTimeProps) {
       {clockSize > 0 && (
         <View
           style={{
-            marginLeft: PAGE_MARGIN - clockSize * CLOCK_EDGE,
-            marginRight: GAP - clockSize * CLOCK_EDGE,
+            marginLeft: PAGE_MARGIN - clockSize * CLOCK_EMPTY.side,
+            marginRight: GAP - clockSize * CLOCK_EMPTY.side,
           }}
         >
           <ClockFace mood="awake" hour={hour} minute={minute} size={clockSize} />

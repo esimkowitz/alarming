@@ -21,6 +21,8 @@ interface ActiveAlarmStore {
   startChallengeMode: () => void;
   extendChallengeDeadline: () => void;
   challengeTimeout: () => void;
+  /** Android: on to the next challenge */
+  finishChallenge: () => void;
   completeChallenge: () => void;
 }
 
@@ -41,6 +43,7 @@ export const useActiveAlarmStore = create<ActiveAlarmStore>((set, get) => ({
         inChallengeMode: session.phase === 'challenge',
         challengeDeadline: isWaiting ? null : deadline,
         wakeCheckAt: isWaiting ? deadline : null,
+        challengesDone: session.challengesDone,
         challengeAttempts: 0,
       },
     });
@@ -70,6 +73,7 @@ export const useActiveAlarmStore = create<ActiveAlarmStore>((set, get) => ({
         challengeStartedAt: null,
         inChallengeMode: false,
         challengeDeadline: null,
+        challengesDone: 0,
         challengeAttempts: 0,
       },
     });
@@ -163,7 +167,15 @@ export const useActiveAlarmStore = create<ActiveAlarmStore>((set, get) => ({
     });
   },
 
-  // Called when user successfully completes the challenge
+  finishChallenge: () => {
+    const current = get().activeAlarm;
+    if (!current) return;
+
+    set({ activeAlarm: { ...current, challengesDone: current.challengesDone + 1 } });
+    get().extendChallengeDeadline();
+  },
+
+  // Called when the last challenge is finished
   completeChallenge: () => {
     set({ activeAlarm: null });
   },

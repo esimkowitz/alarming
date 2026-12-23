@@ -60,7 +60,7 @@ test('a deleted alarm stays deleted', () => {
   expect(reloaded(id)).toBeUndefined();
 });
 
-test('the native alarm is told which challenge comes first', () => {
+test('the native alarm is told which challenge comes first, and how many there are', () => {
   store().createAlarm({
     challenges: [
       { type: 'memory', level: 'easy', targetIds: [] },
@@ -68,13 +68,17 @@ test('the native alarm is told which challenge comes first', () => {
     ],
   });
 
-  expect(scheduleAlarm).toHaveBeenCalledWith(expect.objectContaining({ challengeType: 'memory' }));
+  expect(scheduleAlarm).toHaveBeenCalledWith(
+    expect.objectContaining({ challengeType: 'memory', challengeCount: 2 })
+  );
 });
 
 test('the native alarm is told when there is no challenge', () => {
   store().createAlarm({});
 
-  expect(scheduleAlarm).toHaveBeenCalledWith(expect.objectContaining({ challengeType: 'none' }));
+  expect(scheduleAlarm).toHaveBeenCalledWith(
+    expect.objectContaining({ challengeType: 'none', challengeCount: 0 })
+  );
 });
 
 test('a disabled alarm is not scheduled', () => {

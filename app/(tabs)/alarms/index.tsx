@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddButton } from '@/components/AddButton';
 import { AlarmBand } from '@/components/AlarmBand';
-import { ClockFace } from '@/components/ClockFace';
+import { CLOCK_EMPTY, ClockFace } from '@/components/ClockFace';
 import { useColorScheme } from '@/components/useColorScheme';
 import { useNow } from '@/components/useNow';
 import Colors from '@/constants/Colors';
@@ -59,6 +59,10 @@ export default function AlarmsScreen() {
   );
 }
 
+const PAGE_MARGIN = 24;
+/** Of the width between the margins */
+const TEXT_SHARE = 0.56;
+
 const isNight = (now: Date) => now.getHours() >= 21 || now.getHours() < 6;
 
 function NextAlarm({ alarms, now }: { alarms: Alarm[]; now: Date }) {
@@ -66,14 +70,27 @@ function NextAlarm({ alarms, now }: { alarms: Alarm[]; now: Date }) {
   const colors = Colors[useColorScheme()];
   const next = nextAlarm(alarms, now);
 
+  // It leans out of the corner of the screen, except where an iPhone Duo has its status icons. There
+  // it is all in view, in the space beside the text.
+  const width = useWindowDimensions().width - insets.right;
+  const hasSideColumn = insets.right > 0;
+  const besideText = width - PAGE_MARGIN - TEXT_SHARE * (width - 2 * PAGE_MARGIN) - 8;
+  const clockSize = hasSideColumn ? Math.min(268, besideText / (1 - 2 * CLOCK_EMPTY.side)) : 268;
+  const clockPosition = hasSideColumn
+    ? {
+        top: insets.top + 8 - clockSize * CLOCK_EMPTY.top,
+        right: insets.right + 8 - clockSize * CLOCK_EMPTY.side,
+      }
+    : { top: insets.top - 28, right: -74 };
+
   return (
     <View style={[styles.header, { paddingTop: insets.top + 12, paddingRight: insets.right + 24 }]}>
-      <View style={[styles.headerClock, { top: insets.top - 28, right: insets.right - 74 }]}>
+      <View style={[styles.headerClock, clockPosition]}>
         <ClockFace
           mood={next && !isNight(now) ? 'awake' : 'asleep'}
           hour={next?.alarm.hour ?? now.getHours()}
           minute={next?.alarm.minute ?? now.getMinutes()}
-          size={268}
+          size={clockSize}
         />
       </View>
       {/* Not when the app opens, only when another alarm is next or none is left */}
@@ -135,7 +152,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
   },
   headerText: {
-    width: '56%',
+    width: `${TEXT_SHARE * 100}%`,
   },
   intro: {
     fontFamily: Fonts.semibold,

@@ -70,18 +70,24 @@ struct AlarmRules {
         return ringAgain(&record, in: Self.returnTime) + previous
     }
 
-    /// The challenge is finished, or the user said they are awake.
-    func complete(_ record: inout AlarmRecord) -> [AlarmEffect] {
+    /// - Parameter number: Which challenge, counting from 0. A second tap on the
+    ///   last answer must not finish the next one as well.
+    func finishChallenge(_ record: inout AlarmRecord, number: Int) -> [AlarmEffect] {
+        guard record.phase == .challenge, number == record.challengesDone else { return [] }
+        record.challengesDone += 1
+        return record.challengesDone < record.plan.challengeCount ? extendChallenge(&record) : finishOrCheck(&record)
+    }
+
+    /// The user answered the wake-up check. Only counts once it has rung.
+    func confirmAwake(_ record: inout AlarmRecord) -> [AlarmEffect] {
         switch record.phase {
         case .asking:
             return finish(&record)
         case .check:
-            // Only an answer once the check has rung: a second tap on the
-            // challenge must not skip it
             guard let followUp = record.followUp, followUp.at <= now else { return [] }
             return finish(&record)
         case .idle, .snoozed, .challenge, .finished:
-            return finishOrCheck(&record)
+            return []
         }
     }
 
@@ -207,6 +213,7 @@ struct AlarmRules {
     private func startSession(_ record: inout AlarmRecord, ring: Ring) -> [AlarmEffect] {
         if ring == .main {
             record.snoozesUsed = 0
+            record.challengesDone = 0
             record.phase = .idle
         }
         return cancelPending(record)
@@ -222,6 +229,7 @@ struct AlarmRules {
     private func endSession(_ record: inout AlarmRecord) -> [AlarmEffect] {
         record.phase = record.isOneTime ? .finished : .idle
         record.snoozesUsed = 0
+        record.challengesDone = 0
         record.followUp = nil
         record.backup = nil
         return record.isOneTime ? [] : backUpMain(&record)
