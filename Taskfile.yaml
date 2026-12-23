@@ -12,7 +12,9 @@ tasks:
     desc: Generate sound mappings from sounds.yaml
     sources:
       - '{{.SOUNDS_YAML}}'
+      - assets/sounds/*.wav
       - scripts/generate-sounds.ts
+      - scripts/sound-shape.ts
     generates:
       - '{{.SOUNDS_GENERATED}}'
     cmds:

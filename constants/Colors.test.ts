@@ -1,4 +1,4 @@
-import Colors, { bandFor, type ColorSchemeName } from './Colors';
+import Colors, { bandFor, Brand, type ColorSchemeName } from './Colors';
 
 /** WCAG contrast ratio of two #RRGGBB colours. */
 function contrast(a: string, b: string): number {
@@ -22,10 +22,15 @@ describe.each<ColorSchemeName>(['light', 'dark'])('%s mode', (scheme) => {
     }
   });
 
-  test('text is readable on every band', () => {
-    for (const { background, text } of Object.values(colors.bands)) {
+  test('text is readable on every band and tile', () => {
+    const surfaces = [...Object.values(colors.bands), ...colors.tiles, colors.chosen];
+    for (const { background, text } of surfaces) {
       expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  test('marks that are not filled can be seen', () => {
+    expect(contrast(colors.unfilled, colors.background)).toBeGreaterThanOrEqual(2.5);
   });
 
   test('text and buttons are readable while waking up', () => {
@@ -35,6 +40,12 @@ describe.each<ColorSchemeName>(['light', 'dark'])('%s mode', (scheme) => {
     }
     expect(contrast(wake.buttonText, wake.button)).toBeGreaterThanOrEqual(4.5);
   });
+});
+
+test('white is readable on the reds', () => {
+  expect(contrast('#FFFFFF', Brand.deepRed)).toBeGreaterThanOrEqual(4.5);
+  // Symbols need less than words
+  expect(contrast('#FFFFFF', Brand.red)).toBeGreaterThanOrEqual(3);
 });
 
 test('bands get lighter through the morning, and evenings have their own', () => {

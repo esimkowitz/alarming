@@ -30,3 +30,10 @@ test('sounds have different names, and ones Android accepts', () => {
 test('the default sound exists', () => {
   expect(existsSync(join(FOLDER, `${DEFAULT_SETTINGS.defaultSoundId}.wav`))).toBe(true);
 });
+
+test('every sound has a length and a shape to draw', () => {
+  for (const { seconds, shape } of SOUNDS) {
+    expect(seconds).toBeGreaterThan(0);
+    expect(shape).toMatch(/^[1-9]{30}$/);
+  }
+});
