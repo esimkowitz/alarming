@@ -27,11 +27,13 @@ export const dateKey = (year: number, month: number, day: number): DateKey =>
   `${year}-${pad(month + 1)}-${pad(day)}`;
 
 /** What a clock showed at that moment, where the alarm rang. */
-function localTime(at: number, utcOffsetMinutes: number) {
+export function localTime(at: number, utcOffsetMinutes: number) {
   const date = new Date(at + utcOffsetMinutes * 60_000);
   return {
     day: dateKey(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
     minutes: date.getUTCHours() * 60 + date.getUTCMinutes(),
+    /** 0 is Sunday */
+    weekday: date.getUTCDay(),
   };
 }
 
@@ -42,24 +44,31 @@ function outcomeOf(kinds: Set<WakeLogRow['kind']>): Morning['outcome'] {
   return kinds.has('switchedOff') ? 'gaveIn' : 'open';
 }
 
-/** @param log - Oldest first */
-export function toMornings(log: WakeLogRow[]): Morning[] {
-  const events = new Map<string, WakeLogRow[]>();
-  for (const row of log) {
-    const morning = events.get(row.morningId);
-    if (morning) morning.push(row);
-    else events.set(row.morningId, [row]);
-  }
-
-  return [...events].map(([id, rows]) => ({
-    id,
+/** @param rows - Everything that happened that morning, oldest first */
+export function toMorning(rows: WakeLogRow[]): Morning {
+  return {
+    id: rows[0].morningId,
     alarmId: rows[0].alarmId,
     rangAt: rows[0].at,
     upAt: rows.find(({ kind }) => kind === 'up')?.at ?? null,
     utcOffsetMinutes: rows[0].utcOffsetMinutes,
     outcome: outcomeOf(new Set(rows.map(({ kind }) => kind))),
-  }));
+  };
 }
+
+/** @param log - Oldest first */
+export function byMorning(log: WakeLogRow[]): WakeLogRow[][] {
+  const mornings = new Map<string, WakeLogRow[]>();
+  for (const row of log) {
+    const morning = mornings.get(row.morningId);
+    if (morning) morning.push(row);
+    else mornings.set(row.morningId, [row]);
+  }
+  return [...mornings.values()];
+}
+
+/** @param log - Oldest first */
+export const toMornings = (log: WakeLogRow[]): Morning[] => byMorning(log).map(toMorning);
 
 /** Days with an alarm. With several, getting up for one of them is enough. */
 export function toDays(mornings: Morning[]): Map<DateKey, Day> {
@@ -91,14 +100,17 @@ export function streaks(days: Map<DateKey, Day>): { current: number; longest: nu
   return { current, longest };
 }
 
+/** The middle one, or the lower of two. */
+export const median = (values: number[]): number | null =>
+  [...values].sort((a, b) => a - b).at(Math.floor((values.length - 1) / 2)) ?? null;
+
 /** The middle of the last 30 times, in minutes after midnight. */
 export function usualTime(days: Map<DateKey, Day>): number | null {
   const times = [...days.keys()]
     .sort()
     .flatMap((key) => days.get(key)!.upAt ?? [])
-    .slice(-30)
-    .sort((a, b) => a - b);
-  return times.length > 0 ? times[Math.floor((times.length - 1) / 2)] : null;
+    .slice(-30);
+  return median(times);
 }
 
 /** The days of a month, after empty places for the weekdays before it. Weeks start on Monday. */

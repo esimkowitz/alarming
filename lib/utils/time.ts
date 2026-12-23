@@ -1,6 +1,21 @@
 /** "1 minute", "3 minutes" */
 export const count = (value: number, unit: string) => `${value} ${unit}${value === 1 ? '' : 's'}`;
 
+/** "45 sec", "1 min 12 sec", "4 min" or "2 hours 20 min": only as exact as it matters. */
+export function describeDuration(ms: number): string {
+  const seconds = Math.round(ms / 1000);
+  if (seconds < 60) return `${seconds} sec`;
+  if (seconds < 120)
+    return ['1 min', seconds > 60 && `${seconds - 60} sec`].filter(Boolean).join(' ');
+
+  const minutes = Math.round(ms / 60_000);
+  if (minutes < 60) return `${minutes} min`;
+  const rest = minutes % 60;
+  return [count(Math.floor(minutes / 60), 'hour'), rest > 0 && `${rest} min`]
+    .filter(Boolean)
+    .join(' ');
+}
+
 export function formatTime(hour: number, minute: number): string {
   const date = new Date();
   date.setHours(hour, minute, 0, 0);
