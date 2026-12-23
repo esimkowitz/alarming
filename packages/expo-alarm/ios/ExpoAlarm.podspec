@@ -22,9 +22,7 @@ Pod::Spec.new do |s|
     'DEFINES_MODULE' => 'YES'
   }
 
-  # Include all Swift files except the example app
   s.source_files = "*.swift"
-  s.exclude_files = "expoalarm/**/*"
 
   # AlarmKit framework
   s.frameworks = 'AlarmKit'

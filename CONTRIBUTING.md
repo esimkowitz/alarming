@@ -104,9 +104,11 @@ Schema is defined in [lib/db/schema.ts](lib/db/schema.ts):
 
 - `alarms` — alarm configuration (time, sound, challenge settings, etc.)
 - `scan_targets` — registered QR codes and NFC tags
+- `wake_events` — finished wake-ups, for the streak and history
 - `settings` — key-value store for app preferences
 
-The database initializes automatically on app startup in `app/_layout.tsx`.
+Migrations in `lib/db/migrations` run automatically on app startup. After changing the schema, run
+`task db:migration -- --name <name>` and commit the generated files.
 
 ## State Management
 

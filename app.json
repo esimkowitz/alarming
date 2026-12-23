@@ -11,7 +11,6 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "app.alarming",
-      "deploymentTarget": "26.0",
       "icon": "./assets/images/app-icon.icon",
       "infoPlist": {
         "UIBackgroundModes": ["processing", "fetch", "audio"]
@@ -19,7 +18,9 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/adaptive-icon.png"
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "monochromeImage": "./assets/images/monochrome-icon.png",
+        "backgroundColor": "#3DACB0"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": true,
@@ -64,7 +65,8 @@
         }
       ],
       "./plugins/withAndroidStyles",
-      "expo-router"
+      "expo-router",
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true
