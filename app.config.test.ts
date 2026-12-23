@@ -2,6 +2,7 @@ import type { ExpoConfig } from 'expo/config';
 
 import appConfig from './app.config';
 import { expo as base } from './app.json';
+import Colors from './constants/Colors';
 
 function configFor(variant?: string, buildNumber?: string) {
   if (variant === undefined) delete process.env.APP_VARIANT;
@@ -47,4 +48,14 @@ test('the real app is exactly app.json, plus the build number', () => {
 
 test('a misspelled variant is an error', () => {
   expect(() => configFor('prod')).toThrow('APP_VARIANT');
+});
+
+/** app.json cannot import the palette, and any other color would flash as the app opens. */
+test('the splash screen has the background of the app', () => {
+  const splash = base.plugins.find((plugin) => plugin[0] === 'expo-splash-screen')?.[1];
+
+  expect(splash).toMatchObject({
+    backgroundColor: Colors.light.background,
+    dark: { backgroundColor: Colors.dark.background },
+  });
 });
