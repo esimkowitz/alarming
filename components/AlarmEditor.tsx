@@ -1,10 +1,9 @@
-import { Stack, usePreventRemove, useRouter } from 'expo-router';
+import { usePreventRemove, useRouter } from 'expo-router';
 import { useFocusEffect, useHeaderHeight } from 'expo-router/react-navigation';
 import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,7 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import Colors, { Brand } from '@/constants/Colors';
+import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
 import { getSoundLabel } from '@/lib/sounds';
 import { useAlarmsStore } from '@/lib/stores/alarms';
@@ -25,6 +24,8 @@ import { describeDays } from '@/lib/utils/nextAlarm';
 import { count } from '@/lib/utils/time';
 import { AlarmTime } from './AlarmTime';
 import { ChallengeTiles } from './ChallengeTiles';
+import { DeleteRow } from './DeleteRow';
+import { HeaderButton } from './HeaderButton';
 import { RepeatDaysPicker } from './RepeatDaysPicker';
 import { SettingRow } from './SettingRow';
 import { Select, Switch, type MenuOption } from './ui';
@@ -266,63 +267,14 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
           </View>
         </SettingRow>
       )}
-      {mode === 'edit' && (
-        <Pressable
-          style={({ pressed }) => [
-            styles.delete,
-            { borderTopColor: colors.separator },
-            pressed && styles.pressed,
-          ]}
-          onPress={confirmDelete}
-          accessibilityRole="button"
-        >
-          <Text style={[styles.deleteText, { color: colors.destructive }]}>Delete alarm</Text>
-        </Pressable>
-      )}
+      {mode === 'edit' && <DeleteRow title="Delete alarm" onPress={confirmDelete} />}
     </View>
   );
 
   return (
     <>
-      {Platform.OS === 'ios' ? (
-        <>
-          {/* Words where there is room, and symbols in the narrow column of an iPhone Duo */}
-          <Stack.Toolbar placement="left">
-            <Stack.Toolbar.Button
-              icon={hasSideColumn ? 'xmark' : undefined}
-              onPress={() => router.back()}
-              accessibilityLabel="Cancel"
-            >
-              Cancel
-            </Stack.Toolbar.Button>
-          </Stack.Toolbar>
-          <Stack.Toolbar placement="right">
-            <Stack.Toolbar.Button
-              icon={hasSideColumn ? 'checkmark' : undefined}
-              variant={hasSideColumn ? 'prominent' : 'done'}
-              tintColor={hasSideColumn ? Brand.red : Brand.deepRed}
-              onPress={save}
-              accessibilityLabel="Save"
-            >
-              Save
-            </Stack.Toolbar.Button>
-          </Stack.Toolbar>
-        </>
-      ) : (
-        <Stack.Screen
-          options={{
-            headerRight: () => (
-              <Pressable
-                style={({ pressed }) => [styles.save, pressed && styles.pressed]}
-                onPress={save}
-                accessibilityRole="button"
-              >
-                <Text style={[styles.saveText, { color: colors.tint }]}>Save</Text>
-              </Pressable>
-            ),
-          }}
-        />
-      )}
+      <HeaderButton title="Cancel" onPress={() => router.back()} />
+      <HeaderButton title="Save" onPress={save} />
       <ScrollView
         style={{ backgroundColor: colors.background }}
         contentContainerStyle={[
@@ -385,26 +337,7 @@ const styles = StyleSheet.create({
   switch: {
     marginLeft: 'auto',
   },
-  delete: {
-    minHeight: 50,
-    justifyContent: 'center',
-    borderTopWidth: 2,
-  },
-  deleteText: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
-  },
   pressed: {
     opacity: 0.6,
-  },
-  save: {
-    minWidth: 48,
-    minHeight: 48,
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-  },
-  saveText: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
   },
 });

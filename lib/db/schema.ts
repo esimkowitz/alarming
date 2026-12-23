@@ -26,12 +26,12 @@ export const alarms = sqliteTable('alarms', {
   updatedAt: text('updated_at').notNull(),
 });
 
-// Scan targets table (QR codes and NFC tags)
+// Scan targets table (codes and tags to find)
 export const scanTargets = sqliteTable('scan_targets', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
-  type: text('type', { enum: ['qr', 'nfc'] }).notNull(),
-  value: text('value').notNull(), // QR content or NFC tag ID
+  type: text('type', { enum: ['qr', 'barcode', 'nfc'] }).notNull(),
+  value: text('value').notNull(), // Content of the code, or NFC tag ID
   createdAt: text('created_at').notNull(),
 });
 

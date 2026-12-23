@@ -24,13 +24,12 @@ Force yourself awake before the alarm stops:
 
 If you stall for too long, the alarm unmutes itself.
 
-### Scan Targets
+### Codes and Tags
 
-Create and manage QR codes and NFC tags for your challenges:
+Under Settings, choose what you'll be sent to find:
 
-- Generate printable QR codes from the app
-- Register existing QR codes or NFC tags
-- Assign multiple targets to a single alarm
+- Scan any barcode or QR code you have at home
+- Make a QR code to print and stick up
 
 ### Snooze Control
 

@@ -22,8 +22,9 @@ Use [Task](https://taskfile.dev) to run project commands. Available tasks are au
 
 ```
 app/                    # Expo Router screens (file path = route)
-├── (tabs)/             # Tab navigation (alarms, targets, settings)
+├── (tabs)/             # Tab navigation (alarms, settings with its codes and tags)
 ├── alarm/              # /alarm/new and /alarm/[id], and choosing its sound and challenges
+├── code/               # Adding a code: scan or make one, name it, print it
 └── (session)/          # Shown because of an alarm: ringing/, challenge and awake (wake-up check)
 
 components/             # Reusable components
@@ -33,6 +34,7 @@ components/             # Reusable components
 lib/
 ├── audio/              # Audio playback utilities
 ├── challenges/         # Rules of the challenges, and of choosing them
+├── codes/              # Rules of the codes to scan, and the ones to print
 ├── db/                 # Drizzle schema, migrations and DB init
 ├── scheduling/         # Alarm scheduling logic
 ├── stores/             # Zustand stores (alarms, targets, settings, activeAlarm)
@@ -141,16 +143,23 @@ every text and background pair is readable, so add new pairs there.
 - `DoubleVision` is text seen double, and gets sharper as a challenge is solved.
 - `BellSwitch` turns an alarm on and off, and is a switch for VoiceOver.
 - `WakeLayout` places the text, clock and buttons of a screen that wakes someone up.
-- `SettingRow` is one line of the editor. What comes and goes with another setting goes last, so that
+- `ChoiceList` is a headline with colored rows that each open a screen.
+- `SettingRow` is one line of the editor or Settings. What comes and goes with another setting goes last, so that
   nothing moves under a finger.
 - `SoundShape` draws a sound. `task generate:sounds` measures the shapes from the files.
+
+- `HeaderButton` is a button at the top of a screen: words on a phone, a symbol in the side column of an
+  iPhone Duo. A stack with such screens takes its options from `useHeaderOptions`.
+
+What is on or off, or chosen or not, is the same drawing in other colors, so that it never moves.
 
 Use native controls for entering or choosing a value, and our own look for seeing alarms and waking up.
 
 An iPhone Duo has its status and tab bars in a column on the right, so keep content clear of
 `insets.right` as well as the top and bottom. Its status icons are dark or light like the page, so a
 colored row may only run under that column from `belowSideStatus()` down. Start text at
-`belowTopEdge()`, or it sits in the curve of the corner.
+`belowTopEdge()`, or it sits in the curve of the corner. Where a screen is side by side, its buttons go
+on the right.
 
 ### Component Styling
 

@@ -1,7 +1,9 @@
 import { create } from 'zustand';
 import { eq } from 'drizzle-orm';
+import { alarmsUsing } from '../codes/describe';
 import { db, schema } from '../db';
 import type { ScanTarget, ScanTargetType } from '../types';
+import { useAlarmsStore } from './alarms';
 
 function generateId(): string {
   return Math.random().toString(36).substring(2) + Date.now().toString(36);
@@ -15,8 +17,8 @@ interface TargetsState {
   loadTargets: () => void;
   createTarget: (name: string, type: ScanTargetType, value: string) => ScanTarget;
   updateTarget: (id: string, updates: Partial<Pick<ScanTarget, 'name'>>) => void;
-  deleteTarget: (id: string) => void;
-  getTargetsByIds: (ids: string[]) => ScanTarget[];
+  /** False if an alarm still needs it */
+  deleteTarget: (id: string) => boolean;
 }
 
 export const useTargetsStore = create<TargetsState>((set, get) => ({
@@ -34,7 +36,7 @@ export const useTargetsStore = create<TargetsState>((set, get) => ({
 
     const target: ScanTarget = {
       id,
-      name,
+      name: name.trim(),
       type,
       value,
       createdAt: now,
@@ -51,7 +53,7 @@ export const useTargetsStore = create<TargetsState>((set, get) => ({
 
     const updatedTarget: ScanTarget = {
       ...currentTarget,
-      ...updates,
+      ...(updates.name !== undefined && { name: updates.name.trim() }),
     };
 
     db.update(schema.scanTargets).set(updatedTarget).where(eq(schema.scanTargets.id, id)).run();
@@ -62,13 +64,12 @@ export const useTargetsStore = create<TargetsState>((set, get) => ({
   },
 
   deleteTarget: (id) => {
+    if (alarmsUsing({ id }, useAlarmsStore.getState().alarms).length > 0) return false;
+
     db.delete(schema.scanTargets).where(eq(schema.scanTargets.id, id)).run();
     set((state) => ({
       targets: state.targets.filter((t) => t.id !== id),
     }));
-  },
-
-  getTargetsByIds: (ids) => {
-    return get().targets.filter((t) => ids.includes(t.id));
+    return true;
   },
 }));
