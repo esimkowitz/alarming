@@ -1,62 +1,61 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
 import type { Challenge, ChallengeLevel, ChallengeType } from '@/lib/types';
 import { ChallengeIcon } from './ChallengeIcon';
+import { CHALLENGE_KINDS } from './challenges';
 import { PopupMenu, type MenuSection } from './ui';
 import { useColorScheme } from './useColorScheme';
 
-const CHALLENGES: Record<ChallengeType, { choice: string; title: string; detail?: string }> = {
-  math: { choice: 'Math', title: 'Math' },
-  memory: { choice: 'Memory', title: 'Memory' },
-  qr: { choice: 'Scan a code', title: 'Scan', detail: 'a code' },
-  nfc: { choice: 'Tap a tag', title: 'Tap', detail: 'a tag' },
+const NAMES: Record<ChallengeType, { title: string; detail?: string }> = {
+  math: { title: 'Math' },
+  memory: { title: 'Memory' },
+  qr: { title: 'Scan', detail: 'a code' },
+  nfc: { title: 'Tap', detail: 'a tag' },
 };
-const TYPES = Object.keys(CHALLENGES) as ChallengeType[];
 
 const LEVELS: Record<ChallengeLevel, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 
 const hasLevel = (type: ChallengeType) => type === 'math' || type === 'memory';
 
 interface ChallengeTileProps {
-  challenge?: Challenge;
+  challenge: Challenge;
   /** Its place in the order, from 0 */
   index: number;
   count: number;
   /** The menu around it would shrink it to its words */
   width: number;
-  /** Undefined for no challenge */
+  /** Undefined to remove it */
   onChange: (challenge: Challenge | undefined) => void;
+  /** Opens the screen with all challenges */
+  onChoose: () => void;
 }
 
-/** A challenge to stop the alarm with. Pressing it opens the system's menu to choose one and its level. */
-export function ChallengeTile({ challenge, index, count, width, onChange }: ChallengeTileProps) {
-  const colors = Colors[useColorScheme()];
-  const { background, text } = challenge
-    ? colors.tiles[index % colors.tiles.length]
-    : { background: undefined, text: colors.text };
+/** One of an alarm's challenges. Pressing it opens the system's menu with its level and more. */
+export function ChallengeTile({
+  challenge,
+  index,
+  count,
+  width,
+  onChange,
+  onChoose,
+}: ChallengeTileProps) {
+  const router = useRouter();
+  const { background, text } = Colors[useColorScheme()].challenges[challenge.type];
+  const { title, detail = challenge.level } = NAMES[challenge.type];
 
   // Too little room for the icon beside the words, so it goes above them
   const isNarrow = width < 150;
 
-  const title = challenge ? CHALLENGES[challenge.type].title : 'Add a challenge';
-  const detail = challenge
-    ? (CHALLENGES[challenge.type].detail ?? challenge.level)
-    : 'Or just press Stop';
-
-  const choose = (id: string) => {
-    if (id === 'none') return onChange(undefined);
-    const [kind, value] = id.split(':');
-    if (kind === 'level' && challenge) {
-      onChange({ ...challenge, level: value as ChallengeLevel });
-    } else if (kind === 'type' && value !== challenge?.type) {
-      onChange({
-        type: value as ChallengeType,
-        level: challenge?.level ?? 'easy',
-        targetIds: [],
-      });
-    }
+  const select = (id: string) => {
+    if (id === 'remove') onChange(undefined);
+    else if (id === 'choose') onChoose();
+    else if (id === 'try') {
+      router.push({ pathname: '/alarm/try', params: { challenge: JSON.stringify(challenge) } });
+    } else onChange({ ...challenge, level: id as ChallengeLevel });
   };
 
   return (
@@ -64,19 +63,12 @@ export function ChallengeTile({ challenge, index, count, width, onChange }: Chal
       label={count > 1 ? `${index + 1} of ${count}, ${title}` : title}
       value={detail}
       sections={menu(challenge)}
-      onSelect={choose}
+      onSelect={select}
     >
       <View
-        style={[
-          styles.tile,
-          { width },
-          isNarrow && styles.narrow,
-          challenge
-            ? { backgroundColor: background, borderColor: background, borderStyle: 'solid' }
-            : { borderColor: colors.unfilled, borderStyle: 'dashed' },
-        ]}
+        style={[styles.tile, { width, backgroundColor: background }, isNarrow && styles.narrow]}
       >
-        {challenge && <ChallengeIcon type={challenge.type} size={30} color={text} />}
+        <ChallengeIcon type={challenge.type} size={30} color={text} />
         <View style={!isNarrow && styles.words}>
           {/* One line each, so that a word never breaks in the middle */}
           <Text style={[styles.title, { color: text }]} numberOfLines={1} adjustsFontSizeToFit>
@@ -91,25 +83,66 @@ export function ChallengeTile({ challenge, index, count, width, onChange }: Chal
   );
 }
 
-function menu(challenge: Challenge | undefined): MenuSection[] {
-  const types = TYPES.map((type) => ({ value: `type:${type}`, label: CHALLENGES[type].choice }));
-  if (!challenge) return [{ options: types }];
-
-  const sections: MenuSection[] = [
-    {
-      title: 'Challenge',
-      options: [...types, { value: 'none', label: 'None' }],
-      selected: `type:${challenge.type}`,
-    },
-  ];
-  if (hasLevel(challenge.type)) {
+function menu({ type, level }: Challenge): MenuSection[] {
+  const sections: MenuSection[] = [];
+  if (hasLevel(type)) {
     sections.push({
       title: 'Level',
-      options: Object.entries(LEVELS).map(([level, label]) => ({ value: `level:${level}`, label })),
-      selected: `level:${challenge.level}`,
+      options: Object.entries(LEVELS).map(([value, label]) => ({ value, label })),
+      selected: level,
     });
   }
+  if (CHALLENGE_KINDS[type].isBuilt) {
+    sections.push({ options: [{ value: 'try', label: 'Try it' }] });
+  }
+  sections.push({
+    options: [
+      { value: 'choose', label: 'Change challenges' },
+      { value: 'remove', label: 'Remove' },
+    ],
+  });
   return sections;
+}
+
+interface AddChallengeProps {
+  /** Without any challenge yet, it says what happens instead */
+  isFirst: boolean;
+  width: number;
+  onPress: () => void;
+}
+
+/** An empty place for a challenge */
+export function AddChallenge({ isFirst, width, onPress }: AddChallengeProps) {
+  const colors = Colors[useColorScheme()];
+
+  return (
+    <Pressable
+      style={({ pressed }) => [
+        styles.tile,
+        styles.empty,
+        { width, borderColor: colors.unfilled },
+        width < 150 && styles.centered,
+        pressed && styles.pressed,
+      ]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={isFirst ? 'Add a challenge' : 'Add another challenge'}
+    >
+      <Svg width={22} height={22} viewBox="0 0 22 22">
+        <Path d="M11 3v16M3 11h16" stroke={colors.text} strokeWidth={3} strokeLinecap="round" />
+      </Svg>
+      {width >= 150 && (
+        <View style={styles.words}>
+          <Text style={[styles.title, { color: colors.text }]}>
+            {isFirst ? 'Add a challenge' : 'Add another'}
+          </Text>
+          {isFirst && (
+            <Text style={[styles.detail, { color: colors.text }]}>Or just press Stop</Text>
+          )}
+        </View>
+      )}
+    </Pressable>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -121,7 +154,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 14,
+  },
+  empty: {
+    // As high as the challenges beside it
+    flexGrow: 1,
     borderWidth: 2,
+    borderStyle: 'dashed',
+  },
+  centered: {
+    justifyContent: 'center',
+    paddingHorizontal: 0,
+  },
+  pressed: {
+    opacity: 0.6,
   },
   narrow: {
     flexDirection: 'column',

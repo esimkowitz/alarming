@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
+import { belowTopEdge } from '@/constants/Layout';
 import { describeToGo, shareDone } from '@/lib/utils/challengeProgress';
 import { useColorScheme } from './useColorScheme';
 
@@ -23,6 +24,8 @@ interface ChallengeFrameProps {
   /** Until the alarm rings again, or null if it does not */
   secondsLeft: number | null;
   soundIsQuiet?: boolean;
+  /** Only when there is no alarm to stop */
+  onClose?: () => void;
   children: ReactNode;
 }
 
@@ -34,6 +37,7 @@ export function ChallengeFrame({
   total,
   secondsLeft,
   soundIsQuiet,
+  onClose,
   children,
 }: ChallengeFrameProps) {
   const insets = useSafeAreaInsets();
@@ -63,7 +67,7 @@ export function ChallengeFrame({
         styles.screen,
         background,
         {
-          paddingTop: insets.top + 8,
+          paddingTop: belowTopEdge(insets.top),
           paddingBottom: insets.bottom + 8,
           paddingRight: insets.right + 24,
         },
@@ -78,6 +82,16 @@ export function ChallengeFrame({
             </Text>
           )}
         </View>
+        {onClose && (
+          <Pressable
+            style={({ pressed }) => pressed && styles.pressed}
+            onPress={onClose}
+            hitSlop={16}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.strong, { color: wake.text }]}>Close</Text>
+          </Pressable>
+        )}
         {secondsLeft !== null && (
           <Text style={[styles.strong, styles.countdown, { color: wake.text }]}>
             Rings in {minutes}:{seconds}
@@ -115,6 +129,9 @@ const styles = StyleSheet.create({
   plain: {
     fontFamily: Fonts.regular,
     fontSize: 17,
+  },
+  pressed: {
+    opacity: 0.6,
   },
   countdown: {
     fontVariant: ['tabular-nums'],

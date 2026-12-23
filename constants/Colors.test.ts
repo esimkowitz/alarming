@@ -13,6 +13,16 @@ function contrast(a: string, b: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
+/** What a see-through rgba() colour looks like on a #RRGGBB one. */
+function over(rgba: string, hex: string): string {
+  const [r, g, b, alpha] = rgba.match(/[\d.]+/g)!.map(Number);
+  const mixed = [r, g, b].map((value, index) => {
+    const below = parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16);
+    return Math.round(value * alpha + below * (1 - alpha));
+  });
+  return `#${mixed.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
+}
+
 describe.each<ColorSchemeName>(['light', 'dark'])('%s mode', (scheme) => {
   const colors = Colors[scheme];
 
@@ -22,8 +32,12 @@ describe.each<ColorSchemeName>(['light', 'dark'])('%s mode', (scheme) => {
     }
   });
 
-  test('text is readable on every band and tile', () => {
-    const surfaces = [...Object.values(colors.bands), ...colors.tiles, colors.chosen];
+  test('text is readable on every band and challenge', () => {
+    const surfaces = [
+      ...Object.values(colors.bands),
+      ...Object.values(colors.challenges),
+      colors.chosen,
+    ];
     for (const { background, text } of surfaces) {
       expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
     }
@@ -39,6 +53,14 @@ describe.each<ColorSchemeName>(['light', 'dark'])('%s mode', (scheme) => {
       expect(contrast(wake.text, background)).toBeGreaterThanOrEqual(4.5);
     }
     expect(contrast(wake.buttonText, wake.button)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('number keys and pictures on cards are readable', () => {
+    const { wake } = colors;
+    for (const step of wake.steps) {
+      expect(contrast(wake.text, over(wake.key, step))).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrast(Brand.ink, wake.cards.found)).toBeGreaterThanOrEqual(4.5);
   });
 });
 

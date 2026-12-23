@@ -23,7 +23,7 @@ Use [Task](https://taskfile.dev) to run project commands. Available tasks are au
 ```
 app/                    # Expo Router screens (file path = route)
 ├── (tabs)/             # Tab navigation (alarms, targets, settings)
-├── alarm/              # /alarm/new and /alarm/[id]
+├── alarm/              # /alarm/new and /alarm/[id], and choosing its sound and challenges
 └── (session)/          # Shown because of an alarm: ringing/, challenge and awake (wake-up check)
 
 components/             # Reusable components
@@ -32,6 +32,7 @@ components/             # Reusable components
 
 lib/
 ├── audio/              # Audio playback utilities
+├── challenges/         # Rules of the challenges, and of choosing them
 ├── db/                 # Drizzle schema, migrations and DB init
 ├── scheduling/         # Alarm scheduling logic
 ├── stores/             # Zustand stores (alarms, targets, settings, activeAlarm)
@@ -147,7 +148,8 @@ every text and background pair is readable, so add new pairs there.
 Use native controls for entering or choosing a value, and our own look for seeing alarms and waking up.
 
 An iPhone Duo has its status and tab bars in a column on the right, so keep content clear of
-`insets.right` as well as the top and bottom.
+`insets.right` as well as the top and bottom. Its icons are dark or light like the page, so no colored
+row may run under them. Start text at `belowTopEdge()`, or it sits in the curve of the corner.
 
 ### Component Styling
 
@@ -172,7 +174,9 @@ const colors = Colors[colorScheme];
 2. Write a component in `components/challenges/` that takes `ChallengeProps` and calls `onStep` each time
    something is right. The frame around it counts, gives more time and moves on.
 3. Register it in `components/challenges/index.ts` with its number of steps
-4. Add it to `ChallengeTile`, where the editor offers it, and give it a `ChallengeIcon`
+4. Offer it in `app/alarm/challenges.tsx`, name it in `ChallengeTile`, and give it a `ChallengeIcon` and
+   its colors in `Colors.challenges`
+5. Keep its rules in `lib/challenges/`, without React, and test them there
 
 ### New Alarm Field
 

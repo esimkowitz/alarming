@@ -1,20 +1,25 @@
 import type { ComponentType } from 'react';
 
+import { SUMS_PER_CHALLENGE } from '@/lib/challenges/math';
+import { pairsFor } from '@/lib/challenges/memory';
 import type { Challenge, ChallengeType } from '@/lib/types';
+import { MathChallenge } from './MathChallenge';
+import { MemoryChallenge } from './MemoryChallenge';
 import { StandIn } from './StandIn';
 import type { ChallengeProps } from './types';
+
+export { useSteps } from './useSteps';
 
 interface ChallengeKind {
   Component: ComponentType<ChallengeProps>;
   /** How many things have to be right */
   steps: (challenge: Challenge) => number;
+  isBuilt: boolean;
 }
 
-const standIn: ChallengeKind = { Component: StandIn, steps: () => 3 };
-
 export const CHALLENGE_KINDS: Record<ChallengeType, ChallengeKind> = {
-  math: standIn,
-  memory: standIn,
-  qr: { ...standIn, steps: () => 1 },
-  nfc: { ...standIn, steps: () => 1 },
+  math: { Component: MathChallenge, steps: () => SUMS_PER_CHALLENGE, isBuilt: true },
+  memory: { Component: MemoryChallenge, steps: ({ level }) => pairsFor(level), isBuilt: true },
+  qr: { Component: StandIn, steps: () => 1, isBuilt: false },
+  nfc: { Component: StandIn, steps: () => 1, isBuilt: false },
 };
