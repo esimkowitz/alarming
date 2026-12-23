@@ -1,0 +1,223 @@
+import { memo, useId } from 'react';
+import Svg, {
+  Circle,
+  Defs,
+  Ellipse,
+  G,
+  LinearGradient,
+  Path,
+  RadialGradient,
+  Rect,
+  Stop,
+} from 'react-native-svg';
+
+export type Mood = 'awake' | 'asleep' | 'startled' | 'oneEyeOpen';
+
+interface ClockFaceProps {
+  mood: Mood;
+  /** The time its hands show */
+  hour: number;
+  minute: number;
+  size: number;
+}
+
+const LINE = '#3F2831';
+const BELL =
+  'M-138 0C-138-92-78-146 0-146C78-146 138-92 138 0Q138 26 112 26L-112 26Q-138 26-138 0Z';
+const TICKS = Array.from({ length: 12 }, (_, index) => index);
+
+/**
+ * The clock from the app icon. Decoration only: it is hidden from VoiceOver, so
+ * whatever it shows must also be in the text next to it.
+ */
+export const ClockFace = memo(function ClockFace({ mood, hour, minute, size }: ClockFaceProps) {
+  // Gradients are looked up by name across everything on screen
+  const id = useId();
+  const fill = (name: string) => `url(#${id}${name})`;
+
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="-512 -514 1024 1024"
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      pointerEvents="none"
+    >
+      <Defs>
+        <Shine id={`${id}rim`} cx="0.36" cy="0.22" r="0.92" colors="#FF7A5E #EE4438 #A81E3C" />
+        <Shine id={`${id}bell`} cx="0.36" cy="0.2" r="0.95" colors="#FFE680 #FFBE33 #E57A1C" />
+        <Shine id={`${id}dial`} cx="0.42" cy="0.26" r="0.82" colors="#FFE08A #FFC45C #F59B4B" />
+        <Shine id={`${id}pupil`} cx="0.5" cy="0" r="1" colors="#5A4148 #44303A #2E1D26" />
+        <Shine id={`${id}mouth`} cx="0.5" cy="0" r="1" colors="#5B1430 #87233E #B3324C" />
+        <LinearGradient
+          id={`${id}foot`}
+          gradientUnits="userSpaceOnUse"
+          x1="0"
+          y1="270"
+          x2="0"
+          y2="400"
+        >
+          <Stop offset="0" stopColor="#A81E3C" />
+          <Stop offset="0.55" stopColor="#EE4438" />
+        </LinearGradient>
+      </Defs>
+
+      {mood === 'startled' && (
+        <>
+          <Ghost side={-1} />
+          <Ghost side={1} />
+        </>
+      )}
+
+      <Path
+        d="M-165 268L-218 352M165 268L218 352"
+        stroke={fill('foot')}
+        strokeWidth={96}
+        strokeLinecap="round"
+      />
+      {[-39, 39].map((angle) => (
+        <G key={angle} transform={`rotate(${angle}) translate(0 -352)`}>
+          <Rect x={-17} y={-6} width={34} height={80} rx={10} fill="#B9853A" />
+          <Circle cy={-150} r={27} fill={fill('bell')} />
+          <Path d={BELL} fill={fill('bell')} />
+          <Path
+            d="M-96-52Q-78-102-28-118"
+            fill="none"
+            stroke="#fff"
+            strokeWidth={20}
+            strokeLinecap="round"
+            opacity={0.55}
+          />
+        </G>
+      ))}
+
+      <Circle r={330} fill={fill('rim')} />
+      <Path
+        d="M-262-146A300 300 0 0 1-96-284"
+        fill="none"
+        stroke="#fff"
+        strokeWidth={22}
+        strokeLinecap="round"
+        opacity={0.5}
+      />
+      <Circle r={268} fill={fill('dial')} />
+      {TICKS.map((tick) => {
+        const isQuarter = tick % 3 === 0;
+        return (
+          <Rect
+            key={tick}
+            x={-7}
+            y={-250}
+            width={14}
+            height={isQuarter ? 34 : 22}
+            rx={7}
+            fill="#5A3438"
+            opacity={isQuarter ? 0.95 : 0.55}
+            transform={`rotate(${tick * 30})`}
+          />
+        );
+      })}
+
+      <Expression mood={mood} pupil={fill('pupil')} mouth={fill('mouth')} />
+
+      <G stroke="#D93A34" strokeLinecap="round">
+        <Path d="M0 0V-150" strokeWidth={22} transform={`rotate(${minute * 6})`} />
+        <Path
+          d="M0 0V-96"
+          strokeWidth={28}
+          transform={`rotate(${(hour % 12) * 30 + minute / 2})`}
+        />
+      </G>
+      <Circle r={21} fill="#D93A34" />
+      <Circle r={8} fill="#FFE08A" />
+    </Svg>
+  );
+});
+
+function Shine({
+  colors,
+  ...gradient
+}: {
+  id: string;
+  cx: string;
+  cy: string;
+  r: string;
+  colors: string;
+}) {
+  return (
+    <RadialGradient {...gradient}>
+      {colors.split(' ').map((color, index) => (
+        <Stop key={color} offset={index / 2} stopColor={color} />
+      ))}
+    </RadialGradient>
+  );
+}
+
+/** One of the icon's two blurred copies. */
+function Ghost({ side }: { side: -1 | 1 }) {
+  return (
+    <G transform={`translate(${82 * side} 4) rotate(${5 * side})`} opacity={0.38}>
+      <Path
+        d="M-165 268L-218 352M165 268L218 352"
+        stroke="#EE4438"
+        strokeWidth={96}
+        strokeLinecap="round"
+      />
+      <Circle r={330} fill="#EE4438" />
+      <G transform={`rotate(${39 * side}) translate(0 -352)`} fill="#FFBE33">
+        <Circle cy={-150} r={27} />
+        <Path d={BELL} />
+      </G>
+    </G>
+  );
+}
+
+function Expression({ mood, pupil, mouth }: { mood: Mood; pupil: string; mouth: string }) {
+  const eye = (x: number, pupilX: number, pupilY: number) => (
+    <>
+      <Circle cx={x} cy={-38} r={84} fill="#fff" />
+      <Circle cx={pupilX} cy={pupilY} r={38} fill={pupil} />
+    </>
+  );
+  const line = (d: string, strokeWidth = 24) => (
+    <Path d={d} fill="none" stroke={LINE} strokeWidth={strokeWidth} strokeLinecap="round" />
+  );
+
+  switch (mood) {
+    case 'awake':
+      return (
+        <>
+          {eye(-98, -98, -52)}
+          {eye(98, 98, -52)}
+          {line('M-150-148Q-98-176-52-150M150-148Q98-176 52-150')}
+          {line('M-70 118Q0 186 70 118', 22)}
+        </>
+      );
+    case 'asleep':
+      return (
+        <>
+          {line('M-160-34Q-98 22-36-34M160-34Q98 22 36-34')}
+          <Ellipse cy={140} rx={26} ry={20} fill={mouth} />
+        </>
+      );
+    case 'startled':
+      return (
+        <>
+          {eye(-98, -72, -32)}
+          {eye(98, 72, -32)}
+          {line('M-58-170Q-122-170-156-122M58-170Q122-170 156-122')}
+          <Circle cy={146} r={60} fill={mouth} />
+        </>
+      );
+    case 'oneEyeOpen':
+      return (
+        <>
+          {eye(98, 84, -30)}
+          {line('M-160-34Q-98 22-36-34M52-170Q112-176 150-128')}
+          {line('M-44 146H44', 22)}
+        </>
+      );
+  }
+}

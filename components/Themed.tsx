@@ -23,7 +23,7 @@ export type ViewProps = ThemeProps & DefaultViewProps;
 
 export function useThemeColor(
   props: { light?: string; dark?: string },
-  colorName: keyof typeof Colors.light & keyof typeof Colors.dark
+  colorName: 'text' | 'background'
 ) {
   const theme = useColorScheme() ?? 'light';
   const colorFromProps = props[theme];

@@ -28,7 +28,7 @@ app/                    # Expo Router screens (file path = route)
 
 components/             # Reusable components
 ├── ui/                 # Platform-adaptive components (TimePicker, Select, Slider, Switch)
-└── *.tsx               # Shared components (AlarmEditor, AlarmListItem, etc.)
+└── *.tsx               # Shared components (AlarmEditor, AlarmBand, ClockFace, etc.)
 
 lib/
 ├── audio/              # Audio playback utilities
@@ -129,6 +129,22 @@ needs existing data converted, add the SQL to the new migration and cover it in
 Unit tests sit next to the code as `*.test.ts`. Tests that touch the database run against real
 SQLite through `__mocks__/expo-sqlite.ts`. Don't put tests in `app/`: Expo Router treats every file
 there as a route.
+
+### Look
+
+The design comes from the app icon: `constants/Colors.ts` holds the palette (dark mode is its own
+design, not an inverted copy) and `constants/Fonts.ts` the bundled fonts. `Colors.test.ts` checks that
+every text and background pair is readable, so add new pairs there.
+
+- `ClockFace` is the clock from the icon, with four moods. Decoration only: say the same in text.
+- `DoubleVision` is text seen double, and gets sharper as a challenge is solved.
+- `BellSwitch` turns an alarm on and off, and is a switch for VoiceOver.
+- `WakeLayout` places the text, clock and buttons of a screen that wakes someone up.
+
+Use native controls for entering or choosing a value, and our own look for seeing alarms and waking up.
+
+An iPhone Duo has its status and tab bars in a column on the right, so keep content clear of
+`insets.right` as well as the top and bottom.
 
 ### Component Styling
 

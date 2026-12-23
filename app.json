@@ -93,6 +93,17 @@
           }
         }
       ],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/BagelFatOne-Regular.ttf",
+            "./assets/fonts/AtkinsonHyperlegibleNext-Regular.ttf",
+            "./assets/fonts/AtkinsonHyperlegibleNext-SemiBold.ttf",
+            "./assets/fonts/AtkinsonHyperlegibleNext-Bold.ttf"
+          ]
+        }
+      ],
       "./plugins/withAndroidStyles",
       "expo-router",
       "expo-asset"

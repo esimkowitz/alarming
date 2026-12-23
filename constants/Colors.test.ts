@@ -1,0 +1,47 @@
+import Colors, { bandFor, type ColorSchemeName } from './Colors';
+
+/** WCAG contrast ratio of two #RRGGBB colours. */
+function contrast(a: string, b: string): number {
+  const luminance = (hex: string) => {
+    const [r, g, blue] = [1, 3, 5].map((at) => {
+      const value = parseInt(hex.slice(at, at + 2), 16) / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * blue;
+  };
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+describe.each<ColorSchemeName>(['light', 'dark'])('%s mode', (scheme) => {
+  const colors = Colors[scheme];
+
+  test('text is readable on the page', () => {
+    for (const text of [colors.text, colors.secondaryText, colors.tint, colors.destructive]) {
+      expect(contrast(text, colors.background)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  test('text is readable on every band', () => {
+    for (const { background, text } of Object.values(colors.bands)) {
+      expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  test('text and buttons are readable while waking up', () => {
+    const { wake } = colors;
+    for (const background of [...wake.steps, wake.check]) {
+      expect(contrast(wake.text, background)).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrast(wake.buttonText, wake.button)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+test('bands get lighter through the morning, and evenings have their own', () => {
+  expect([4, 6].map((hour) => bandFor(hour, 15))).toEqual(['dawn', 'dawn']);
+  expect(bandFor(6, 30)).toBe('morning');
+  expect(bandFor(8, 59)).toBe('morning');
+  expect(bandFor(9, 0)).toBe('day');
+  expect(bandFor(17, 30)).toBe('evening');
+  expect(bandFor(23, 0)).toBe('dawn');
+});
