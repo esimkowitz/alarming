@@ -7,17 +7,14 @@ function toConfig(alarm: Alarm): ExpoAlarm.AlarmConfig {
   return {
     id: alarm.id,
     schedule: {
-      type: 'relative',
       hour: alarm.hour,
       minute: alarm.minute,
       repeatDays: alarm.repeatDays,
     },
     label: alarm.label || 'Alarm',
     soundId: alarm.soundId,
-    snoozeEnabled: alarm.maxSnoozes > 0,
     snoozeDurationMinutes: alarm.snoozeDurationMinutes,
     maxSnoozes: alarm.maxSnoozes,
-    challengeType: alarm.challenges.at(0)?.type ?? 'none',
     challengeCount: alarm.challenges.length,
     volume: alarm.volume,
     fadeInSeconds: alarm.fadeInSeconds,

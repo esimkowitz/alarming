@@ -3,15 +3,9 @@ import { openDatabaseSync } from 'expo-sqlite';
 import { migrateDatabase } from './migrate';
 import * as schema from './schema';
 
-const DATABASE_NAME = 'alarming.db';
+export const db = drizzle(openDatabaseSync('alarming.db'), { schema });
 
-// Open database synchronously
-const expoDb = openDatabaseSync(DATABASE_NAME);
-
-// Create Drizzle instance
-export const db = drizzle(expoDb, { schema });
-
-// Bring the schema up to date. Must finish before anything reads the database.
+/** Must finish before anything reads the database. */
 export async function initializeDatabase(): Promise<void> {
   await migrateDatabase(db);
 }

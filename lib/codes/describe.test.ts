@@ -1,5 +1,5 @@
 import type { Alarm, ScanTarget } from '../types';
-import { alarmsUsing, describeCode, joinNames } from './describe';
+import { alarmsUsing, describeCode } from './describe';
 import { PRINTED_PREFIX } from './printed';
 
 const target = (type: ScanTarget['type'], value: string): ScanTarget => ({
@@ -32,9 +32,4 @@ test('says which alarms use it', () => {
   const alarms = [alarm('Work', 'kettle'), alarm('Gym', 'door'), alarm('Nap', 'door', 'kettle')];
   expect(alarmsUsing(kettle, alarms).map(({ label }) => label)).toEqual(['Work', 'Nap']);
   expect(describeCode(kettle, alarms)).toBe('Its own barcode, used by Work and Nap');
-});
-
-test('joins names like a sentence', () => {
-  expect(joinNames(['Work'])).toBe('Work');
-  expect(joinNames(['Work', 'Gym', 'Nap'])).toBe('Work, Gym and Nap');
 });

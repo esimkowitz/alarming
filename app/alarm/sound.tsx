@@ -6,26 +6,16 @@ import {
   useAudioPlayerStatus,
   type AudioPlayer,
 } from 'expo-audio';
-import { useHeaderHeight } from 'expo-router/react-navigation';
 import { memo, useCallback, useEffect, useState } from 'react';
-import {
-  FlatList,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { SoundShape } from '@/components/SoundShape';
 import { useColorScheme } from '@/components/useColorScheme';
+import { usePageLayout } from '@/components/usePageLayout';
 import { VolumeRow } from '@/components/VolumeRow';
 import Colors, { Brand } from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
-import { belowTopEdge, isWideWindow } from '@/constants/Layout';
 import { SOUNDS, type SoundOption } from '@/lib/sounds';
 import { useSoundChoiceStore } from '@/lib/stores/soundChoice';
 import { DEFAULT_SETTINGS } from '@/lib/types';
@@ -34,9 +24,7 @@ import { count } from '@/lib/utils/time';
 /** Choosing a sound plays it. The editor picks up the choice when this screen closes. */
 export default function SoundScreen() {
   const colors = Colors[useColorScheme()];
-  const insets = useSafeAreaInsets();
-  const headerHeight = useHeaderHeight();
-  const window = useWindowDimensions();
+  const { insets, window, isWide, width, paddingTop } = usePageLayout();
 
   const { choice, choose } = useSoundChoiceStore();
   const soundId = choice?.soundId ?? DEFAULT_SETTINGS.defaultSoundId;
@@ -58,10 +46,6 @@ export default function SoundScreen() {
     [choose, play]
   );
 
-  const isWide = isWideWindow(window);
-  const width = (window.width - insets.right) / (isWide ? 2 : 1);
-  const paddingTop =
-    Platform.OS === 'ios' ? (insets.right > 0 ? belowTopEdge(insets.top) : headerHeight) : 0;
   const rowHeight = Math.round(60 * Math.min(window.fontScale, 1.6));
 
   return (

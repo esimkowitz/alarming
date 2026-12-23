@@ -177,7 +177,7 @@ final class AlarmEngine {
 
     var session: AlarmSession? {
         for record in records where isRinging(record) {
-            if record.phase == .check || record.phase == .asking, currentRing(record) == .followUp {
+            if record.isChecking, currentRing(record) == .followUp {
                 return AlarmSession(alarmId: record.plan.id, phase: .check, snoozesLeft: 0)
             }
             let ring = currentRing(record)

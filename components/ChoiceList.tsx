@@ -1,23 +1,14 @@
-import { useHeaderHeight } from 'expo-router/react-navigation';
 import type { ReactNode } from 'react';
-import {
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
-import { belowSideStatus, belowTopEdge, isWideWindow } from '@/constants/Layout';
+import { belowSideStatus } from '@/constants/Layout';
+import { Arrow } from './SettingRow';
 import { useColorScheme } from './useColorScheme';
+import { usePageLayout } from './usePageLayout';
 
-export interface Choice {
+interface Choice {
   key: string;
   icon: (color: string) => ReactNode;
   title: string;
@@ -50,17 +41,10 @@ export function ChoiceList({
   children,
 }: ChoiceListProps) {
   const colors = Colors[useColorScheme()];
-  const insets = useSafeAreaInsets();
-  const headerHeight = useHeaderHeight();
-  const window = useWindowDimensions();
-
-  const isWide = isWideWindow(window);
-  const hasSideColumn = insets.right > 0;
-  const paddingTop =
-    Platform.OS === 'ios' ? (hasSideColumn ? belowTopEdge(insets.top) : headerHeight) : 0;
+  const { insets, window, isWide, width, paddingTop } = usePageLayout();
 
   // The status icons of an iPhone Duo need the page behind them, not a dark row
-  const rowsTop = hasSideColumn ? belowSideStatus(isWide) : 0;
+  const rowsTop = insets.right > 0 ? belowSideStatus(isWide) : 0;
   const rowHeight = isLarge ? 104 : 88;
   const share = Math.min((window.height - rowsTop) / choices.length, 160);
 
@@ -87,7 +71,7 @@ export function ChoiceList({
         style={[
           styles.heading,
           isWide
-            ? { width: (window.width - insets.right) / 2, paddingTop }
+            ? { width, paddingTop }
             : { minHeight: rowsTop - paddingTop, paddingRight: insets.right },
         ]}
       >
@@ -161,16 +145,7 @@ function ChoiceRow({
           {note}
         </Text>
       )}
-      <Svg width={9} height={16} viewBox="0 0 9 16">
-        <Path
-          d="M1 1l6 7-6 7"
-          fill="none"
-          stroke={text}
-          strokeWidth={2.4}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </Svg>
+      <Arrow opens="screen" color={text} />
     </Pressable>
   );
 }

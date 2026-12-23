@@ -9,7 +9,7 @@ what their license is.
 
 ## Prerequisites
 
-- **Node.js** 22.13 or later
+- **Node.js** 24 or later
 - **pnpm** 10+ (installed via Corepack)
 - **Xcode** 26.4+ (for iOS development, macOS only)
 - **Android Studio** with Android SDK (for Android development)
@@ -129,8 +129,9 @@ Store Connect.
 
 ```
 app/                    # Expo Router screens
-├── (tabs)/             # Tab navigation (alarms, targets, settings)
+├── (tabs)/             # Tab navigation (alarms, settings with its codes and tags)
 ├── alarm/              # Alarm creation and editing
+├── code/               # Adding a code to scan
 └── (session)/          # Shown because of an alarm: ringing, challenges, wake-up check
 
 components/             # Reusable React components
@@ -169,8 +170,8 @@ Migrations in `lib/db/migrations` run automatically on app startup. After changi
 
 Zustand stores in `lib/stores/` handle all state. Each store syncs with the database:
 
-- **useAlarmStore** — load, create, update, delete alarms
-- **useTargetStore** — manage scan targets
+- **useAlarmsStore** — load, create, update, delete alarms
+- **useTargetsStore** — manage scan targets
 - **useSettingsStore** — app-wide defaults
 - **useActiveAlarmStore** — tracks the currently ringing alarm
 
@@ -195,4 +196,4 @@ Zustand stores in `lib/stores/` handle all state. Each store syncs with the data
 - TypeScript strict mode is enabled
 - Use the `@/` path alias for imports from the project root
 - Follow existing patterns in the codebase
-- Run `npx tsc` to check for type errors
+- Run `task typecheck` to check for type errors

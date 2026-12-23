@@ -2,10 +2,6 @@ import { initializeDatabase } from '../db';
 import { useAlarmsStore } from './alarms';
 import { useTargetsStore } from './targets';
 
-jest.mock('expo-crypto', () => ({
-  randomUUID: () => process.getBuiltinModule('node:crypto').randomUUID(),
-}));
-
 const store = () => useTargetsStore.getState();
 
 beforeAll(initializeDatabase);
@@ -32,7 +28,7 @@ test('codes and barcodes are saved, with the spaces around their names removed',
 
 test('renaming keeps the code, or a printed one would stop working', () => {
   const { id } = store().createTarget('Kettle', 'qr', 'ALARMING-1');
-  store().updateTarget(id, { name: ' Coffee machine' });
+  store().renameTarget(id, ' Coffee machine');
   expect(saved()).toEqual([{ name: 'Coffee machine', type: 'qr', value: 'ALARMING-1' }]);
 });
 

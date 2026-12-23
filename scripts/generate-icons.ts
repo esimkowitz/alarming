@@ -1,26 +1,7 @@
-/**
- * Icon Generation Script
- *
- * Renders every icon from the drawings in assets/images/icon-source/:
- * - clock.svg: The full-color clock
- * - clock-ios-mono.svg: High-contrast version for the iOS clear and tinted looks
- * - clock-android-mono.svg: One-color version for Android themed icons
- *
- * All three share the same 1024x1024 canvas and position.
- *
- * Output:
- * - app-icon.icon/Assets/*.png: Layers for the iOS icon. Its background colors are in icon.json
- * - app-icon-dev.icon: The same icon on orange, for local builds (Alarming Dev)
- * - icon.png: The clock on a transparent background (splash screen, README)
- * - adaptive-icon.png: Android adaptive icon foreground
- * - monochrome-icon.png: Android themed icon
- * - favicon.png: Web favicon (48x48)
- *
- * Run with: task generate:icons
- */
+/** Draws every icon from the clocks in assets/images/icon-source, which share one canvas and position. */
 
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
-import { dirname, join, resolve } from 'path';
+import { dirname, join, relative, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import sharp from 'sharp';
 
@@ -68,7 +49,7 @@ function generateDevIcon() {
     icon['fill-specializations'][index].value['linear-gradient'] = colors;
   });
   writeFileSync(path, `${JSON.stringify(icon, null, 2)}\n`);
-  console.log('  app-icon-dev.icon');
+  console.log(`  ${relative(ROOT, DEV_ICON_DIR)}`);
 }
 
 async function generateIcons() {
@@ -80,12 +61,12 @@ async function generateIcons() {
     [join(IMAGES_DIR, 'icon.png'), render('clock')],
     [join(IMAGES_DIR, 'adaptive-icon.png'), await forAndroid('clock')],
     [join(IMAGES_DIR, 'monochrome-icon.png'), await forAndroid('clock-android-mono')],
-    [join(IMAGES_DIR, 'favicon.png'), render('clock').resize(48, 48)],
+    [join(ROOT, 'site', 'public', 'favicon.png'), render('clock').resize(48, 48)],
   ];
 
   for (const [path, image] of outputs) {
     const { size } = await image.png({ compressionLevel: 9 }).toFile(path);
-    console.log(`  ${path.slice(IMAGES_DIR.length + 1)}: ${(size / 1024).toFixed(1)} KB`);
+    console.log(`  ${relative(ROOT, path)}: ${(size / 1024).toFixed(1)} KB`);
   }
   generateDevIcon();
 }

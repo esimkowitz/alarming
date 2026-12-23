@@ -1,11 +1,6 @@
 import { useEffect } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withSpring,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 
 import { Brand } from '@/constants/Colors';
@@ -22,13 +17,11 @@ interface BellSwitchProps {
 
 /** An on/off switch: the bell stands up when the alarm is on, and lies on its side when it is off. */
 export function BellSwitch({ value, onValueChange, color, accessibilityLabel }: BellSwitchProps) {
-  const reduceMotion = useReducedMotion();
   const angle = useSharedValue(value ? 0 : TIPPED_OVER);
 
   useEffect(() => {
-    const target = value ? 0 : TIPPED_OVER;
-    angle.set(reduceMotion ? target : withSpring(target, { damping: 9, stiffness: 180 }));
-  }, [value, angle, reduceMotion]);
+    angle.set(withSpring(value ? 0 : TIPPED_OVER, { damping: 9, stiffness: 180 }));
+  }, [value, angle]);
 
   const tilt = useAnimatedStyle(() => ({ transform: [{ rotate: `${angle.get()}deg` }] }));
 

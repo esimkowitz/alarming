@@ -3,25 +3,8 @@
   "main": "expo-router/entry",
   "version": "1.0.0",
   "packageManager": "pnpm@10.28.0",
-  "scripts": {
-    "android": "task android",
-    "ios": "task ios",
-    "generate": "task generate",
-    "typecheck": "task typecheck",
-    "prepare": "husky"
-  },
-  "lint-staged": {
-    "*.{js,jsx,ts,tsx}": [
-      "prettier --write",
-      "eslint --fix"
-    ],
-    "*.{json,md,yml,yaml}": [
-      "prettier --write"
-    ]
-  },
   "dependencies": {
     "@expo/ui": "58.2.1",
-    "@expo/vector-icons": "^15.0.3",
     "drizzle-orm": "^0.45.1",
     "expo": "~58.1.5",
     "expo-alarm": "workspace:*",
@@ -44,7 +27,6 @@
     "qrcode-generator": "^2.0.4",
     "react": "19.3.0",
     "react-native": "0.88.2",
-    "react-native-paper": "^5.14.5",
     "react-native-reanimated": "~4.7.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0",
@@ -59,10 +41,8 @@
     "drizzle-kit": "^0.31.8",
     "eslint": "^9.39.2",
     "eslint-config-expo": "^58.0.4",
-    "husky": "^9.1.7",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.18",
-    "lint-staged": "^16.2.7",
     "prettier": "^3.8.1",
     "sharp": "^0.34.5",
     "tsx": "^4.21.0",

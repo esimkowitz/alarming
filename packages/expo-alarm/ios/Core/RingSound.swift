@@ -2,7 +2,7 @@ import Foundation
 
 /// A sound at a chosen level. AlarmKit has no volume or fade-in, so these are
 /// made by writing a changed copy of the sound: see `SoundLibrary`.
-struct RingSound: Codable, Hashable, Sendable {
+struct RingSound: Hashable, Sendable {
     /// iOS stops the sound of an unanswered alarm after this many seconds.
     static let longestRing: TimeInterval = 15 * 60
     /// An alarm must always be audible.

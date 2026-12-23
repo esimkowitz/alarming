@@ -48,7 +48,8 @@ export function SettingRow({ label, value, opens, onPress, children }: SettingRo
   );
 }
 
-function Arrow({ opens, color }: { opens: 'menu' | 'screen'; color: string }) {
+/** Shows what pressing a row does. */
+export function Arrow({ opens, color }: { opens: 'menu' | 'screen'; color: string }) {
   if (opens === 'menu' && Platform.OS === 'android') {
     return (
       <Svg width={14} height={14} viewBox="0 0 14 14">
