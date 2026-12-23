@@ -114,7 +114,8 @@ anything. Add `--write` to set it in `app.json`.
 2. Under Users and Access > Integrations, create a team API key with the Admin role, which signing
    needs. Download the key file. Apple only offers it once.
 3. Create a GitHub App with Contents read and write permission, install it on this repository, and
-   generate a private key. Store its ID as the repository variable `APP_ID`, and its private key as
+   generate a private key. Store its Client ID (starts with `Iv`) as the repository variable
+   `APP_CLIENT_ID`, and its private key as
    the secret `APP_PRIVATE_KEY` in both the `prerelease` and `release` environments (not at the
    repository level, or any branch could read it).
 4. Create a `release` environment that only deploys from `main`, and a `production` environment with
