@@ -50,6 +50,7 @@ export const useAlarmsStore = create<AlarmsState>((set, get) => ({
       repeatDays: partial.repeatDays ?? [],
       soundId: partial.soundId ?? DEFAULT_SETTINGS.defaultSoundId,
       volume: partial.volume ?? DEFAULT_SETTINGS.defaultVolume,
+      fadeInSeconds: partial.fadeInSeconds ?? DEFAULT_SETTINGS.defaultFadeInSeconds,
       snoozeDurationMinutes:
         partial.snoozeDurationMinutes ?? DEFAULT_SETTINGS.defaultSnoozeDurationMinutes,
       maxSnoozes: partial.maxSnoozes ?? DEFAULT_SETTINGS.defaultMaxSnoozes,

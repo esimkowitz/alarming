@@ -22,6 +22,13 @@
       "when": 1797987213671,
       "tag": "0002_drop_single_challenge",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797997604104,
+      "tag": "0003_fade_in",
+      "breakpoints": true
     }
   ]
 }

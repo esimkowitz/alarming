@@ -12,11 +12,11 @@ private func rules(_ now: Date = sevenAM) -> AlarmRules {
 }
 
 private func plan(
-    repeats: [Int] = [], maxSnoozes: Int = 3, challenge: Bool = false, hour: Int = 7
+    repeats: [Int] = [], maxSnoozes: Int = 3, challenge: Bool = false, hour: Int = 7, fadeIn: Int = 0
 ) -> AlarmPlan {
     AlarmPlan(
         id: "a", label: "Work", hour: hour, minute: 0, repeatDays: repeats, sound: "bell.wav",
-        snoozeMinutes: 5, maxSnoozes: maxSnoozes, hasChallenge: challenge)
+        snoozeMinutes: 5, maxSnoozes: maxSnoozes, hasChallenge: challenge, volume: 60, fadeInSeconds: fadeIn)
 }
 
 /// An alarm that was set the day before and is now ringing.
@@ -26,11 +26,20 @@ private func ringing(_ plan: AlarmPlan) -> AlarmRecord {
 
 extension [AlarmEffect] {
     var followUp: FollowUp? {
-        for case .scheduleFollowUp(let followUp, _, _) in self { return followUp }
+        for case .scheduleFollowUp(let followUp, _, _, _) in self { return followUp }
         return nil
     }
     var secondButton: SecondButton? {
-        for case .scheduleFollowUp(_, _, let button) in self { return button }
+        for case .scheduleFollowUp(_, _, let button, _) in self { return button }
+        return nil
+    }
+    var sound: RingSound? {
+        for effect in self {
+            switch effect {
+            case .scheduleMain(_, _, _, let sound), .scheduleFollowUp(_, _, _, let sound): return sound
+            default: continue
+            }
+        }
         return nil
     }
     func index(where match: (AlarmEffect) -> Bool) -> Int? { firstIndex(where: match) }
@@ -87,7 +96,7 @@ extension [AlarmEffect] {
 
         #expect(record.phase == .challenge)
         #expect(effects.followUp?.at == sevenAM + 125)
-        #expect(effects.last == .cancel(first!.id))
+        #expect(effects.contains(.cancel(first!.id)))
     }
 }
 
@@ -161,8 +170,8 @@ extension [AlarmEffect] {
         let old = record.followUp!
         let effects = rules(sevenAM + 30).extendChallenge(&record)
 
-        #expect(effects.first == .scheduleFollowUp(record.followUp!, record.plan, .startChallenge))
-        #expect(effects.last == .cancel(old.id))
+        #expect(effects.first == .scheduleFollowUp(record.followUp!, record.plan, .startChallenge, record.plan.steadySound))
+        #expect(effects.contains(.cancel(old.id)))
         #expect(record.followUp?.at == sevenAM + 90)
     }
 
@@ -178,6 +187,36 @@ extension [AlarmEffect] {
 
         #expect(rules(sevenAM + 55).leaveApp(&record).isEmpty)
         #expect(record.followUp?.at == sevenAM + 60)
+    }
+
+    /// Locking the phone cuts the sound of an alarm that is ringing in the app,
+    /// without stopping it.
+    @Test func leavingTheAppWhileItRingsBringsTheAlarmBack() {
+        var record = ringing(plan(repeats: [2, 3], challenge: true, fadeIn: 30))
+        let effects = rules().leaveApp(&record, ringing: .main)
+
+        #expect(effects.followUp?.at == sevenAM + 10)
+        #expect(effects.sound?.fadeInSeconds == 0)
+        #expect(effects.contains(.silence(record.mainID)))
+        #expect(!effects.contains(.cancel(record.mainID)))
+    }
+
+    @Test func leavingTheAppWhileItRingsDoesNotUseUpASnooze() {
+        var record = ringing(plan(maxSnoozes: 1))
+        let effects = rules().leaveApp(&record, ringing: .main)
+
+        #expect(effects.secondButton == .snooze)
+        #expect(record.snoozesUsed == 0)
+    }
+
+    @Test func leavingTheAppDuringAReRingKeepsTheChallenge() {
+        var record = started()
+        let rung = record.followUp!
+        let effects = rules(sevenAM + 65).leaveApp(&record, ringing: .followUp)
+
+        #expect(record.phase == .challenge)
+        #expect(record.followUp?.at == sevenAM + 75)
+        #expect(effects.contains(.cancel(rung.id)))
     }
 
     @Test func leavingTheAppOtherwiseDoesNothing() {
@@ -216,7 +255,7 @@ extension [AlarmEffect] {
 
     @Test func changesNothingWhenEverythingMatches() {
         let record = ringing(plan(repeats: [1, 2]))
-        let result = sync([record.plan], [record], live: [record.mainID])
+        let result = sync([record.plan], [record], live: [record.mainID, record.backup!.id])
 
         #expect(result.effects.isEmpty)
         #expect(result.records == [record])
@@ -233,7 +272,7 @@ extension [AlarmEffect] {
     @Test func leavesAChallengeAlone() {
         var record = ringing(plan(challenge: true))
         _ = rules().stop(&record, ring: .main)
-        let result = sync([record.plan], [record], live: [record.followUp!.id], at: sevenAM + 20)
+        let result = sync([record.plan], [record], live: [record.followUp!.id, record.backup!.id], at: sevenAM + 20)
 
         #expect(result.effects.isEmpty)
         #expect(result.records == [record])
@@ -254,7 +293,7 @@ extension [AlarmEffect] {
         _ = rules().stop(&record, ring: .main)
         let result = sync([record.plan], [record], live: [], at: sevenAM + 5 * 3600)
 
-        #expect(result.effects.isEmpty)
+        #expect(result.effects == [.cancel(record.followUp!.id), .cancel(record.backup!.id)])
         #expect(result.finished == ["a"])
     }
 
@@ -269,7 +308,10 @@ extension [AlarmEffect] {
         let result = sync([plan()], [], live: [])
 
         #expect(result.records.count == 1)
-        #expect(result.effects.count == 1)
+        #expect(result.effects == [
+            .scheduleMain(result.records[0].mainID, plan(), .snooze, plan().firstSound),
+            .scheduleBackup(result.records[0].backup!, plan(), .snooze),
+        ])
     }
 
     @Test func updatesAChangedAlarm() {
@@ -277,7 +319,7 @@ extension [AlarmEffect] {
         let result = sync([plan(repeats: [1, 2], hour: 8)], [record], live: [record.mainID])
 
         #expect(result.records.first?.plan.hour == 8)
-        #expect(result.effects.last == .cancel(record.mainID))
+        #expect(result.effects.suffix(2) == [.cancel(record.mainID), .cancel(record.backup!.id)])
     }
 
     @Test func removesADeletedAlarm() {
@@ -285,7 +327,7 @@ extension [AlarmEffect] {
         let result = sync([], [record], live: [record.mainID])
 
         #expect(result.records.isEmpty)
-        #expect(result.effects == [.cancel(record.mainID)])
+        #expect(result.effects == [.cancel(record.mainID), .cancel(record.backup!.id)])
     }
 
     @Test func removesStrayAlarmsUnlessTheyAreRinging() {
@@ -320,7 +362,7 @@ extension [AlarmEffect] {
         let result = sync([record.plan], [record], live: [], at: sevenAM + 3600)
 
         #expect(result.finished == ["a"])
-        #expect(result.effects.isEmpty)
+        #expect(result.effects == [.cancel(record.backup!.id)])
     }
 
     @Test func treatsAnUnansweredSnoozeAsFinished() {
@@ -347,7 +389,11 @@ extension [AlarmEffect] {
         let old = ringing(plan())
         let result = rules().set(plan(hour: 9), replacing: old)
 
-        #expect(result.effects == [.scheduleMain(result.record.mainID, result.record.plan, .snooze), .cancel(old.mainID)])
+        #expect(result.effects == [
+            .scheduleMain(result.record.mainID, result.record.plan, .snooze, result.record.plan.firstSound),
+            .scheduleBackup(result.record.backup!, result.record.plan, .snooze),
+            .cancel(old.mainID), .cancel(old.backup!.id),
+        ])
         #expect(result.record.mainID != old.mainID)
     }
 
