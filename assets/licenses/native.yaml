@@ -1,0 +1,155 @@
+# Native libraries in the app that no npm package covers, kept by hand.
+#
+# iOS: `task generate:licenses` compares `pods` with ios/Podfile.lock and warns about what is missing.
+# That folder is not in git, so CI cannot. It does check the libraries inside Expo's prebuilt frameworks.
+#
+# Android: after `pnpm expo prebuild --platform android`, compare with
+#   cd android && ./gradlew :app:dependencies --configuration releaseRuntimeClasspath
+# Last done on 2026-12-23. The .pom file of a library names its license.
+#
+# `texts` are files in assets/licenses/texts, or Apache-2.0. Leave `platform` out if both have it.
+
+- name: Hermes
+  license: MIT
+  texts: [Meta-MIT.txt]
+  # The last two are React Native itself and the libraries below, already compiled
+  pods: [hermes-engine, React-Core-prebuilt, ReactNativeDependencies]
+
+- name: SQLite
+  license: Public domain
+  details: https://sqlite.org/copyright.html
+
+- name: Folly
+  license: Apache-2.0
+  texts: [Folly.txt]
+  pods: [RCT-Folly]
+
+- name: Boost
+  license: BSL-1.0
+  texts: [Boost.txt]
+  pods: [boost]
+
+- name: double-conversion
+  license: BSD-3-Clause
+  texts: [double-conversion.txt]
+  pods: [DoubleConversion]
+
+- name: fast_float
+  license: MIT
+  texts: [fast_float.txt]
+  pods: [fast_float]
+
+- name: fmt
+  license: MIT
+  texts: [fmt.txt]
+  pods: [fmt]
+
+- name: glog
+  license: BSD-3-Clause
+  texts: [glog.txt]
+  pods: [glog]
+
+- name: SocketRocket
+  platform: ios
+  license: BSD-3-Clause
+  texts: [SocketRocket.txt]
+  pods: [SocketRocket]
+
+- name: ZXingObjC
+  platform: ios
+  license: Apache-2.0
+  texts: [ZXingObjC-NOTICE.txt, Apache-2.0]
+  pods: [ZXingObjC]
+
+- name: AndroidX
+  platform: android
+  license: Apache-2.0
+  texts: [Apache-2.0]
+
+- name: Apache Commons Codec
+  platform: android
+  license: Apache-2.0
+  details: |
+    Copyright The Apache Software Foundation.
+    This product includes software developed at The Apache Software Foundation (https://www.apache.org/).
+  texts: [Apache-2.0]
+
+- name: Apache Commons IO
+  platform: android
+  license: Apache-2.0
+  details: |
+    Copyright The Apache Software Foundation.
+    This product includes software developed at The Apache Software Foundation (https://www.apache.org/).
+  texts: [Apache-2.0]
+
+- name: AutoValue, Dagger, Error Prone, Gson, Guava and JSR 305
+  platform: android
+  license: Apache-2.0
+  texts: [Apache-2.0]
+
+- name: Bolts
+  platform: android
+  license: BSD-3-Clause
+  texts: [Bolts.txt]
+
+- name: Brotli
+  platform: android
+  license: MIT
+  texts: [Brotli.txt]
+
+- name: fbjni and SoLoader
+  platform: android
+  license: Apache-2.0
+  texts: [Apache-2.0]
+
+- name: Firebase Components and Google Data Transport
+  platform: android
+  license: Apache-2.0
+  texts: [Apache-2.0]
+
+- name: Fresco, Infer annotations and Yoga annotations
+  platform: android
+  license: MIT
+  texts: [Meta-MIT.txt]
+
+- name: Google Play services
+  platform: android
+  license: Android Software Development Kit License
+  details: https://developer.android.com/studio/terms.html
+
+- name: Jakarta Inject, javax.inject and JSpecify
+  platform: android
+  license: Apache-2.0
+  texts: [Apache-2.0]
+
+- name: Kotlin
+  platform: android
+  license: Apache-2.0
+  details: With its coroutines, serialization and atomicfu libraries, and the JetBrains annotations.
+  texts: [Apache-2.0]
+
+- name: LibYuv
+  platform: android
+  license: BSD-3-Clause
+  details: Part of AndroidX CameraX.
+  texts: [libyuv.txt]
+
+- name: Material Components for Android
+  platform: android
+  license: Apache-2.0
+  texts: [Apache-2.0]
+
+- name: ML Kit
+  platform: android
+  license: ML Kit Terms of Service
+  details: https://developers.google.com/ml-kit/terms
+
+- name: OkHttp and Okio
+  platform: android
+  license: Apache-2.0
+  texts: [Apache-2.0]
+
+- name: Zstandard and zstd-kmp
+  platform: android
+  license: BSD-3-Clause and Apache-2.0
+  texts: [Zstandard.txt, Apache-2.0]

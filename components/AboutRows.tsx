@@ -1,5 +1,6 @@
 import * as Application from 'expo-application';
 import * as Clipboard from 'expo-clipboard';
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Linking } from 'react-native';
 
@@ -9,12 +10,19 @@ import { SettingRow } from './SettingRow';
 const VERSION = `${Application.nativeApplicationVersion} (${Application.nativeBuildVersion})`;
 
 export function AboutRows() {
+  const router = useRouter();
+
   return (
     <>
       <LinkRow label="Help and contact" url={Links.support} />
       <LinkRow label="Privacy" url={Links.privacy} />
       <LinkRow label="Terms" url={Links.terms} />
       <LinkRow label="Read the source code" url={Links.source} />
+      <SettingRow
+        label="Licenses"
+        opens="screen"
+        onPress={() => router.push('/settings/licenses')}
+      />
       <VersionRow />
     </>
   );
