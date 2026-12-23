@@ -281,6 +281,9 @@ final class AlarmEngine {
         }
     }
 
+    /// The red of the app icon
+    private static let red = Color(red: 0.933, green: 0.267, blue: 0.220)
+
     private static let weekdays: [Locale.Weekday] = [
         .sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday,
     ]
@@ -318,11 +321,11 @@ final class AlarmEngine {
         }
 
         let alert = AlarmPresentation.Alert(
-            title: button == .wakeCheck ? "Are you awake?" : "\(plan.label)", secondaryButton: secondButton,
+            title: button == .wakeCheck ? "Still up?" : "\(plan.label)", secondaryButton: secondButton,
             secondaryButtonBehavior: secondButton == nil ? nil : .custom)
         let attributes = AlarmAttributes(
             presentation: AlarmPresentation(alert: alert),
-            metadata: AlarmDetails(alarmId: plan.id, ring: ring), tintColor: .indigo)
+            metadata: AlarmDetails(alarmId: plan.id, ring: ring), tintColor: Self.red)
 
         _ = try await manager.schedule(
             id: id,
