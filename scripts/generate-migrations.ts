@@ -1,11 +1,4 @@
-/**
- * Generates lib/db/migrations.generated.ts from the SQL files in lib/db/migrations.
- *
- * Embedding the SQL in a TypeScript file lets Metro and Jest load it without
- * custom handling for .sql files.
- *
- * Run with: task generate:migrations
- */
+/** Puts the SQL of the migrations in a TypeScript file, because Metro and Jest can't load .sql files. */
 
 import { readFileSync, writeFileSync } from 'fs';
 import { dirname, resolve } from 'path';

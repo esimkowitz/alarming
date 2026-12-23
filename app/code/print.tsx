@@ -1,11 +1,9 @@
 import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useHeaderHeight } from 'expo-router/react-navigation';
 import * as Sharing from 'expo-sharing';
 import { useRef, useState } from 'react';
-import { Alert, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import type Svg from 'react-native-svg';
 
 import { BigButton } from '@/components/BigButton';
@@ -13,9 +11,9 @@ import { CodeLabel, LABEL } from '@/components/CodeLabel';
 import { HeaderButton } from '@/components/HeaderButton';
 import { OutlineButton } from '@/components/OutlineButton';
 import { useColorScheme } from '@/components/useColorScheme';
+import { usePageLayout } from '@/components/usePageLayout';
 import Colors from '@/constants/Colors';
 import { displayText } from '@/constants/Fonts';
-import { belowTopEdge, isWideWindow } from '@/constants/Layout';
 import { labelPage } from '@/lib/codes/printed';
 import { useTargetsStore } from '@/lib/stores';
 
@@ -23,9 +21,8 @@ export default function PrintCodeScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const colors = Colors[useColorScheme()];
-  const insets = useSafeAreaInsets();
-  const headerHeight = useHeaderHeight();
-  const window = useWindowDimensions();
+  // Side by side with the buttons on the right, near the ones in the column of an iPhone Duo
+  const { insets, isWide, width, paddingTop } = usePageLayout();
   const code = useTargetsStore((state) => state.targets.find((each) => each.id === id));
   const label = useRef<Svg>(null);
   const isOpening = useRef(false);
@@ -67,11 +64,6 @@ export default function PrintCodeScreen() {
       await Sharing.shareAsync(file.uri, { mimeType: 'image/png', UTI: 'public.png' });
     });
 
-  // Side by side with the buttons on the right, near the ones in the column of an iPhone Duo
-  const isWide = isWideWindow(window);
-  const width = (window.width - insets.right) / (isWide ? 2 : 1);
-  const paddingTop =
-    Platform.OS === 'ios' ? (insets.right > 0 ? belowTopEdge(insets.top) : headerHeight) : 0;
   const paddingBottom = insets.bottom + 12;
 
   const headline = (

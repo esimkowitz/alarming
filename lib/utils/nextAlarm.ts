@@ -1,4 +1,5 @@
 import type { Alarm } from '../types';
+import { joinNames } from './text';
 import { count } from './time';
 
 type Schedule = Pick<Alarm, 'hour' | 'minute' | 'repeatDays' | 'enabled'>;
@@ -68,6 +69,5 @@ export function describeDays(alarm: Schedule, now: Date): string {
   if (key === '12345') return 'weekdays';
   if (key === '60') return 'weekends';
   if (days.length === 1) return FULL_DAYS[days[0]];
-  const names = days.map((day) => DAYS[day]);
-  return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+  return joinNames(days.map((day) => DAYS[day]));
 }

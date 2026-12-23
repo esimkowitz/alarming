@@ -4,10 +4,6 @@
   "version": "1.0.0",
   "packageManager": "pnpm@10.28.0",
   "scripts": {
-    "android": "task android",
-    "ios": "task ios",
-    "generate": "task generate",
-    "typecheck": "task typecheck",
     "prepare": "husky"
   },
   "lint-staged": {

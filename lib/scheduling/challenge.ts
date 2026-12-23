@@ -11,5 +11,3 @@ export declare function finishChallenge(
   number: number,
   isLast: boolean
 ): Promise<void>;
-
-// Platform-specific implementations in challenge.ios.ts and challenge.android.ts

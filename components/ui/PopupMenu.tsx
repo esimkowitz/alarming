@@ -25,5 +25,4 @@ export type PopupMenuProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-// Platform-specific implementations in PopupMenu.ios.tsx and PopupMenu.android.tsx
 export declare function PopupMenu(props: PopupMenuProps): React.ReactElement;

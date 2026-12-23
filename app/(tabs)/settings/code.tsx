@@ -1,28 +1,26 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Platform, ScrollView, StyleSheet, Text } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Alert, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { CodeNameInput } from '@/components/CodeNameInput';
 import { DeleteRow } from '@/components/DeleteRow';
 import { SettingRow } from '@/components/SettingRow';
 import { useColorScheme } from '@/components/useColorScheme';
+import { usePageLayout } from '@/components/usePageLayout';
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
-import { belowTopEdge } from '@/constants/Layout';
-import { alarmsUsing, joinNames, kindOf } from '@/lib/codes/describe';
+import { alarmsUsing, kindOf } from '@/lib/codes/describe';
 import { isPrinted } from '@/lib/codes/printed';
 import { useAlarmsStore, useTargetsStore } from '@/lib/stores';
+import { joinNames } from '@/lib/utils/text';
 
 /** One code: its name, which can be changed here, and what it is for. */
 export default function CodeScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const colors = Colors[useColorScheme()];
-  const insets = useSafeAreaInsets();
-  const headerHeight = useHeaderHeight();
-  const updateTarget = useTargetsStore((state) => state.updateTarget);
+  const { insets, paddingTop } = usePageLayout();
+  const renameTarget = useTargetsStore((state) => state.renameTarget);
   const deleteTarget = useTargetsStore((state) => state.deleteTarget);
   const alarms = useAlarmsStore((state) => state.alarms);
 
@@ -34,8 +32,8 @@ export default function CodeScreen() {
   // Once it is typed, not after every letter, or clearing it would leave its first letter as the name
   const latest = useRef(name);
   const save = useCallback(() => {
-    if (latest.current.trim()) updateTarget(id, { name: latest.current });
-  }, [id, updateTarget]);
+    if (latest.current.trim()) renameTarget(id, latest.current);
+  }, [id, renameTarget]);
   // Going back while typing ends it too
   useEffect(() => save, [save]);
   if (!code) return null;
@@ -63,8 +61,7 @@ export default function CodeScreen() {
     <ScrollView
       style={{ backgroundColor: colors.background }}
       contentContainerStyle={{
-        paddingTop:
-          Platform.OS === 'ios' ? (insets.right > 0 ? belowTopEdge(insets.top) : headerHeight) : 0,
+        paddingTop,
         paddingBottom: insets.bottom + 24,
         paddingLeft: 24,
         paddingRight: insets.right + 24,

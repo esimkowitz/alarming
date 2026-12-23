@@ -33,7 +33,7 @@ Under Settings, choose what you'll be sent to find:
 
 ### Snooze Control
 
-- Set snooze duration (5, 10, 15, 30 min, or custom)
+- Set snooze duration (1 to 30 min)
 - Limit how many times you can snooze
 - When you hit the limit, you have to complete a challenge
 

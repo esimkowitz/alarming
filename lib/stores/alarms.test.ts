@@ -3,10 +3,6 @@ import { Alert } from 'react-native';
 import { initializeDatabase } from '../db';
 import { useAlarmsStore } from './alarms';
 
-jest.mock('expo-crypto', () => ({
-  randomUUID: () => process.getBuiltinModule('node:crypto').randomUUID(),
-}));
-
 const store = () => useAlarmsStore.getState();
 
 /** Read back what a relaunched app would see. */
@@ -60,7 +56,7 @@ test('a deleted alarm stays deleted', () => {
   expect(reloaded(id)).toBeUndefined();
 });
 
-test('the native alarm is told which challenge comes first, and how many there are', () => {
+test('the native alarm is told how many challenges there are', () => {
   store().createAlarm({
     challenges: [
       { type: 'memory', level: 'easy', targetIds: [] },
@@ -68,17 +64,13 @@ test('the native alarm is told which challenge comes first, and how many there a
     ],
   });
 
-  expect(scheduleAlarm).toHaveBeenCalledWith(
-    expect.objectContaining({ challengeType: 'memory', challengeCount: 2 })
-  );
+  expect(scheduleAlarm).toHaveBeenCalledWith(expect.objectContaining({ challengeCount: 2 }));
 });
 
 test('the native alarm is told when there is no challenge', () => {
   store().createAlarm({});
 
-  expect(scheduleAlarm).toHaveBeenCalledWith(
-    expect.objectContaining({ challengeType: 'none', challengeCount: 0 })
-  );
+  expect(scheduleAlarm).toHaveBeenCalledWith(expect.objectContaining({ challengeCount: 0 }));
 });
 
 test('a disabled alarm is not scheduled', () => {

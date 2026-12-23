@@ -16,9 +16,7 @@ const findAlarm = (id: string | null) =>
 export function alarmFired(alarmId: string): AlarmScreen | null {
   if (!findAlarm(alarmId)) return null;
 
-  const { activeAlarm, challengeTimeout, startAlarm } = useActiveAlarmStore.getState();
-  if (activeAlarm?.alarmId === alarmId && activeAlarm.inChallengeMode) challengeTimeout();
-  startAlarm(alarmId);
+  useActiveAlarmStore.getState().startAlarm(alarmId);
   return { screen: 'ringing', alarmId };
 }
 

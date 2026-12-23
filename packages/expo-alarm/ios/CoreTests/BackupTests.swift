@@ -2,25 +2,12 @@ import Foundation
 import Testing
 @testable import ExpoAlarmCore
 
-/// Tuesday 22 December 2026, 07:00 UTC
-private let sevenAM = Date(timeIntervalSince1970: 1_797_922_800)
 private let day: TimeInterval = 86_400
-
-private func rules(_ now: Date = sevenAM) -> AlarmRules {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = TimeZone(identifier: "UTC")!
-    return AlarmRules(now: now, calendar: calendar)
-}
 
 private func plan(repeats: [Int] = [], challenge: Bool = true, fadeIn: Int = 0) -> AlarmPlan {
     AlarmPlan(
         id: "a", label: "Work", hour: 7, minute: 0, repeatDays: repeats, sound: "bell.wav",
         snoozeMinutes: 5, maxSnoozes: 3, challengeCount: challenge ? 1 : 0, volume: 60, fadeInSeconds: fadeIn)
-}
-
-/// An alarm that was set the evening before.
-private func made(_ plan: AlarmPlan) -> AlarmRecord {
-    rules(sevenAM - 36_000).set(plan, replacing: nil).record
 }
 
 private extension [AlarmEffect] {

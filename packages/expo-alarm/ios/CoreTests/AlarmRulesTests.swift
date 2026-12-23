@@ -2,26 +2,12 @@ import Foundation
 import Testing
 @testable import ExpoAlarmCore
 
-/// Tuesday 22 December 2026, 07:00 UTC
-private let sevenAM = Date(timeIntervalSince1970: 1_797_922_800)
-
-private func rules(_ now: Date = sevenAM) -> AlarmRules {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = TimeZone(identifier: "UTC")!
-    return AlarmRules(now: now, calendar: calendar)
-}
-
 private func plan(
     repeats: [Int] = [], maxSnoozes: Int = 3, challenge: Bool = false, hour: Int = 7, fadeIn: Int = 0
 ) -> AlarmPlan {
     AlarmPlan(
         id: "a", label: "Work", hour: hour, minute: 0, repeatDays: repeats, sound: "bell.wav",
         snoozeMinutes: 5, maxSnoozes: maxSnoozes, challengeCount: challenge ? 1 : 0, volume: 60, fadeInSeconds: fadeIn)
-}
-
-/// An alarm that was set the day before and is now ringing.
-private func ringing(_ plan: AlarmPlan) -> AlarmRecord {
-    rules(sevenAM - 36_000).set(plan, replacing: nil).record
 }
 
 extension [AlarmEffect] {
@@ -47,7 +33,7 @@ extension [AlarmEffect] {
 
 @Suite struct Stopping {
     @Test func withoutAChallengeEndsTheAlarm() {
-        var record = ringing(plan())
+        var record = made(plan())
         let effects = rules().stop(&record, ring: .main)
 
         #expect(record.phase == .finished)
@@ -56,7 +42,7 @@ extension [AlarmEffect] {
     }
 
     @Test func aRepeatingAlarmKeepsItsSchedule() {
-        var record = ringing(plan(repeats: [1, 2, 3]))
+        var record = made(plan(repeats: [1, 2, 3]))
         let effects = rules().stop(&record, ring: .main)
 
         #expect(record.phase == .idle)
@@ -64,7 +50,7 @@ extension [AlarmEffect] {
     }
 
     @Test func withAChallengeRingsAgainIn60Seconds() {
-        var record = ringing(plan(challenge: true))
+        var record = made(plan(challenge: true))
         let effects = rules().stop(&record, ring: .main)
 
         #expect(record.phase == .challenge)
@@ -73,7 +59,7 @@ extension [AlarmEffect] {
     }
 
     @Test func setsTheNextRingBeforeSilencingThisOne() throws {
-        var record = ringing(plan(challenge: true))
+        var record = made(plan(challenge: true))
         let effects = rules().stop(&record, ring: .main)
 
         let scheduled = try #require(effects.index { if case .scheduleFollowUp = $0 { true } else { false } })
@@ -82,14 +68,14 @@ extension [AlarmEffect] {
     }
 
     @Test func aChallengeReRingOffersNoSnooze() {
-        var record = ringing(plan(maxSnoozes: 3, challenge: true))
+        var record = made(plan(maxSnoozes: 3, challenge: true))
         let effects = rules().stop(&record, ring: .main)
 
         #expect(effects.secondButton == .startChallenge)
     }
 
     @Test func aReRingStartsTheChallengeAgain() {
-        var record = ringing(plan(challenge: true))
+        var record = made(plan(challenge: true))
         _ = rules().stop(&record, ring: .main)
         let first = record.followUp
         let effects = rules(sevenAM + 65).stop(&record, ring: .followUp)
@@ -102,7 +88,7 @@ extension [AlarmEffect] {
 
 @Suite struct Snoozing {
     @Test func usesTheAlarmsOwnDuration() {
-        var record = ringing(plan())
+        var record = made(plan())
         let effects = rules().snooze(&record, ring: .main)
 
         #expect(record.phase == .snoozed)
@@ -110,20 +96,20 @@ extension [AlarmEffect] {
     }
 
     @Test func stopsOfferingSnoozeAtTheLimit() {
-        var record = ringing(plan(maxSnoozes: 2))
+        var record = made(plan(maxSnoozes: 2))
 
         #expect(rules().snooze(&record, ring: .main).secondButton == .snooze)
         #expect(rules().snooze(&record, ring: .followUp).secondButton == SecondButton.none)
     }
 
     @Test func atTheLimitOffersTheChallengeInstead() {
-        var record = ringing(plan(maxSnoozes: 1, challenge: true))
+        var record = made(plan(maxSnoozes: 1, challenge: true))
 
         #expect(rules().snooze(&record, ring: .main).secondButton == .startChallenge)
     }
 
     @Test func beyondTheLimitDoesNothing() {
-        var record = ringing(plan(maxSnoozes: 1))
+        var record = made(plan(maxSnoozes: 1))
         _ = rules().snooze(&record, ring: .main)
         let before = record
 
@@ -132,7 +118,7 @@ extension [AlarmEffect] {
     }
 
     @Test func isNotPossibleDuringAChallenge() {
-        var record = ringing(plan(challenge: true))
+        var record = made(plan(challenge: true))
         _ = rules().stop(&record, ring: .main)
 
         #expect(rules().snooze(&record, ring: .followUp).isEmpty)
@@ -140,7 +126,7 @@ extension [AlarmEffect] {
     }
 
     @Test func theCountStartsOverTheNextMorning() {
-        var record = ringing(plan(repeats: [1, 2, 3], maxSnoozes: 1))
+        var record = made(plan(repeats: [1, 2, 3], maxSnoozes: 1))
         _ = rules().snooze(&record, ring: .main)
         let nextDay = rules(sevenAM + 86_400)
 
@@ -149,7 +135,7 @@ extension [AlarmEffect] {
     }
 
     @Test func repeatedSnoozesLeaveOnlyOneAlarmPending() {
-        var record = ringing(plan())
+        var record = made(plan())
         _ = rules().snooze(&record, ring: .main)
         let first = record.followUp!
         let effects = rules(sevenAM + 86_400).snooze(&record, ring: .main)
@@ -160,7 +146,7 @@ extension [AlarmEffect] {
 
 @Suite struct DuringTheChallenge {
     private func started(_ plan: AlarmPlan = plan(challenge: true)) -> AlarmRecord {
-        var record = ringing(plan)
+        var record = made(plan)
         _ = rules().stop(&record, ring: .main)
         return record
     }
@@ -192,7 +178,7 @@ extension [AlarmEffect] {
     /// Locking the phone cuts the sound of an alarm that is ringing in the app,
     /// without stopping it.
     @Test func leavingTheAppWhileItRingsBringsTheAlarmBack() {
-        var record = ringing(plan(repeats: [2, 3], challenge: true, fadeIn: 30))
+        var record = made(plan(repeats: [2, 3], challenge: true, fadeIn: 30))
         let effects = rules().leaveApp(&record, ringing: .main)
 
         #expect(effects.followUp?.at == sevenAM + 10)
@@ -202,7 +188,7 @@ extension [AlarmEffect] {
     }
 
     @Test func leavingTheAppWhileItRingsDoesNotUseUpASnooze() {
-        var record = ringing(plan(maxSnoozes: 1))
+        var record = made(plan(maxSnoozes: 1))
         let effects = rules().leaveApp(&record, ringing: .main)
 
         #expect(effects.secondButton == .snooze)
@@ -220,7 +206,7 @@ extension [AlarmEffect] {
     }
 
     @Test func leavingTheAppOtherwiseDoesNothing() {
-        var record = ringing(plan())
+        var record = made(plan())
         _ = rules().snooze(&record, ring: .main)
 
         #expect(rules().leaveApp(&record).isEmpty)
@@ -249,7 +235,7 @@ extension [AlarmEffect] {
     private func started(_ count: Int = 3, repeats: [Int] = []) -> AlarmRecord {
         var plan = plan(repeats: repeats, challenge: true)
         plan.challengeCount = count
-        var record = ringing(plan)
+        var record = made(plan)
         _ = rules().stop(&record, ring: .main)
         return record
     }
@@ -311,7 +297,7 @@ extension [AlarmEffect] {
     }
 
     @Test func nothingCanBeFinishedBeforeStop() {
-        var record = ringing(plan(challenge: true))
+        var record = made(plan(challenge: true))
         #expect(rules().finishChallenge(&record, number: 0).isEmpty)
         #expect(record.phase == .idle)
     }
@@ -326,7 +312,7 @@ extension [AlarmEffect] {
     }
 
     @Test func changesNothingWhenEverythingMatches() {
-        let record = ringing(plan(repeats: [1, 2]))
+        let record = made(plan(repeats: [1, 2]))
         let result = sync([record.plan], [record], live: [record.mainID, record.backup!.id])
 
         #expect(result.effects.isEmpty)
@@ -334,7 +320,7 @@ extension [AlarmEffect] {
     }
 
     @Test func leavesARingingAlarmAlone() {
-        let record = ringing(plan())
+        let record = made(plan())
         let result = sync(
             [record.plan], [record], live: [record.mainID], ringing: [record.mainID], at: sevenAM + 30)
 
@@ -342,7 +328,7 @@ extension [AlarmEffect] {
     }
 
     @Test func leavesAChallengeAlone() {
-        var record = ringing(plan(challenge: true))
+        var record = made(plan(challenge: true))
         _ = rules().stop(&record, ring: .main)
         let result = sync([record.plan], [record], live: [record.followUp!.id, record.backup!.id], at: sevenAM + 20)
 
@@ -352,7 +338,7 @@ extension [AlarmEffect] {
     }
 
     @Test func restoresALostChallengeReRing() {
-        var record = ringing(plan(challenge: true))
+        var record = made(plan(challenge: true))
         _ = rules().stop(&record, ring: .main)
         let result = sync([record.plan], [record], live: [], at: sevenAM + 600)
 
@@ -361,7 +347,7 @@ extension [AlarmEffect] {
     }
 
     @Test func givesUpOnAChallengeAbandonedForHours() {
-        var record = ringing(plan(challenge: true))
+        var record = made(plan(challenge: true))
         _ = rules().stop(&record, ring: .main)
         let result = sync([record.plan], [record], live: [], at: sevenAM + 5 * 3600)
 
@@ -370,7 +356,7 @@ extension [AlarmEffect] {
     }
 
     @Test func setsAnAlarmThatIsMissing() {
-        let record = ringing(plan(repeats: [1, 2]))
+        let record = made(plan(repeats: [1, 2]))
         let result = sync([record.plan], [record], live: [])
 
         #expect(result.effects.contains { if case .scheduleMain = $0 { true } else { false } })
@@ -387,7 +373,7 @@ extension [AlarmEffect] {
     }
 
     @Test func updatesAChangedAlarm() {
-        let record = ringing(plan(repeats: [1, 2]))
+        let record = made(plan(repeats: [1, 2]))
         let result = sync([plan(repeats: [1, 2], hour: 8)], [record], live: [record.mainID])
 
         #expect(result.records.first?.plan.hour == 8)
@@ -395,7 +381,7 @@ extension [AlarmEffect] {
     }
 
     @Test func removesADeletedAlarm() {
-        let record = ringing(plan())
+        let record = made(plan())
         let result = sync([], [record], live: [record.mainID])
 
         #expect(result.records.isEmpty)
@@ -412,7 +398,7 @@ extension [AlarmEffect] {
     /// iOS removes a one-time alarm as soon as Stop is pressed, and the app may
     /// sync before the Stop action runs. It must not throw the alarm away.
     @Test func waitsForAStopThatHasNotArrivedYet() {
-        let record = ringing(plan(challenge: true))
+        let record = made(plan(challenge: true))
         let result = sync([record.plan], [record], live: [], at: sevenAM + 5)
 
         #expect(result.records == [record])
@@ -421,7 +407,7 @@ extension [AlarmEffect] {
     }
 
     @Test func reportsAOneTimeAlarmAsFinishedInsteadOfSettingItAgain() {
-        var record = ringing(plan())
+        var record = made(plan())
         _ = rules().stop(&record, ring: .main)
         let result = sync([record.plan], [record], live: [], at: sevenAM + 60)
 
@@ -430,7 +416,7 @@ extension [AlarmEffect] {
     }
 
     @Test func treatsAnUnansweredOneTimeAlarmAsFinished() {
-        let record = ringing(plan())
+        let record = made(plan())
         let result = sync([record.plan], [record], live: [], at: sevenAM + 3600)
 
         #expect(result.finished == ["a"])
@@ -438,7 +424,7 @@ extension [AlarmEffect] {
     }
 
     @Test func treatsAnUnansweredSnoozeAsFinished() {
-        var record = ringing(plan(repeats: [1, 2]))
+        var record = made(plan(repeats: [1, 2]))
         _ = rules().snooze(&record, ring: .main)
         let result = sync([record.plan], [record], live: [record.mainID], at: sevenAM + 7200)
 
@@ -449,7 +435,7 @@ extension [AlarmEffect] {
 
 @Suite struct Setting {
     @Test func aSecondTimeStartsFresh() {
-        var record = ringing(plan())
+        var record = made(plan())
         _ = rules().stop(&record, ring: .main)
         let again = rules(sevenAM + 60).set(record.plan, replacing: record)
 
@@ -458,7 +444,7 @@ extension [AlarmEffect] {
     }
 
     @Test func replacesTheOldAlarmOnlyAfterTheNewOneExists() {
-        let old = ringing(plan())
+        let old = made(plan())
         let result = rules().set(plan(hour: 9), replacing: old)
 
         #expect(result.effects == [
@@ -475,7 +461,7 @@ extension [AlarmEffect] {
     }
 
     @Test func survivesBeingSavedAndLoaded() throws {
-        var record = ringing(plan(challenge: true))
+        var record = made(plan(challenge: true))
         _ = rules().stop(&record, ring: .main)
         let loaded = try JSONDecoder().decode(AlarmRecord.self, from: JSONEncoder().encode(record))
 
