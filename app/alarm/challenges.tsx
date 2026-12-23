@@ -1,5 +1,5 @@
+import { useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { useState } from 'react';
 import {
   Platform,
   Pressable,
@@ -10,34 +10,29 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
 import { ChallengeIcon } from '@/components/ChallengeIcon';
 import { useColorScheme } from '@/components/useColorScheme';
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
 import { belowSideStatus, belowTopEdge } from '@/constants/Layout';
-import { MAX_CHALLENGES, placeOf, toggleChallenge } from '@/lib/challenges/choose';
+import { placeOf } from '@/lib/challenges/choose';
+import { CHALLENGE_INFO } from '@/lib/challenges/info';
 import { useChallengeChoiceStore } from '@/lib/stores/challengeChoice';
 import type { ChallengeType } from '@/lib/types';
 
-const CHOICES: { type: ChallengeType; name: string; description: string }[] = [
-  { type: 'math', name: 'Math', description: 'Three sums, no calculator' },
-  { type: 'qr', name: 'Scan', description: 'A code you put far from bed' },
-  { type: 'memory', name: 'Memory', description: 'Find the matching pairs' },
-  { type: 'nfc', name: 'Tap a tag', description: 'Touch an NFC tag' },
-];
+const TYPES: ChallengeType[] = ['math', 'qr', 'memory', 'nfc'];
 
-/** Choosing up to three challenges. The editor picks them up when this screen closes. */
+/** All challenges. Each one opens its own page, which adds it to the alarm. */
 export default function ChallengesScreen() {
+  const router = useRouter();
   const colors = Colors[useColorScheme()];
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const window = useWindowDimensions();
 
-  const { choice, choose } = useChallengeChoiceStore();
-  const chosen = choice?.challenges ?? [];
-  const [before] = useState(chosen);
-  const isFull = chosen.length >= MAX_CHALLENGES;
+  const chosen = useChallengeChoiceStore((state) => state.choice)?.challenges ?? [];
 
   // Side by side in a window that is wider than it is tall, like an open iPhone Duo
   const isWide = window.width > window.height;
@@ -49,9 +44,7 @@ export default function ChallengesScreen() {
   const rowsTop = hasSideColumn ? belowSideStatus(isWide) : 0;
 
   const hint = (
-    <Text style={[styles.hint, { color: colors.text }]}>
-      Pick up to three. You do them in this order.
-    </Text>
+    <Text style={[styles.hint, { color: colors.text }]}>An alarm can have up to three.</Text>
   );
 
   return (
@@ -83,10 +76,10 @@ export default function ChallengesScreen() {
         {isWide && hint}
       </View>
       <View style={isWide && [styles.fill, { paddingTop: rowsTop }]}>
-        {CHOICES.map(({ type, name, description }) => {
+        {TYPES.map((type) => {
+          const { name, description } = CHALLENGE_INFO[type];
           const { background, text } = colors.challenges[type];
           const place = placeOf(chosen, type);
-          const isDisabled = isFull && !place;
           return (
             <Pressable
               key={type}
@@ -96,14 +89,14 @@ export default function ChallengesScreen() {
                   backgroundColor: background,
                   // The color runs to the edge of the screen, and the words do not
                   paddingRight: insets.right + 24,
-                  minHeight: isWide ? (window.height - rowsTop) / CHOICES.length : 88,
+                  minHeight: isWide ? (window.height - rowsTop) / TYPES.length : 88,
                 },
-                (pressed || isDisabled) && styles.faint,
+                pressed && styles.pressed,
               ]}
-              onPress={() => choose({ challenges: toggleChallenge(chosen, type, before) })}
-              disabled={isDisabled}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: !!place, disabled: isDisabled }}
+              onPress={() =>
+                router.push({ pathname: '/alarm/challenge', params: { type, from: 'list' } })
+              }
+              accessibilityRole="button"
               accessibilityLabel={[name, place, description].filter(Boolean).join(', ')}
             >
               <ChallengeIcon type={type} size={40} color={text} />
@@ -113,10 +106,21 @@ export default function ChallengesScreen() {
                 </Text>
                 <Text style={[styles.description, { color: text }]}>{description}</Text>
               </View>
-              {/* Always as wide, so that choosing one never wraps its description */}
-              <Text style={[styles.place, { color: text }]} maxFontSizeMultiplier={1.2}>
-                {place}
-              </Text>
+              {place && (
+                <Text style={[styles.place, { color: text }]} maxFontSizeMultiplier={1.2}>
+                  {place}
+                </Text>
+              )}
+              <Svg width={9} height={16} viewBox="0 0 9 16">
+                <Path
+                  d="M1 1l6 7-6 7"
+                  fill="none"
+                  stroke={text}
+                  strokeWidth={2.4}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </Svg>
             </Pressable>
           );
         })}
@@ -154,8 +158,8 @@ const styles = StyleSheet.create({
     paddingLeft: 24,
     paddingVertical: 12,
   },
-  faint: {
-    opacity: 0.5,
+  pressed: {
+    opacity: 0.6,
   },
   name: {
     ...displayText(26),
@@ -165,9 +169,7 @@ const styles = StyleSheet.create({
     fontSize: 17,
   },
   place: {
-    width: 46,
     fontFamily: Fonts.bold,
     fontSize: 20,
-    textAlign: 'right',
   },
 });

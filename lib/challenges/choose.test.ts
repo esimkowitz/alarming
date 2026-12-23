@@ -1,5 +1,5 @@
 import type { Challenge, ChallengeType } from '../types';
-import { MAX_CHALLENGES, placeOf, toggleChallenge } from './choose';
+import { placeOf, putChallenge, removeChallenge } from './choose';
 
 const make = (type: ChallengeType, level: Challenge['level'] = 'easy'): Challenge => ({
   type,
@@ -8,26 +8,32 @@ const make = (type: ChallengeType, level: Challenge['level'] = 'easy'): Challeng
 });
 const types = (challenges: Challenge[]) => challenges.map(({ type }) => type);
 
-test('they are done in the order they were tapped', () => {
-  const chosen = toggleChallenge(toggleChallenge([], 'memory'), 'math');
-  expect(chosen).toEqual([make('memory'), make('math')]);
-  expect([placeOf(chosen, 'memory'), placeOf(chosen, 'math')]).toEqual(['1st', '2nd']);
-  expect(placeOf(chosen, 'qr')).toBeUndefined();
+test('a new challenge goes where it was told to', () => {
+  const chosen = [make('math'), make('memory')];
+  expect(types(putChallenge(chosen, make('qr'), 2))).toEqual(['math', 'memory', 'qr']);
+  expect(types(putChallenge(chosen, make('qr'), 0))).toEqual(['qr', 'math', 'memory']);
 });
 
-test('tapping one again takes it out, and the ones after it move up', () => {
-  const chosen = [make('math'), make('qr'), make('memory')];
-  expect(types(toggleChallenge(chosen, 'math'))).toEqual(['qr', 'memory']);
+test('changing one keeps its place, and never adds it twice', () => {
+  const chosen = [make('math'), make('memory')];
+  expect(putChallenge(chosen, make('math', 'hard'), 0)).toEqual([
+    make('math', 'hard'),
+    make('memory'),
+  ]);
 });
 
-test('there is no room for a fourth', () => {
-  const chosen = [make('math'), make('qr'), make('memory')];
-  expect(chosen).toHaveLength(MAX_CHALLENGES);
-  expect(toggleChallenge(chosen, 'nfc')).toBe(chosen);
+test('moving one keeps what was set for all of them', () => {
+  const chosen = [make('math', 'hard'), make('memory', 'medium'), make('qr')];
+  expect(putChallenge(chosen, chosen[0], 2)).toEqual([chosen[1], chosen[2], chosen[0]]);
+  expect(putChallenge(chosen, chosen[2], 0)).toEqual([chosen[2], chosen[0], chosen[1]]);
 });
 
-test('changing the order keeps what was set for a challenge', () => {
-  const before = [{ ...make('math', 'hard'), targetIds: ['a'] }, make('memory')];
-  const without = toggleChallenge(before, 'math', before);
-  expect(toggleChallenge(without, 'math', before)).toEqual([before[1], before[0]]);
+test('the ones after a removed one move up', () => {
+  const chosen = removeChallenge([make('math'), make('qr'), make('memory')], 'math');
+  expect(types(chosen)).toEqual(['qr', 'memory']);
+  expect([placeOf(chosen, 'qr'), placeOf(chosen, 'memory'), placeOf(chosen, 'math')]).toEqual([
+    '1st',
+    '2nd',
+    undefined,
+  ]);
 });

@@ -194,8 +194,11 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
         </Text>
         <ChallengeTiles
           challenges={form.challenges}
-          onChange={(challenges) => update({ challenges })}
-          onChoose={() => {
+          onOpen={(type) => {
+            useChallengeChoiceStore.getState().open({ challenges: form.challenges });
+            router.push({ pathname: '/alarm/challenge', params: { type } });
+          }}
+          onAdd={() => {
             useChallengeChoiceStore.getState().open({ challenges: form.challenges });
             router.push('/alarm/challenges');
           }}

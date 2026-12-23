@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import Colors from '@/constants/Colors';
 import { MAX_CHALLENGES } from '@/lib/challenges/choose';
-import type { Challenge } from '@/lib/types';
+import type { Challenge, ChallengeType } from '@/lib/types';
 import { AddChallenge, ChallengeTile } from './ChallengeTile';
 import { useColorScheme } from './useColorScheme';
 
@@ -15,9 +15,10 @@ const ADD = 56;
 
 interface ChallengeTilesProps {
   challenges: Challenge[];
-  onChange: (challenges: Challenge[]) => void;
+  /** Opens the page of one */
+  onOpen: (type: ChallengeType) => void;
   /** Opens the screen with all challenges */
-  onChoose: () => void;
+  onAdd: () => void;
   /** The space they have */
   width: number;
 }
@@ -26,15 +27,12 @@ interface ChallengeTilesProps {
  * An alarm's challenges in the order they come, and a place to add one until there are three: side by
  * side, or below each other with large text.
  */
-export function ChallengeTiles({ challenges, onChange, onChoose, width }: ChallengeTilesProps) {
+export function ChallengeTiles({ challenges, onOpen, onAdd, width }: ChallengeTilesProps) {
   const isRow = useWindowDimensions().fontScale <= 1.3;
   const count = challenges.length;
   const canAdd = count < MAX_CHALLENGES;
   const addWidth = isRow && count > 0 ? ADD : width;
   const tileWidth = isRow ? (width - (count - 1) * GAP - (canAdd ? ADD + GAP : 0)) / count : width;
-
-  const change = (index: number, changed: Challenge | undefined) =>
-    onChange(challenges.toSpliced(index, 1, ...(changed ? [changed] : [])));
 
   return (
     <View style={isRow && styles.row}>
@@ -46,14 +44,13 @@ export function ChallengeTiles({ challenges, onChange, onChoose, width }: Challe
             index={index}
             count={count}
             width={tileWidth}
-            onChange={(changed) => change(index, changed)}
-            onChoose={onChoose}
+            onPress={() => onOpen(challenge.type)}
           />
         </Fragment>
       ))}
       {canAdd && (
         <View style={count > 0 && (isRow ? styles.addBeside : styles.addBelow)}>
-          <AddChallenge isFirst={count === 0} width={addWidth} onPress={onChoose} />
+          <AddChallenge isFirst={count === 0} width={addWidth} onPress={onAdd} />
         </View>
       )}
     </View>
