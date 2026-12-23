@@ -56,3 +56,6 @@ yarn-error.*
 .env
 
 .aicontext/
+
+# Swift package used for testing
+.build/

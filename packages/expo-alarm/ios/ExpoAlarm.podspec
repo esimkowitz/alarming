@@ -10,7 +10,7 @@ Pod::Spec.new do |s|
   s.license        = package['license']
   s.author         = { package['author'] => '' }
   s.homepage       = package['homepage']
-  s.platforms      = { :ios => '26.0' }
+  s.platforms      = { :ios => '26.1' }
   s.swift_version  = '5.9'
   s.source         = { git: 'https://github.com/esimkowitz/alarming.git', tag: "v#{package['version']}" }
   s.static_framework = true
@@ -22,7 +22,7 @@ Pod::Spec.new do |s|
     'DEFINES_MODULE' => 'YES'
   }
 
-  s.source_files = "*.swift"
+  s.source_files = "*.swift", "Core/*.swift"
 
   # AlarmKit framework
   s.frameworks = 'AlarmKit'

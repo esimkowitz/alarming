@@ -24,8 +24,7 @@ Use [Task](https://taskfile.dev) to run project commands. Available tasks are au
 app/                    # Expo Router screens (file path = route)
 ├── (tabs)/             # Tab navigation (alarms, targets, settings)
 ├── alarm/              # /alarm/new and /alarm/[id]
-├── challenge/          # Wake-up challenge screens
-└── ringing/            # Active alarm UI
+└── (session)/          # Shown because of an alarm: ringing/ and challenge/
 
 components/             # Reusable components
 ├── ui/                 # Platform-adaptive components (TimePicker, Select, Slider, Switch)
@@ -131,7 +130,7 @@ const colors = Colors[colorScheme];
 ### New Challenge Type
 
 1. Add to `ChallengeType` union in `lib/types.ts`
-2. Create screen in `app/challenge/`
+2. Create screen in `app/(session)/challenge/`
 3. Update `AlarmEditor` to configure it
 4. Update ringing screen to route to it
 

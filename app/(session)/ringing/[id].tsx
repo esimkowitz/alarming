@@ -1,34 +1,19 @@
-import { useEffect, useState, useCallback } from 'react';
-import { StyleSheet, View, Text, Pressable } from 'react-native';
+import { snoozeAlarm, stopAlarm } from 'expo-alarm';
+import { useEffect, useState } from 'react';
+import { Platform, StyleSheet, View, Text, Pressable } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { useAlarmsStore } from '@/lib/stores/alarms';
 import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
-import { snoozeAlarm } from '@/lib/scheduling';
-import * as ExpoAlarm from 'expo-alarm';
 import { formatTime } from '@/lib/utils/time';
 
 export default function RingingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
 
-  const { alarms } = useAlarmsStore();
-  const {
-    activeAlarm,
-    startAlarm,
-    snooze: storeSnooze,
-    dismiss: storeDismiss,
-  } = useActiveAlarmStore();
-
+  const alarm = useAlarmsStore((state) => state.alarms.find((a) => a.id === id));
+  const { activeAlarm, snooze: storeSnooze, dismiss: storeDismiss } = useActiveAlarmStore();
   const [currentTime, setCurrentTime] = useState(new Date());
-  const alarm = alarms.find((a) => a.id === id);
-
-  // Start alarm state on mount
-  // Note: Audio is handled by AlarmKit natively - no JS audio needed
-  useEffect(() => {
-    if (!alarm || !id) return;
-    startAlarm(id);
-  }, [alarm, id, startAlarm]);
 
   // Update clock every second
   useEffect(() => {
@@ -39,50 +24,41 @@ export default function RingingScreen() {
     return () => clearInterval(interval);
   }, []);
 
-  const handleSnooze = useCallback(async () => {
-    if (!alarm || !activeAlarm) return;
+  // On iOS the native engine reports what happens next, and useAlarmRouting
+  // changes the screen. On Android this screen does both.
+  const isAndroid = Platform.OS === 'android';
 
-    // Increment snooze count in store
-    storeSnooze();
-
-    // Schedule snooze with native alarm system (AlarmKit stops audio when alarm is canceled)
-    await snoozeAlarm(alarm.id, alarm.snoozeDurationMinutes);
-
-    // Navigate back to home
+  const goHome = () => {
     if (router.canGoBack()) {
       router.back();
     } else {
       router.replace('/');
     }
-  }, [alarm, activeAlarm, storeSnooze, router]);
+  };
 
-  const handleStop = useCallback(async () => {
+  const handleSnooze = async () => {
+    if (!alarm) return;
+
+    await snoozeAlarm(alarm.id, alarm.snoozeDurationMinutes);
+    if (isAndroid) {
+      storeSnooze();
+      goHome();
+    }
+  };
+
+  const handleStop = async () => {
     if (!alarm) return;
 
     const hasChallenge = alarm.challenges.length > 0;
-
-    // Call native stopAlarm with challenge awareness
-    // - If hasChallenge: schedules 60s challenge snooze + emits event to navigate to challenge
-    // - If no challenge: dismisses immediately
-    await ExpoAlarm.stopAlarm(alarm.id, hasChallenge);
-
-    // If no challenge, we dismissed - navigate home
-    if (!hasChallenge) {
+    await stopAlarm(alarm.id, hasChallenge);
+    if (isAndroid && !hasChallenge) {
       storeDismiss();
-      if (router.canGoBack()) {
-        router.back();
-      } else {
-        router.replace('/');
-      }
+      goHome();
     }
-    // If challenge, the event listener in _layout.tsx will handle navigation
-  }, [alarm, storeDismiss, router]);
+  };
 
-  // Calculate remaining snoozes
-  // Snooze is disabled when:
-  // 1. No snoozes remaining (existing logic)
-  // 2. OR user is in challenge mode (tapped Stop with challenge, now re-ringing)
-  const snoozesRemaining = alarm ? alarm.maxSnoozes - (activeAlarm?.snoozeCount ?? 0) : 0;
+  const snoozesRemaining =
+    activeAlarm?.snoozesLeft ?? (alarm ? alarm.maxSnoozes - (activeAlarm?.snoozeCount ?? 0) : 0);
   const canSnooze = snoozesRemaining > 0 && !activeAlarm?.inChallengeMode;
 
   // Format current time

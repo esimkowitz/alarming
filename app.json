@@ -10,10 +10,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "app.alarming",
-      "icon": "./assets/images/app-icon.icon",
-      "infoPlist": {
-        "UIBackgroundModes": ["processing", "fetch", "audio"]
-      }
+      "icon": "./assets/images/app-icon.icon"
     },
     "android": {
       "adaptiveIcon": {
@@ -30,7 +27,6 @@
           "iosAlarmUsageDescription": "Alarming uses alarms to wake you up at your scheduled times.",
           "iosAppGroupIdentifier": "group.app.alarming",
           "sounds": [
-            "./assets/sounds/silent.wav",
             "./assets/sounds/alarm_tone.wav",
             "./assets/sounds/beeps.wav",
             "./assets/sounds/bell.wav",
