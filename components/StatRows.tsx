@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import Colors, { bandFor } from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
@@ -36,21 +36,18 @@ export function AlarmStatRows({ stats }: { stats: AlarmStats<Alarm>[] }) {
             key={id}
             color={background}
             mark={
-              <Svg width={MARK} height={MARK} viewBox="-20 -20 40 40">
-                <Path
-                  d="M0 0V-7"
-                  transform={`rotate(${hour * 30 + minute / 2})`}
-                  stroke={text}
-                  strokeWidth={3}
-                  strokeLinecap="round"
-                />
-                <Path
-                  d="M0 0V-12"
-                  transform={`rotate(${minute * 6})`}
-                  stroke={text}
-                  strokeWidth={3}
-                  strokeLinecap="round"
-                />
+              <Svg
+                width={MARK}
+                height={MARK}
+                viewBox="-20 -20 40 40"
+                fill="none"
+                stroke={text}
+                strokeWidth={2.6}
+                strokeLinecap="round"
+              >
+                <Circle r={12} />
+                <Path d="M0 0V-4.5" transform={`rotate(${hour * 30 + minute / 2})`} />
+                <Path d="M0 0V-7.5" transform={`rotate(${minute * 6})`} />
               </Svg>
             }
             title={`${label}, ${formatTime(hour, minute)}`}
@@ -84,7 +81,7 @@ export function ChallengeStatRows({ stats }: { stats: ChallengeStats[] }) {
             text={describeChallenge(challenge)}
             advice={
               codeIsOftenMissing
-                ? 'The code is often missing. Print it again, or move it to where you’ll find it.'
+                ? 'The code is often missing. Print it again or move it.'
                 : undefined
             }
           />
@@ -147,7 +144,11 @@ function Section({ title, values, children }: SectionProps) {
   return (
     <View style={styles.section}>
       <View style={styles.heading}>
-        <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>
+        <Text
+          accessibilityRole="header"
+          style={[styles.sectionTitle, { color: colors.text }]}
+          maxFontSizeMultiplier={1.4}
+        >
           {title}
         </Text>
         {/* Each row says it for VoiceOver */}
@@ -178,13 +179,13 @@ interface StatRowProps {
 function StatRow({ mark, color, title, value, spokenValue, text, advice }: StatRowProps) {
   const colors = Colors[useColorScheme()];
   const time = value === null ? '–' : describeDuration(value);
-  const spokenTime = value === null ? null : `${time} ${spokenValue}`;
+  const spokenTitle = value === null ? title : `${title}, ${time} ${spokenValue}`;
 
   return (
     <View
       style={[styles.row, { borderTopColor: colors.separator }]}
       accessible
-      accessibilityLabel={[title, spokenTime, text, advice].filter(Boolean).join('. ')}
+      accessibilityLabel={[`${spokenTitle}.`, text, advice].filter(Boolean).join(' ')}
     >
       <View style={[styles.mark, { backgroundColor: color }]}>{mark}</View>
       <View style={styles.words}>
