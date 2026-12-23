@@ -1,3 +1,5 @@
+import type { ChallengeType } from '@/lib/types';
+
 /** Taken from the app icon. Dark mode is its own design, not an inverted copy. */
 
 const INK = '#2E1D26';
@@ -24,12 +26,13 @@ const light = {
     evening: { background: '#F28A6A', text: INK },
   } satisfies Record<Band, { background: string; text: string }>,
 
-  /** Challenge tiles in the editor, in order */
-  tiles: [
-    { background: '#125461', text: '#FFFFFF' },
-    { background: '#FFD36B', text: INK },
-    { background: '#F28A6A', text: INK },
-  ],
+  /** The same where a challenge is chosen and in the editor */
+  challenges: {
+    math: { background: '#125461', text: '#FFFFFF' },
+    qr: { background: '#FFD36B', text: INK },
+    memory: { background: '#4DB5C4', text: INK },
+    nfc: { background: '#F28A6A', text: INK },
+  } satisfies Record<ChallengeType, { background: string; text: string }>,
   /** The sound chosen in the list */
   chosen: { background: '#FFD36B', text: INK },
   /** Marks and slider tracks that are not filled */
@@ -44,6 +47,10 @@ const light = {
     button: INK,
     buttonText: '#FFFFFF',
     ghosts: ['#EE4438', '#1E93A5'],
+    /** Number keys, over any of the steps */
+    key: 'rgba(255, 255, 255, 0.45)',
+    /** Memory cards face down, and found. Open ones are white. */
+    cards: { down: '#E8891E', found: '#FFFFFF' },
   },
 };
 
@@ -63,11 +70,12 @@ const dark: typeof light = {
     evening: { background: '#8A3B2A', text: '#FFFFFF' },
   },
 
-  tiles: [
-    { background: '#1C6070', text: '#FFFFFF' },
-    { background: '#85580F', text: '#FFF1CC' },
-    { background: '#8A3B2A', text: '#FFFFFF' },
-  ],
+  challenges: {
+    math: { background: '#1C6070', text: '#FFFFFF' },
+    qr: { background: '#85580F', text: '#FFF1CC' },
+    memory: { background: '#287080', text: '#FFFFFF' },
+    nfc: { background: '#8A3B2A', text: '#FFFFFF' },
+  },
   chosen: { background: '#85580F', text: '#FFF1CC' },
   unfilled: '#7FB0B6',
 
@@ -78,6 +86,8 @@ const dark: typeof light = {
     button: GOLD,
     buttonText: INK,
     ghosts: ['#EE4438', '#2FA5B8'],
+    key: 'rgba(255, 255, 255, 0.13)',
+    cards: { down: '#7A2A3C', found: GOLD },
   },
 };
 

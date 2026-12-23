@@ -18,6 +18,7 @@ import Colors, { Brand } from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
 import { getSoundLabel } from '@/lib/sounds';
 import { useAlarmsStore } from '@/lib/stores/alarms';
+import { useChallengeChoiceStore } from '@/lib/stores/challengeChoice';
 import { useSoundChoiceStore } from '@/lib/stores/soundChoice';
 import { DEFAULT_SETTINGS, type Alarm } from '@/lib/types';
 import { describeDays } from '@/lib/utils/nextAlarm';
@@ -94,15 +95,23 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
     []
   );
 
-  // Coming back from the sound list
+  // Coming back from the sound list or from choosing challenges
   useFocusEffect(
     useCallback(() => {
       const choice = useSoundChoiceStore.getState().take();
       if (choice) update(choice);
+      const chosen = useChallengeChoiceStore.getState().take();
+      if (chosen) update(chosen);
     }, [update])
   );
-  // An alarm can ring and close the editor while the sound list is open
-  useEffect(() => () => void useSoundChoiceStore.getState().take(), []);
+  // An alarm can ring and close the editor while one of those is open
+  useEffect(
+    () => () => {
+      useSoundChoiceStore.getState().take();
+      useChallengeChoiceStore.getState().take();
+    },
+    []
+  );
 
   // Android: confirm before discarding changes. iOS closes with an explicit button instead.
   const hasUnsavedChanges = mode === 'create' || JSON.stringify(form) !== JSON.stringify(savedForm);
@@ -186,6 +195,10 @@ export function AlarmEditor({ mode, alarmId }: AlarmEditorProps) {
         <ChallengeTiles
           challenges={form.challenges}
           onChange={(challenges) => update({ challenges })}
+          onChoose={() => {
+            useChallengeChoiceStore.getState().open({ challenges: form.challenges });
+            router.push('/alarm/challenges');
+          }}
           width={width - 2 * styles.challenges.paddingHorizontal}
         />
       </View>

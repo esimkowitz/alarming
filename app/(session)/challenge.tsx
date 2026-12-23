@@ -1,14 +1,12 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { useState } from 'react';
 
 import { ChallengeFrame } from '@/components/ChallengeFrame';
-import { CHALLENGE_KINDS } from '@/components/challenges';
+import { CHALLENGE_KINDS, useSteps } from '@/components/challenges';
 import { useSecondsUntil } from '@/components/useSecondsUntil';
 import { finishChallenge, giveMoreTime } from '@/lib/scheduling/challenge';
 import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
 import { useAlarmsStore } from '@/lib/stores/alarms';
-import { describeToGo } from '@/lib/utils/challengeProgress';
 
 /** Runs an alarm's challenges one after the other. There is no way back: they must be finished. */
 export default function ChallengeScreen() {
@@ -25,32 +23,18 @@ export default function ChallengeScreen() {
     setNumber(activeAlarm.challengesDone);
   }
 
-  const [steps, setSteps] = useState({ number, done: 0 });
-  const done = steps.number === number ? steps.done : 0;
-  // Two quick taps can arrive before the screen has updated
-  const counted = useRef({ number, done: 0 });
-
   const challenge = challenges?.at(number);
+  const total = challenge ? CHALLENGE_KINDS[challenge.type].steps(challenge) : 1;
+  const { done, onStep } = useSteps({
+    number,
+    total,
+    onProgress: () => void giveMoreTime(alarmId).catch(console.error),
+    onFinish: () =>
+      void finishChallenge(alarmId, number, number + 1 === challenges?.length).catch(console.error),
+  });
+
   if (!challenges || !challenge) return null;
-  const { Component, steps: stepsOf } = CHALLENGE_KINDS[challenge.type];
-  const total = stepsOf(challenge);
-
-  const handleStep = () => {
-    if (counted.current.number !== number) counted.current = { number, done: 0 };
-    if (counted.current.done >= total) return;
-
-    counted.current.done += 1;
-    const nowDone = counted.current.done;
-    setSteps({ number, done: nowDone });
-    const toGo = describeToGo(nowDone, total);
-    if (toGo) AccessibilityInfo.announceForAccessibility(toGo);
-
-    const saved =
-      nowDone < total
-        ? giveMoreTime(alarmId)
-        : finishChallenge(alarmId, number, number === challenges.length - 1);
-    saved.catch(console.error);
-  };
+  const { Component } = CHALLENGE_KINDS[challenge.type];
 
   return (
     <ChallengeFrame
@@ -61,7 +45,7 @@ export default function ChallengeScreen() {
       secondsLeft={secondsLeft}
       soundIsQuiet={activeAlarm?.soundIsQuiet}
     >
-      <Component key={number} challenge={challenge} done={done} total={total} onStep={handleStep} />
+      <Component key={number} challenge={challenge} done={done} total={total} onStep={onStep} />
     </ChallengeFrame>
   );
 }

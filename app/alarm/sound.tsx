@@ -25,6 +25,7 @@ import { useColorScheme } from '@/components/useColorScheme';
 import { VolumeRow } from '@/components/VolumeRow';
 import Colors, { Brand } from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
+import { belowTopEdge } from '@/constants/Layout';
 import { SOUNDS, type SoundOption } from '@/lib/sounds';
 import { useSoundChoiceStore } from '@/lib/stores/soundChoice';
 import { DEFAULT_SETTINGS } from '@/lib/types';
@@ -61,7 +62,7 @@ export default function SoundScreen() {
   const isWide = window.width > window.height;
   const width = (window.width - insets.right) / (isWide ? 2 : 1);
   const paddingTop =
-    Platform.OS === 'ios' ? (insets.right > 0 ? insets.top + 12 : headerHeight) : 0;
+    Platform.OS === 'ios' ? (insets.right > 0 ? belowTopEdge(insets.top) : headerHeight) : 0;
   const rowHeight = Math.round(60 * Math.min(window.fontScale, 1.6));
 
   return (

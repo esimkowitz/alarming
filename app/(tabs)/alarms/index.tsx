@@ -11,6 +11,7 @@ import { useColorScheme } from '@/components/useColorScheme';
 import { useNow } from '@/components/useNow';
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
+import { belowTopEdge } from '@/constants/Layout';
 import { useAlarmsStore } from '@/lib/stores/alarms';
 import type { Alarm } from '@/lib/types';
 import { describeWait, nextAlarm } from '@/lib/utils/nextAlarm';
@@ -63,6 +64,9 @@ const PAGE_MARGIN = 24;
 /** Of the width between the margins */
 const TEXT_SHARE = 0.56;
 
+/** Never "4 hours 7" on one line and "min" on the next */
+const keepTogether = (text: string) => text.replace(/(\d) /g, '$1\u00a0');
+
 const isNight = (now: Date) => now.getHours() >= 21 || now.getHours() < 6;
 
 function NextAlarm({ alarms, now }: { alarms: Alarm[]; now: Date }) {
@@ -84,7 +88,12 @@ function NextAlarm({ alarms, now }: { alarms: Alarm[]; now: Date }) {
     : { top: insets.top - 28, right: -74 };
 
   return (
-    <View style={[styles.header, { paddingTop: insets.top + 12, paddingRight: insets.right + 24 }]}>
+    <View
+      style={[
+        styles.header,
+        { paddingTop: belowTopEdge(insets.top), paddingRight: insets.right + 24 },
+      ]}
+    >
       <View style={[styles.headerClock, clockPosition]}>
         <ClockFace
           mood={next && !isNight(now) ? 'awake' : 'asleep'}
@@ -107,7 +116,7 @@ function NextAlarm({ alarms, now }: { alarms: Alarm[]; now: Date }) {
             {next ? 'Next alarm in' : 'Every alarm is off'}
           </Text>
           <Text style={[styles.headline, { color: colors.text }]} maxFontSizeMultiplier={1.2}>
-            {next ? describeWait(next.at.getTime() - now.getTime()) : 'Sleep in'}
+            {next ? keepTogether(describeWait(next.at.getTime() - now.getTime())) : 'Sleep in'}
           </Text>
         </Animated.View>
       </LayoutAnimationConfig>
@@ -123,7 +132,10 @@ function NothingSet({ now }: { now: Date }) {
 
   return (
     <View
-      style={[styles.nothingSet, { paddingTop: insets.top + 12, paddingRight: insets.right + 24 }]}
+      style={[
+        styles.nothingSet,
+        { paddingTop: belowTopEdge(insets.top), paddingRight: insets.right + 24 },
+      ]}
     >
       <Text accessibilityRole="header" style={[styles.headline, { color: colors.text }]}>
         Nothing set
