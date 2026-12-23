@@ -1,7 +1,17 @@
 # Sound Attributions
 # This file contains licensing and attribution information for all sound files.
+#
+# The Android sounds are converted copies: mono, and evened out in volume. Their licence
+# is in LICENSE-Apache-2.0.txt. Sounds must also be listed in app.json.
 
 sounds:
+  - file: argon.wav
+    title: 'Argon'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/alarms/material/ogg/Argon.ogg'
+
   - file: bell.wav
     title: 'Bell'
     author: 'G.Lamont'
@@ -9,68 +19,19 @@ sounds:
     license: 'Creative Commons 0 (CC0)'
     url: 'https://freesound.org/people/G.Lamont/sounds/117883'
 
-  - file: beeps.wav
-    title: 'Beeps'
-    author: 'tedthetrumpet'
-    source: 'Freesound'
-    license: 'Creative Commons 0 (CC0)'
-    url: 'https://freesound.org/people/tedthetrumpet/sounds/15813/'
+  - file: bollywood.wav
+    title: 'Bollywood'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/newwavelabs/Bollywood.ogg'
 
-  - file: classic.wav
-    title: 'Classic'
-    author: 'xyzr_kx'
-    source: 'Freesound'
-    license: 'Creative Commons 0 (CC0)'
-    url: 'https://freesound.org/people/xyzr_kx/sounds/14262/'
-
-  - file: electronic.wav
-    title: 'Electronic'
-    author: 'dcloh'
-    source: 'Freesound'
-    license: 'Creative Commons 0 (CC0)'
-    url: 'https://freesound.org/people/dcloh/sounds/509684/'
-
-  - file: gentle.wav
-    title: 'Gentle'
-    author: 'bcginn'
-    source: 'Freesound'
-    license: 'Creative Commons 0 (CC0)'
-    url: 'https://freesound.org/people/bcginn/sounds/185708/'
-
-  - file: loop.wav
-    title: 'Loop'
-    author: 'Dnab55'
-    source: 'Freesound'
-    license: 'Creative Commons 0 (CC0)'
-    url: 'https://freesound.org/people/Dnab55/sounds/128138/'
-
-  - file: short_beep.wav
-    title: 'Short Beep'
-    author: 'ZyryTSounds'
-    source: 'Freesound'
-    license: 'Creative Commons 0 (CC0)'
-    url: 'https://freesound.org/people/ZyryTSounds/sounds/219244/'
-
-  - file: sony.wav
-    title: 'Sony'
-    author: 'guitarguy1985'
-    source: 'Freesound'
-    license: 'Creative Commons 0 (CC0)'
-    url: 'https://freesound.org/people/guitarguy1985/sounds/52053/'
-
-  - file: vintage.wav
-    title: 'Vintage'
-    author: 'PlayPauseAndRewind'
-    source: 'Freesound'
-    license: 'Creative Commons 0 (CC0)'
-    url: 'https://freesound.org/people/PlayPauseAndRewind/sounds/132340/'
-
-  - file: alarm_tone.wav
-    title: 'Alarm Tone'
-    author: 'sangtao'
-    source: 'Freesound'
-    license: 'Creative Commons 0 (CC0)'
-    url: 'https://freesound.org/people/sangtao/sounds/189332/'
+  - file: bounce.wav
+    title: 'Bounce'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/alarms/material/ogg/Bounce_OG7_1ch_48k.ogg'
 
   - file: bugle.wav
     title: 'Bugle'
@@ -79,26 +40,103 @@ sounds:
     license: 'Creative Commons Attribution'
     url: 'https://notificationsounds.com/wake-up-tones/bugle-3-154'
 
-  - file: cause_for_alarm.wav
-    title: 'Cause for Alarm'
-    author: 'thisusernameis'
+  - file: classic.wav
+    title: 'Classic'
+    author: 'xyzr_kx'
     source: 'Freesound'
     license: 'Creative Commons 0 (CC0)'
-    url: 'https://freesound.org/people/thisusernameis/sounds/426879/'
+    url: 'https://freesound.org/people/xyzr_kx/sounds/14262/'
 
-  - file: cheerful.wav
-    title: 'Cheerful'
-    author: 'Notificationsounds.com'
-    source: 'Notification Sounds'
-    license: 'Creative Commons Attribution'
-    url: 'https://notificationsounds.com/standard-ringtones/cheerful-2-528'
+  - file: clock_chime.wav
+    title: 'Clock Chime'
+    author: 'gsb1039'
+    source: 'Freesound'
+    license: 'Creative Commons 0 (CC0)'
+    url: 'https://freesound.org/s/415061/'
 
-  - file: good_morning.wav
-    title: 'Good Morning'
-    author: 'Notificationsounds.com'
-    source: 'Notification Sounds'
-    license: 'Creative Commons Attribution'
-    url: 'https://notificationsounds.com/wake-up-tones/good-morning-502'
+  - file: drip.wav
+    title: 'Drip'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/alarms/material/ogg/Drip_OG7_1ch_48k.ogg'
+
+  - file: eastern_sky.wav
+    title: 'Eastern Sky'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/newwavelabs/Eastern_Sky.ogg'
+
+  - file: enter_the_nexus.wav
+    title: 'Enter the Nexus'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/newwavelabs/Enter_the_Nexus.ogg'
+
+  - file: fermium.wav
+    title: 'Fermium'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/alarms/ogg/Fermium.ogg'
+
+  - file: full_of_energy.wav
+    title: 'Full of Energy'
+    author: 'code_box'
+    source: 'Freesound'
+    license: 'Creative Commons 0 (CC0)'
+    url: 'https://freesound.org/s/520192/'
+
+  - file: gallop.wav
+    title: 'Gallop'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/alarms/material/ogg/Gallop_OG7_1ch_48k.ogg'
+
+  - file: ganymede.wav
+    title: 'Ganymede'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/ringtones/material/ogg/Ganymede.ogg'
+
+  - file: ganymede_classic.wav
+    title: 'Ganymede Classic'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/ringtones/ogg/Ganymede.ogg'
+
+  - file: krypton.wav
+    title: 'Krypton'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/alarms/material/ogg/Krypton.ogg'
+
+  - file: loop.wav
+    title: 'Loop'
+    author: 'Dnab55'
+    source: 'Freesound'
+    license: 'Creative Commons 0 (CC0)'
+    url: 'https://freesound.org/people/Dnab55/sounds/128138/'
+
+  - file: looping_bell.wav
+    title: 'Looping Bell'
+    author: 'ZHRØ'
+    source: 'Freesound'
+    license: 'Creative Commons 0 (CC0)'
+    url: 'https://freesound.org/s/620004/'
+
+  - file: luna.wav
+    title: 'Luna'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/ringtones/ogg/Luna_48k.ogg'
 
   - file: man_laughing.wav
     title: 'Man Laughing'
@@ -107,9 +145,198 @@ sounds:
     license: 'Creative Commons Attribution'
     url: 'https://notificationsounds.com/wake-up-tones/man-laughing-393'
 
+  - file: marimba.wav
+    title: 'Marimba'
+    author: 'BrickDeveloper171'
+    source: 'Freesound'
+    license: 'Creative Commons 0 (CC0)'
+    url: 'https://freesound.org/s/522193/'
+
+  - file: neon.wav
+    title: 'Neon'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/alarms/material/ogg/Neon.ogg'
+
+  - file: oberon.wav
+    title: 'Oberon'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/ringtones/material/ogg/Oberon.ogg'
+
+  - file: oberon_classic.wav
+    title: 'Oberon Classic'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/ringtones/ogg/Oberon.ogg'
+
+  - file: orbit.wav
+    title: 'Orbit'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/alarms/material/ogg/Orbit_OG7_1ch_48k.ogg'
+
+  - file: orion.wav
+    title: 'Orion'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/ringtones/Orion.ogg'
+
+  - file: osmium.wav
+    title: 'Osmium'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/alarms/material/ogg/Osmium.ogg'
+
+  - file: oxygen.wav
+    title: 'Oxygen'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/alarms/material/ogg/Oxygen.ogg'
+
+  - file: paradise_island.wav
+    title: 'Paradise Island'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/newwavelabs/Paradise_Island.ogg'
+
+  - file: perseus.wav
+    title: 'Perseus'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/ringtones/PERSEUS.ogg'
+
+  - file: platinum.wav
+    title: 'Platinum'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/alarms/material/ogg/Platinum.ogg'
+
+  - file: promethium.wav
+    title: 'Promethium'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/alarms/ogg/Promethium.ogg'
+
   - file: quest.wav
     title: 'Quest'
     author: 'Notificationsounds.com'
     source: 'Notification Sounds'
     license: 'Creative Commons Attribution'
     url: 'https://notificationsounds.com/standard-ringtones/quest-605'
+
+  - file: rasalas.wav
+    title: 'Rasalas'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/ringtones/ogg/Rasalas.ogg'
+
+  - file: rhodes.wav
+    title: 'Rhodes'
+    author: 'EX-AN'
+    source: 'Freesound'
+    license: 'Creative Commons 0 (CC0)'
+    url: 'https://freesound.org/s/414203/'
+
+  - file: rise.wav
+    title: 'Rise'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/alarms/material/ogg/Rise_OG7_1ch_48k.ogg'
+
+  - file: sedna.wav
+    title: 'Sedna'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/ringtones/material/ogg/Sedna.ogg'
+
+  - file: seville.wav
+    title: 'Seville'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/newwavelabs/Seville.ogg'
+
+  - file: solarium.wav
+    title: 'Solarium'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/ringtones/Solarium.ogg'
+
+  - file: story_of_the_sea.wav
+    title: 'Story of the Sea'
+    author: 'code_box'
+    source: 'Freesound'
+    license: 'Creative Commons 0 (CC0)'
+    url: 'https://freesound.org/s/520193/'
+
+  - file: sway.wav
+    title: 'Sway'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/alarms/material/ogg/Sway_OG7_1ch_48k.ogg'
+
+  - file: synthwave_chords.wav
+    title: 'Synthwave Chords'
+    author: 'ValentinSosnitskiy'
+    source: 'Freesound'
+    license: 'Creative Commons 0 (CC0)'
+    url: 'https://freesound.org/s/554256/'
+
+  - file: timer.wav
+    title: 'Timer'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/alarms/material/ogg/Timer.ogg'
+
+  - file: ursa_minor.wav
+    title: 'Ursa Minor'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/ringtones/ogg/UrsaMinor.ogg'
+
+  - file: very_alarmed.wav
+    title: 'Very Alarmed'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/newwavelabs/VeryAlarmed.ogg'
+
+  - file: vibes.wav
+    title: 'Vibes'
+    author: 'blikmusic'
+    source: 'Freesound'
+    license: 'Creative Commons 0 (CC0)'
+    url: 'https://freesound.org/s/353129/'
+
+  - file: vibraphone.wav
+    title: 'Vibraphone'
+    author: 'xkeril'
+    source: 'Freesound'
+    license: 'Creative Commons 0 (CC0)'
+    url: 'https://freesound.org/s/753346/'
+
+  - file: world.wav
+    title: 'World'
+    author: 'The Android Open Source Project'
+    source: 'Android Open Source Project'
+    license: 'Apache License 2.0'
+    url: 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/newwavelabs/World.ogg'

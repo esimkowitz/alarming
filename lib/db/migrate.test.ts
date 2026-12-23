@@ -51,15 +51,20 @@ function openExisting() {
 
 type Opened = ReturnType<typeof openEmpty>;
 
-function insertOldAlarm({ raw }: Opened, challengeType: string, challengeConfig: object = {}) {
+function insertOldAlarm(
+  { raw }: Opened,
+  challengeType: string,
+  challengeConfig: object = {},
+  soundId = 'bugle'
+) {
   raw
     .prepare(
       `INSERT INTO alarms (id, label, hour, minute, enabled, repeat_days, sound_id, volume,
          snooze_duration_minutes, max_snoozes, challenge_type, challenge_config,
          mute_while_solving, created_at, updated_at)
-       VALUES ('a1', 'Work', 6, 45, 0, '[1,2]', 'bugle', 0.4, 5, 2, ?, ?, 0, 'c', 'u')`
+       VALUES ('a1', 'Work', 6, 45, 0, '[1,2]', ?, 0.4, 5, 2, ?, ?, 0, 'c', 'u')`
     )
-    .run(challengeType, JSON.stringify(challengeConfig));
+    .run(soundId, challengeType, JSON.stringify(challengeConfig));
 }
 
 function readAlarm({ raw }: Opened) {
@@ -155,6 +160,31 @@ test.each([
   await db.migrate();
 
   expect(JSON.parse(readAlarm(db).challenges as string)).toEqual(expected);
+});
+
+test.each([
+  'alarm_tone',
+  'beeps',
+  'cause_for_alarm',
+  'cheerful',
+  'electronic',
+  'gentle',
+  'good_morning',
+  'short_beep',
+  'sony',
+  'vintage',
+])('an alarm using the removed sound %s switches to Bell', async (soundId) => {
+  const db = openExisting();
+  insertOldAlarm(db, 'none', {}, soundId);
+  db.raw.prepare(`INSERT INTO settings VALUES ('defaultSoundId', ?)`).run(JSON.stringify(soundId));
+
+  await db.migrate();
+
+  expect(readAlarm(db).sound_id).toBe('bell');
+  expect({ ...db.raw.prepare('SELECT * FROM settings').get() }).toEqual({
+    key: 'defaultSoundId',
+    value: '"bell"',
+  });
 });
 
 test('a new install and an upgraded one end up with the same tables', async () => {

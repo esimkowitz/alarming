@@ -38,14 +38,11 @@ function fileToId(file: string): string {
 const sounds = data.sounds.map((s) => ({
   id: fileToId(s.file),
   label: s.title,
-  file: s.file,
 }));
 
 const output = `// AUTO-GENERATED FILE - DO NOT EDIT
 // Generated from assets/sounds/sounds.yaml
 // Run \`task generate:sounds\` to regenerate
-
-import { AudioSource } from 'expo-audio';
 
 export interface SoundOption {
   value: string;
@@ -55,12 +52,6 @@ export interface SoundOption {
 export const SOUNDS: SoundOption[] = [
 ${sounds.map((s) => `  { value: '${s.id}', label: '${s.label}' },`).join('\n')}
 ];
-
-// Static asset map required for Metro bundler
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-export const SOUND_ASSETS: Record<string, AudioSource> = {
-${sounds.map((s) => `  '${s.id}': require('@/assets/sounds/${s.file}'),`).join('\n')}
-};
 `;
 
 writeFileSync(OUTPUT_PATH, output);
