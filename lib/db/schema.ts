@@ -35,17 +35,23 @@ export const scanTargets = sqliteTable('scan_targets', {
 });
 
 /**
- * Finished wake-ups, for the streak and history. Keeps its own copy of the
- * alarm's details so history survives the alarm being edited or deleted.
+ * What happened to each alarm: every ring, snooze and answer, for streaks and stats. Kept forever.
+ * Single events and not totals, so that a new stat also works for past mornings.
  */
-export const wakeEvents = sqliteTable('wake_events', {
+export const wakeLog = sqliteTable('wake_log', {
   id: text('id').primaryKey(),
-  alarmId: text('alarm_id').notNull(),
-  alarmLabel: text('alarm_label').notNull(),
-  rangAt: text('rang_at'), // Null when the app never learned the exact time
-  challengeStartedAt: text('challenge_started_at'),
-  finishedAt: text('finished_at').notNull(),
-  challenges: text('challenges').notNull().default('[]'), // JSON array of Challenge
+  /** The same from the first ring until the alarm is over */
+  morningId: text('morning_id').notNull(),
+  /** Null once a deleted alarm is forgotten */
+  alarmId: text('alarm_id'),
+  alarmLabel: text('alarm_label'),
+  kind: text('kind', {
+    enum: ['rang', 'snoozed', 'stopped', 'solved', 'up', 'awake', 'missed', 'switchedOff'],
+  }).notNull(),
+  at: integer('at').notNull(), // Milliseconds since 1970
+  utcOffsetMinutes: integer('utc_offset_minutes').notNull(), // So that 7:00 stays 7:00 after a flight
+  challenge: text('challenge'), // JSON: type and level of the one that was solved
+  forgetAt: integer('forget_at'), // When to erase the alarm's name, after it was deleted
 });
 
 export const settings = sqliteTable('settings', {
@@ -55,3 +61,4 @@ export const settings = sqliteTable('settings', {
 
 export type Alarm = typeof alarms.$inferSelect;
 export type ScanTarget = typeof scanTargets.$inferSelect;
+export type WakeLogRow = typeof wakeLog.$inferSelect;

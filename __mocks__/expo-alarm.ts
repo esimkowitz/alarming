@@ -10,3 +10,5 @@ export const scheduleChallengeSnooze = jest.fn().mockResolvedValue(undefined);
 export const extendChallengeDeadline = jest.fn().mockResolvedValue(undefined);
 export const dismissAlarm = jest.fn().mockResolvedValue(undefined);
 export const clearChallengeState = jest.fn();
+export const getWakeLog = jest.fn().mockResolvedValue([]);
+export const removeFromWakeLog = jest.fn().mockResolvedValue(undefined);

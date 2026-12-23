@@ -105,6 +105,10 @@ struct AlarmRecord: Codable, Equatable, Sendable {
     var followUp: FollowUp?
     /// For the ring that comes next, or is sounding now.
     var backup: Backup?
+    /// Ties together what is logged from a ring until the alarm is over. Nil in between.
+    var morning: UUID?
+    /// The last ring that is in the log, or when the alarm was set.
+    var loggedUntil: Date
 
     var isOneTime: Bool { plan.repeatDays.isEmpty }
 
@@ -127,7 +131,9 @@ extension AlarmRecord {
             snoozesUsed: try values.decode(Int.self, forKey: .snoozesUsed),
             challengesDone: try values.decodeIfPresent(Int.self, forKey: .challengesDone) ?? 0,
             followUp: try values.decodeIfPresent(FollowUp.self, forKey: .followUp),
-            backup: try values.decodeIfPresent(Backup.self, forKey: .backup))
+            backup: try values.decodeIfPresent(Backup.self, forKey: .backup),
+            morning: try values.decodeIfPresent(UUID.self, forKey: .morning),
+            loggedUntil: try values.decodeIfPresent(Date.self, forKey: .loggedUntil) ?? .now)
     }
 }
 
@@ -153,4 +159,6 @@ enum AlarmEffect: Equatable, Sendable {
     /// Stop the alarm if it is ringing. A repeating alarm keeps its schedule.
     case silence(UUID)
     case cancel(UUID)
+    /// Comes after an alarm's other effects, and cannot fail.
+    case log(WakeEvent)
 }

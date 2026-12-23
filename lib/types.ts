@@ -77,6 +77,35 @@ export const NEW_ALARM: AlarmForm = {
   muteWhileSolving: DEFAULT_SETTINGS.defaultMuteWhileSolving,
 };
 
+/** What new alarms start with, as chosen in Settings */
+export type AlarmDefaults = Pick<
+  AlarmForm,
+  | 'soundId'
+  | 'volume'
+  | 'fadeInSeconds'
+  | 'snoozeDurationMinutes'
+  | 'maxSnoozes'
+  | 'wakeCheckMinutes'
+>;
+
+export const alarmDefaults = (settings: AppSettings): AlarmDefaults => ({
+  soundId: settings.defaultSoundId,
+  volume: settings.defaultVolume,
+  fadeInSeconds: settings.defaultFadeInSeconds,
+  snoozeDurationMinutes: settings.defaultSnoozeDurationMinutes,
+  maxSnoozes: settings.defaultMaxSnoozes,
+  wakeCheckMinutes: settings.defaultWakeCheckMinutes,
+});
+
+/** The other way round: `soundId` is saved as `defaultSoundId` */
+export const toSettings = (changes: Partial<AlarmDefaults>): Partial<AppSettings> =>
+  Object.fromEntries(
+    Object.entries(changes).map(([key, value]) => [
+      `default${key[0].toUpperCase()}${key.slice(1)}`,
+      value,
+    ])
+  );
+
 export function parseAlarm(dbAlarm: DbAlarm): Alarm {
   return {
     ...dbAlarm,

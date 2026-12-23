@@ -227,6 +227,16 @@ final class AlarmEngine {
         return isRinging(record.mainID) ? .main : .followUp
     }
 
+    // MARK: - Log
+
+    /// What happened since the app last copied it, oldest first.
+    var log: [WakeEvent] { store.log }
+
+    /// The app has these in its database now.
+    func removeFromLog(_ ids: Set<String>) {
+        store.log.removeAll { ids.contains($0.id.uuidString) }
+    }
+
     // MARK: - Doing the work
 
     private var rules: AlarmRules { AlarmRules(now: .now) }
@@ -283,6 +293,8 @@ final class AlarmEngine {
             case .cancel(let id):
                 // Throws when iOS has already removed the alarm, which is fine
                 try? manager.cancel(id: id)
+            case .log(let event):
+                store.log.append(event)
             }
         }
     }
