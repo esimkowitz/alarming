@@ -23,9 +23,10 @@ tasks:
     aliases:
       - icons
     sources:
-      - assets/images/icon.png
+      - assets/images/app-icon.icon/**/*
       - scripts/generate-icons.ts
     generates:
+      - assets/images/icon.png
       - assets/images/adaptive-icon.png
       - assets/images/monochrome-icon.png
       - assets/images/favicon.png
