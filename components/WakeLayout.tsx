@@ -51,7 +51,8 @@ export function WakeLayout({ background, mood, clock, text, actions }: WakeLayou
 
   return (
     <View style={[styles.stacked, { backgroundColor: background, paddingRight: insets.right }]}>
-      <View style={{ paddingTop }}>{text(width)}</View>
+      {/* A time as wide as an unfolded phone would push the clock behind the buttons */}
+      <View style={{ paddingTop }}>{text(Math.min(width, window.height * 0.55))}</View>
       <View style={[styles.clock, { marginHorizontal: (width - clockSize) / 2 }]}>{face}</View>
       <View
         style={[

@@ -62,8 +62,8 @@ import { useAlarmsStore } from '@/lib/stores';
 import { Alarm } from '@/lib/types';
 ```
 
-Import React Navigation hooks and themes from `expo-router`, never from `@react-navigation/*`. What
-`expo-router/react-navigation` has is deprecated.
+Import React Navigation hooks and themes from `expo-router`, or from `expo-router/react-navigation` if
+only that has them. Never from `@react-navigation/*`.
 
 ### Platform-Specific Components
 
@@ -149,9 +149,14 @@ every text and background pair is readable, so add new pairs there.
   nothing moves under a finger.
 - `SoundShape` draws a sound. `task generate:sounds` measures the shapes from the files.
 
-- `HeaderButton` is a button at the top of a screen: words on a phone, a symbol in the side column of an
-  iPhone Duo. A stack with such screens takes its options from `useHeaderOptions`, and the screens take
-  their width and top padding from `usePageLayout`.
+- `HeaderButton` is a button at the top of a screen: an X, a check or a plus on iPhone, so that it also
+  fits in the side column of an iPhone Duo. Save and Done are dark red. Bright red is for adding. Android
+  has the word Save, and an X for Done, as Material asks. A stack with such screens takes its options from
+  `useHeaderOptions`, and the screens take their width and top padding from `usePageLayout`.
+
+A page that covers the others uses `transparentModal` on iOS, or the page below does not notice that an
+iPhone Duo is turned. Wrap its stack in `PageLayer`, which hides covered pages from VoiceOver, and put
+`LightStatusBar` on a page that is always dark.
 
 What is on or off, or chosen or not, is the same drawing in other colors, so that it never moves.
 
@@ -165,7 +170,7 @@ on the right.
 
 `isWideWindow()` decides whether a screen goes side by side: an open iPhone Duo, an unfolded Android
 phone, or a tablet on its side. Android has no side column (`insets.right` is 0), and its tab bar is the
-native one at the bottom.
+native one at the bottom. Its colors are `androidTabs`, or Android takes them from the wallpaper.
 
 ### Component Styling
 
