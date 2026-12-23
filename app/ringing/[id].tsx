@@ -66,12 +66,12 @@ export default function RingingScreen() {
   const handleStop = useCallback(async () => {
     if (!alarm) return;
 
-    const hasChallenge = alarm.challengeType && alarm.challengeType !== 'none';
+    const hasChallenge = alarm.challenges.length > 0;
 
     // Call native stopAlarm with challenge awareness
     // - If hasChallenge: schedules 60s challenge snooze + emits event to navigate to challenge
     // - If no challenge: dismisses immediately
-    await ExpoAlarm.stopAlarm(alarm.id, !!hasChallenge);
+    await ExpoAlarm.stopAlarm(alarm.id, hasChallenge);
 
     // If no challenge, we dismissed - navigate home
     if (!hasChallenge) {
@@ -124,7 +124,7 @@ export default function RingingScreen() {
 
         <Pressable style={[styles.button, styles.dismissButton]} onPress={handleStop}>
           <Text style={styles.dismissButtonText}>
-            {alarm.challengeType && alarm.challengeType !== 'none' ? 'Stop' : 'Dismiss'}
+            {alarm.challenges.length > 0 ? 'Stop' : 'Dismiss'}
           </Text>
         </Pressable>
       </View>

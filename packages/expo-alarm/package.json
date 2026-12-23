@@ -10,9 +10,7 @@
   "types": "src/index.ts",
   "scripts": {
     "build:plugin": "tsc --project plugin/tsconfig.json",
-    "clean": "rm -rf build",
-    "android": "expo run:android",
-    "ios": "expo run:ios"
+    "clean": "rm -rf build"
   },
   "peerDependencies": {
     "expo": "*",

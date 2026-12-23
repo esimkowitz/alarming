@@ -37,6 +37,7 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [dbReady, setDbReady] = useState(false);
+  const [dbError, setDbError] = useState<Error | null>(null);
   const [loaded, error] = useFonts({
     ...FontAwesome.font,
   });
@@ -47,11 +48,14 @@ export default function RootLayout() {
 
   // Initialize database and load data
   useEffect(() => {
-    initializeDatabase();
-    loadAlarms();
-    loadTargets();
-    loadSettings();
-    setDbReady(true);
+    initializeDatabase()
+      .then(() => {
+        loadAlarms();
+        loadTargets();
+        loadSettings();
+        setDbReady(true);
+      })
+      .catch(setDbError);
   }, [loadAlarms, loadTargets, loadSettings]);
 
   // Initialize alarm system
@@ -119,7 +123,8 @@ export default function RootLayout() {
 
     // Find the alarm to get challenge type and sound
     const alarm = useAlarmsStore.getState().alarms.find((a) => a.id === alarmId);
-    if (!alarm || !alarm.challengeType || alarm.challengeType === 'none') return;
+    const challenge = alarm?.challenges.at(0);
+    if (!alarm || !challenge) return;
 
     // Enter challenge mode in the store
     useActiveAlarmStore.getState().startChallengeMode();
@@ -131,7 +136,7 @@ export default function RootLayout() {
     });
 
     // Navigate to challenge screen
-    router.push(`/challenge/${alarm.challengeType}?alarmId=${alarmId}`);
+    router.push(`/challenge/${challenge.type}?alarmId=${alarmId}`);
   }, []);
 
   // Listen for alarm events
@@ -152,13 +157,14 @@ export default function RootLayout() {
     console.log('[Fallback] Pending alarm ID from UserDefaults:', pendingAlarmId);
     if (pendingAlarmId) {
       const alarm = useAlarmsStore.getState().alarms.find((a) => a.id === pendingAlarmId);
-      console.log('[Fallback] Found alarm:', alarm?.id, 'challengeType:', alarm?.challengeType);
-      if (alarm?.challengeType && alarm.challengeType !== 'none') {
+      const challenge = alarm?.challenges.at(0);
+      console.log('[Fallback] Found alarm:', alarm?.id, 'challenge:', challenge?.type);
+      if (challenge) {
         console.log('[Fallback] Navigating to challenge screen');
         // Initialize active alarm state first (required before startChallengeMode)
         useActiveAlarmStore.getState().startAlarm(pendingAlarmId);
         useActiveAlarmStore.getState().startChallengeMode();
-        router.replace(`/challenge/${alarm.challengeType}?alarmId=${pendingAlarmId}`);
+        router.replace(`/challenge/${challenge.type}?alarmId=${pendingAlarmId}`);
         clearChallengeState();
       }
     }
@@ -166,7 +172,8 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (error) throw error;
-  }, [error]);
+    if (dbError) throw dbError;
+  }, [error, dbError]);
 
   useEffect(() => {
     if (loaded && dbReady) {
@@ -219,7 +226,6 @@ function RootLayoutNav() {
             gestureEnabled: false,
           }}
         />
-        <Stack.Screen name="expo-ui-bug-demo" options={alarmPresentationOptions} />
       </Stack>
     </ThemeWrapper>
   );

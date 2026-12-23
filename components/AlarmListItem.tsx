@@ -15,8 +15,7 @@ interface AlarmListItemProps {
   onDelete: (id: string) => void;
 }
 
-const CHALLENGE_ICONS: Record<ChallengeType, keyof typeof MaterialIcons.glyphMap | null> = {
-  none: null,
+const CHALLENGE_ICONS: Record<ChallengeType, keyof typeof MaterialIcons.glyphMap> = {
   qr: 'qr-code',
   nfc: 'nfc',
   math: 'calculate',
@@ -29,7 +28,6 @@ export function AlarmListItem({ alarm, onToggle, onPress, onDelete }: AlarmListI
 
   const timeText = formatTime(alarm.hour, alarm.minute);
   const daysText = formatRepeatDays(alarm.repeatDays, alarm.hour, alarm.minute);
-  const challengeIcon = alarm.challengeType ? CHALLENGE_ICONS[alarm.challengeType] : null;
 
   const handleLongPress = () => {
     if (Platform.OS === 'ios') {
@@ -93,14 +91,15 @@ export function AlarmListItem({ alarm, onToggle, onPress, onDelete }: AlarmListI
           >
             {daysText}
           </Text>
-          {challengeIcon && (
+          {alarm.challenges.map((challenge, index) => (
             <MaterialIcons
-              name={challengeIcon}
+              key={index}
+              name={CHALLENGE_ICONS[challenge.type]}
               size={14}
               color={colors.secondaryText}
               style={[styles.challengeIcon, !alarm.enabled && { opacity: 0.4 }]}
             />
-          )}
+          ))}
         </View>
       </View>
       <View onStartShouldSetResponder={() => true} onTouchEnd={(e) => e.stopPropagation()}>

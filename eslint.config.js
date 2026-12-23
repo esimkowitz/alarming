@@ -10,7 +10,7 @@ module.exports = defineConfig([
       'android/',
       'ios/',
       'dist/',
-      'lib/sounds.generated.ts',
+      '**/*.generated.ts',
       '**/build/',
     ],
   },
