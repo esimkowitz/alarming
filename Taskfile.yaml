@@ -43,6 +43,7 @@ tasks:
       - scripts/generate-icons.ts
     generates:
       - assets/images/app-icon.icon/Assets/*.png
+      - assets/images/app-icon-dev.icon/**/*
       - assets/images/icon.png
       - assets/images/adaptive-icon.png
       - assets/images/monochrome-icon.png
@@ -69,6 +70,9 @@ tasks:
 
   ios:
     desc: Build and run iOS app
+    preconditions: &ios-variant
+      - sh: '! ls ios/*.xcodeproj >/dev/null 2>&1 || grep -q "app.alarming.dev" ios/*.xcodeproj/project.pbxproj'
+        msg: The ios folder would replace the real app. Run the same task with :clean once.
     deps:
       - generate
       - build:plugin
@@ -77,6 +81,7 @@ tasks:
 
   ios:device:
     desc: Build and run iOS app on physical device
+    preconditions: *ios-variant
     deps:
       - generate
       - build:plugin
@@ -103,6 +108,9 @@ tasks:
 
   android:
     desc: Build and run Android app
+    preconditions: &android-variant
+      - sh: '[ ! -f android/app/build.gradle ] || grep -q "app.alarming.dev" android/app/build.gradle'
+        msg: The android folder would replace the real app. Run the same task with :clean once.
     deps:
       - generate
       - build:plugin
@@ -111,6 +119,7 @@ tasks:
 
   android:device:
     desc: Build and run Android app on physical device
+    preconditions: *android-variant
     deps:
       - generate
       - build:plugin
@@ -134,6 +143,12 @@ tasks:
     cmds:
       - pnpm expo prebuild --clean --platform android
       - pnpm expo run:android --device {{.CLI_ARGS}}
+
+  release:
+    desc: Build the real app and upload it to TestFlight (task release -- --dry-run to only build)
+    cmds:
+      # Keeps the Mac awake until it is done
+      - caffeinate -i pnpm tsx scripts/release/index.ts {{.CLI_ARGS}}
 
   clean:
     desc: Clean native builds and regenerate with expo prebuild

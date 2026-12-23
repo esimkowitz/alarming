@@ -70,6 +70,54 @@ task android:device
 
 Enable Developer Options and USB Debugging on your device, then connect via USB.
 
+## Two Apps
+
+Local builds are a separate app, **Alarming Dev**, with an orange icon (`app.alarming.dev`). It sits
+next to the real Alarming and shares nothing with it, so testing never touches your real alarms.
+Only `task release` builds the real one. [app.config.ts](app.config.ts) makes the difference;
+[app.json](app.json) describes the real app.
+
+If a task says the `ios` or `android` folder would replace the real app, the folder is from before
+this split. Run the same task with `:clean` once.
+
+## Releasing
+
+`task release` builds the real app and uploads it to TestFlight. It works from a clean copy of the
+last commit on `main`, runs every check first, and stops if anything is wrong. When it is done it
+tags the commit, for example `v1.0.0-87`.
+
+```bash
+task release
+```
+
+To try everything except signing for the App Store and uploading, on any branch:
+
+```bash
+task release -- --dry-run
+```
+
+**Set up once:**
+
+1. In [App Store Connect](https://appstoreconnect.apple.com), create the app with the bundle ID
+   `app.alarming`.
+2. Under Users and Access > Integrations, create a team API key with the Admin role, which signing
+   needs. Download the key file. Apple only offers it once.
+3. Keep the file outside this project, and add these to `.env.local`:
+
+   ```bash
+   ASC_KEY_ID="..."
+   ASC_ISSUER_ID="..."
+   ASC_KEY_PATH="~/.appstoreconnect/AuthKey_....p8"
+   ```
+
+The key can publish the app, so treat it like a password.
+
+**Version numbers:** the build number is the number of commits, so it goes up by itself. Once a
+version is on the App Store, raise `version` in `app.json` before the next release.
+
+A build only reaches TestFlight. Submitting it for review and releasing it stay manual steps in App
+Store Connect.
+
 ## Project Structure
 
 ```
