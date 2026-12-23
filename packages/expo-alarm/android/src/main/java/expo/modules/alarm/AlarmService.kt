@@ -35,6 +35,11 @@ class AlarmService : Service() {
 
         // Vibration pattern: wait 0ms, vibrate 500ms, wait 500ms, repeat
         private val VIBRATION_PATTERN = longArrayOf(0, 500, 500)
+
+        /** The alarm that sounds now, for an app that starts in the middle of it */
+        @Volatile
+        var ringingAlarmId: String? = null
+            private set
     }
 
     private var mediaPlayer: MediaPlayer? = null
@@ -79,6 +84,7 @@ class AlarmService : Service() {
         Log.d(TAG, "startAlarm: id=$alarmId, label=$label, soundId=$soundId")
 
         currentAlarmId = alarmId
+        ringingAlarmId = alarmId
 
         // Build notification with snooze/dismiss actions
         Log.d(TAG, "Building notification...")
@@ -233,6 +239,7 @@ class AlarmService : Service() {
     }
 
     private fun stopAlarm() {
+        ringingAlarmId = null
         mediaPlayer?.apply {
             stop()
             release()
@@ -251,6 +258,7 @@ class AlarmService : Service() {
     }
 
     private fun snoozeAlarm() {
+        ringingAlarmId = null
         mediaPlayer?.apply {
             stop()
             release()
@@ -291,6 +299,7 @@ class AlarmService : Service() {
     }
 
     override fun onDestroy() {
+        ringingAlarmId = null
         mediaPlayer?.release()
         vibrator?.cancel()
         super.onDestroy()

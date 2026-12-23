@@ -13,6 +13,14 @@ export const withAlarmAndroid: ConfigPlugin<ExpoAlarmPluginProps> = (config, pro
     const manifest = config.modResults;
     const mainApplication = AndroidConfig.Manifest.getMainApplicationOrThrow(manifest);
 
+    // Some foldables have another density on each screen. Without this, Android starts every screen
+    // of the app again when it is folded, and an alarm that is being edited is lost.
+    const mainActivity = AndroidConfig.Manifest.getMainActivityOrThrow(manifest);
+    const changes = mainActivity.$['android:configChanges']?.split('|') ?? [];
+    if (!changes.includes('density')) {
+      mainActivity.$['android:configChanges'] = [...changes, 'density'].join('|') as any;
+    }
+
     // Add required permissions
     const permissions = [
       'android.permission.USE_EXACT_ALARM',

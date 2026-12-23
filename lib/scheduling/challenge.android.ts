@@ -21,6 +21,7 @@ export async function finishChallenge(
   }
 
   await ExpoAlarm.dismissAlarm(alarmId);
+  ExpoAlarm.clearChallengeState();
   store.completeChallenge();
   if (router.canDismiss()) router.dismissAll();
   router.replace('/');
