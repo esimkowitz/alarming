@@ -15,7 +15,7 @@ private func rules(_ now: Date = sevenAM) -> AlarmRules {
 private func plan(repeats: [Int] = [], challenge: Bool = true, fadeIn: Int = 0) -> AlarmPlan {
     AlarmPlan(
         id: "a", label: "Work", hour: 7, minute: 0, repeatDays: repeats, sound: "bell.wav",
-        snoozeMinutes: 5, maxSnoozes: 3, hasChallenge: challenge, volume: 60, fadeInSeconds: fadeIn)
+        snoozeMinutes: 5, maxSnoozes: 3, challengeCount: challenge ? 1 : 0, volume: 60, fadeInSeconds: fadeIn)
 }
 
 /// An alarm that was set the evening before.
@@ -90,7 +90,7 @@ private extension [AlarmEffect] {
         var record = made(plan())
         _ = rules().stop(&record, ring: .main)
         let pending = record.backup!
-        let effects = rules(sevenAM + 20).complete(&record)
+        let effects = rules(sevenAM + 20).finishChallenge(&record, number: 0)
 
         #expect(effects.contains(.cancel(pending.id)))
         #expect(effects.backup == nil)
@@ -100,7 +100,7 @@ private extension [AlarmEffect] {
     @Test func finishingARepeatingAlarmBacksUpTheNextOne() {
         var record = made(plan(repeats: [2, 3]))
         _ = rules().stop(&record, ring: .main)
-        let effects = rules(sevenAM + 20).complete(&record)
+        let effects = rules(sevenAM + 20).finishChallenge(&record, number: 0)
 
         #expect(effects.backup?.at == sevenAM + day + 60)
         #expect(record.backup?.ring == .main)

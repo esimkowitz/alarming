@@ -124,8 +124,7 @@ Store Connect.
 app/                    # Expo Router screens
 ├── (tabs)/             # Tab navigation (alarms, targets, settings)
 ├── alarm/              # Alarm creation and editing
-├── challenge/          # Wake-up challenge screens
-└── ringing/            # Active alarm UI
+└── (session)/          # Shown because of an alarm: ringing, challenges, wake-up check
 
 components/             # Reusable React components
 
@@ -176,11 +175,11 @@ Zustand stores in `lib/stores/` handle all state. Each store syncs with the data
 
 ## Adding a New Challenge Type
 
-1. Create a new screen in `app/(session)/challenge/`
-2. Implement the challenge UI with a 30-second timeout
-3. Add the new type to `ChallengeType` in `lib/types.ts`
-4. Update the ringing screen to route to your challenge
-5. Add configuration options to the alarm editor
+1. Add the new type to `ChallengeType` in `lib/types.ts`
+2. Write a component in `components/challenges/` that calls `onStep` each time something is right. The
+   frame around it counts, gives more time and moves on.
+3. Register it in `components/challenges/index.ts` with its number of steps
+4. Add it to `ChallengeTile`, where the alarm editor offers it, and give it a `ChallengeIcon`
 
 ## Code Style
 

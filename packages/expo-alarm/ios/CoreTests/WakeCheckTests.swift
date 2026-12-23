@@ -14,7 +14,7 @@ private func rules(_ now: Date = sevenAM) -> AlarmRules {
 private func plan(repeats: [Int] = [], challenge: Bool = true, check: Int = 5) -> AlarmPlan {
     AlarmPlan(
         id: "a", label: "Work", hour: 7, minute: 0, repeatDays: repeats, sound: "bell.wav",
-        snoozeMinutes: 5, maxSnoozes: 3, hasChallenge: challenge, wakeCheckMinutes: check)
+        snoozeMinutes: 5, maxSnoozes: 3, challengeCount: challenge ? 1 : 0, wakeCheckMinutes: check)
 }
 
 private func made(_ plan: AlarmPlan) -> AlarmRecord {
@@ -25,7 +25,7 @@ private func made(_ plan: AlarmPlan) -> AlarmRecord {
 private func waiting(_ plan: AlarmPlan = plan()) -> AlarmRecord {
     var record = made(plan)
     _ = rules().stop(&record, ring: .main)
-    _ = rules(sevenAM + 30).complete(&record)
+    _ = rules(sevenAM + 30).finishChallenge(&record, number: 0)
     return record
 }
 
@@ -47,7 +47,7 @@ private extension [AlarmEffect] {
     @Test func finishingTheChallengeSetsTheCheck() {
         var record = made(plan())
         _ = rules().stop(&record, ring: .main)
-        let effects = rules(sevenAM + 30).complete(&record)
+        let effects = rules(sevenAM + 30).finishChallenge(&record, number: 0)
 
         #expect(record.phase == .check)
         #expect(effects.nextRing?.at == sevenAM + 330)
@@ -67,7 +67,7 @@ private extension [AlarmEffect] {
     @Test func thereIsNoCheckWhenItIsOff() {
         var record = made(plan(check: 0))
         _ = rules().stop(&record, ring: .main)
-        _ = rules(sevenAM + 30).complete(&record)
+        _ = rules(sevenAM + 30).finishChallenge(&record, number: 0)
 
         #expect(record.phase == .finished)
     }
@@ -77,7 +77,7 @@ private extension [AlarmEffect] {
         var record = waiting()
         let before = record
 
-        #expect(rules(sevenAM + 31).complete(&record).isEmpty)
+        #expect(rules(sevenAM + 31).finishChallenge(&record, number: 0).isEmpty)
         #expect(record == before)
     }
 
@@ -121,7 +121,7 @@ private extension [AlarmEffect] {
     @Test func answeringEndsAOneTimeAlarm() {
         var record = asking()
         let pending = record.followUp!
-        let effects = rules(sevenAM + 345).complete(&record)
+        let effects = rules(sevenAM + 345).confirmAwake(&record)
 
         #expect(record.phase == .finished)
         #expect(effects.contains(.cancel(pending.id)))
@@ -129,7 +129,7 @@ private extension [AlarmEffect] {
 
     @Test func answeringKeepsARepeatingAlarm() {
         var record = asking(plan(repeats: [2, 3]))
-        _ = rules(sevenAM + 345).complete(&record)
+        _ = rules(sevenAM + 345).confirmAwake(&record)
 
         #expect(record.phase == .idle)
         #expect(record.backup?.at == sevenAM + 86_460)
@@ -138,7 +138,7 @@ private extension [AlarmEffect] {
     /// The question is also shown when the app is opened while the check rings.
     @Test func theCheckCanBeAnsweredWhileItRings() {
         var record = waiting()
-        _ = rules(sevenAM + 335).complete(&record)
+        _ = rules(sevenAM + 335).confirmAwake(&record)
         #expect(record.phase == .finished)
     }
 

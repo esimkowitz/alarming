@@ -18,8 +18,10 @@ export interface AlarmConfig {
   snoozeEnabled: boolean;
   snoozeDurationMinutes: number;
   maxSnoozes: number;
-  /** The first challenge, or 'none' */
+  /** Android only. The first challenge, or 'none' */
   challengeType: 'none' | 'qr' | 'nfc' | 'math' | 'memory';
+  /** iOS only. How many challenges have to be finished, one after the other. */
+  challengeCount: number;
   /** iOS only. 0 to 1, relative to the system's alarm volume. Never fully silent. */
   volume: number;
   /** iOS only. How long the sound takes to reach `volume`. 0 for no fade. */
@@ -39,6 +41,8 @@ export interface AlarmSession {
    */
   phase: 'ringing' | 'challenge' | 'check' | 'waiting';
   snoozesLeft: number;
+  /** How many of its challenges are finished */
+  challengesDone: number;
   /** When it rings again unless the user answers (Unix ms) */
   deadline: number | null;
   /** The challenge's sound is playing, but the media volume is very low */

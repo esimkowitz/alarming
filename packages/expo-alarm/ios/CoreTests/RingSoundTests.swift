@@ -6,7 +6,7 @@ import Testing
     private func plan(volume: Int = 60, fadeIn: Int = 30, challenge: Bool = true) -> AlarmPlan {
         AlarmPlan(
             id: "a", label: "Work", hour: 7, minute: 0, repeatDays: [], sound: "bell.wav",
-            snoozeMinutes: 5, maxSnoozes: 3, hasChallenge: challenge, volume: volume, fadeInSeconds: fadeIn)
+            snoozeMinutes: 5, maxSnoozes: 3, challengeCount: challenge ? 1 : 0, volume: volume, fadeInSeconds: fadeIn)
     }
 
     @Test func aNewAlarmFadesIn() {

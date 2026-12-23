@@ -23,16 +23,22 @@ interface ChallengeTileProps {
   challenge?: Challenge;
   /** Its place in the order, from 0 */
   index: number;
+  count: number;
+  /** The menu around it would shrink it to its words */
+  width: number;
   /** Undefined for no challenge */
   onChange: (challenge: Challenge | undefined) => void;
 }
 
 /** A challenge to stop the alarm with. Pressing it opens the system's menu to choose one and its level. */
-export function ChallengeTile({ challenge, index, onChange }: ChallengeTileProps) {
+export function ChallengeTile({ challenge, index, count, width, onChange }: ChallengeTileProps) {
   const colors = Colors[useColorScheme()];
   const { background, text } = challenge
     ? colors.tiles[index % colors.tiles.length]
     : { background: undefined, text: colors.text };
+
+  // Too little room for the icon beside the words, so it goes above them
+  const isNarrow = width < 150;
 
   const title = challenge ? CHALLENGES[challenge.type].title : 'Add a challenge';
   const detail = challenge
@@ -55,24 +61,30 @@ export function ChallengeTile({ challenge, index, onChange }: ChallengeTileProps
 
   return (
     <PopupMenu
-      label={title}
+      label={count > 1 ? `${index + 1} of ${count}, ${title}` : title}
       value={detail}
       sections={menu(challenge)}
       onSelect={choose}
-      style={styles.menu}
     >
       <View
         style={[
           styles.tile,
+          { width },
+          isNarrow && styles.narrow,
           challenge
             ? { backgroundColor: background, borderColor: background, borderStyle: 'solid' }
             : { borderColor: colors.unfilled, borderStyle: 'dashed' },
         ]}
       >
         {challenge && <ChallengeIcon type={challenge.type} size={30} color={text} />}
-        <View style={styles.words}>
-          <Text style={[styles.title, { color: text }]}>{title}</Text>
-          <Text style={[styles.detail, { color: text }]}>{detail}</Text>
+        <View style={!isNarrow && styles.words}>
+          {/* One line each, so that a word never breaks in the middle */}
+          <Text style={[styles.title, { color: text }]} numberOfLines={1} adjustsFontSizeToFit>
+            {title}
+          </Text>
+          <Text style={[styles.detail, { color: text }]} numberOfLines={1} adjustsFontSizeToFit>
+            {detail}
+          </Text>
         </View>
       </View>
     </PopupMenu>
@@ -101,9 +113,6 @@ function menu(challenge: Challenge | undefined): MenuSection[] {
 }
 
 const styles = StyleSheet.create({
-  menu: {
-    flex: 1,
-  },
   tile: {
     minHeight: 78,
     flexDirection: 'row',
@@ -113,6 +122,11 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 14,
     borderWidth: 2,
+  },
+  narrow: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: 6,
   },
   words: {
     flex: 1,

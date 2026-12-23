@@ -20,6 +20,9 @@ import Svg, {
 
 import { turnTo } from '@/lib/utils/turn';
 
+/** The parts of its square that stay empty, as a share of the size */
+export const CLOCK_EMPTY = { side: 0.145, top: 0.1 };
+
 export type Mood = 'awake' | 'asleep' | 'startled' | 'oneEyeOpen';
 
 interface ClockFaceProps {

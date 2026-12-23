@@ -24,7 +24,7 @@ Use [Task](https://taskfile.dev) to run project commands. Available tasks are au
 app/                    # Expo Router screens (file path = route)
 ├── (tabs)/             # Tab navigation (alarms, targets, settings)
 ├── alarm/              # /alarm/new and /alarm/[id]
-└── (session)/          # Shown because of an alarm: ringing/, challenge/ and awake (wake-up check)
+└── (session)/          # Shown because of an alarm: ringing/, challenge and awake (wake-up check)
 
 components/             # Reusable components
 ├── ui/                 # Platform-adaptive components (TimePicker, Select, PopupMenu, Slider, Switch)
@@ -98,8 +98,8 @@ Lock Screen buttons must work while the app is closed. In `packages/expo-alarm/i
 - `ChallengeSound.swift` plays the sound while a challenge is open, since AlarmKit stops at Stop.
 
 AlarmKit has no volume or fade-in, so `Core/SoundLibrary.swift` writes a changed copy of the sound to
-`Library/Sounds` when an alarm is saved. A new field in `AlarmPlan` needs a default in its
-`init(from:)`, or an app update forgets every alarm that is already set.
+`Library/Sounds` when an alarm is saved. A new field in `AlarmPlan` or `AlarmRecord` needs a default in
+its `init(from:)`, or an app update forgets every alarm that is already set.
 
 Always schedule the next ring before silencing the current one, so a failure never leaves an alarm
 silent. Every ring also has a backup a minute later, because locking an unlocked phone cuts an alarm's
@@ -169,9 +169,10 @@ const colors = Colors[colorScheme];
 ### New Challenge Type
 
 1. Add to `ChallengeType` union in `lib/types.ts`
-2. Create screen in `app/(session)/challenge/`
-3. Add it to `ChallengeTile`, where the editor offers it
-4. Update ringing screen to route to it
+2. Write a component in `components/challenges/` that takes `ChallengeProps` and calls `onStep` each time
+   something is right. The frame around it counts, gives more time and moves on.
+3. Register it in `components/challenges/index.ts` with its number of steps
+4. Add it to `ChallengeTile`, where the editor offers it, and give it a `ChallengeIcon`
 
 ### New Alarm Field
 

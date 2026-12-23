@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import Colors from '@/constants/Colors';
 import { displayText } from '@/constants/Fonts';
@@ -29,26 +31,43 @@ export function DoubleVision({
 
   return (
     <View accessible accessibilityRole="header" accessibilityLabel={accessibilityLabel ?? children}>
-      {blur > 0 &&
-        ghosts.map((ghost, index) => (
-          <Text
-            key={ghost}
-            allowFontScaling={false}
-            style={[
-              text,
-              StyleSheet.absoluteFill,
-              {
-                color: ghost,
-                transform: [{ translateX: index === 0 ? -blur : blur }, { translateY: blur / 4 }],
-              },
-            ]}
-          >
-            {children}
-          </Text>
-        ))}
+      {ghosts.map((ghost, index) => (
+        <Ghost key={ghost} style={[text, { color: ghost }]} blur={index === 0 ? -blur : blur}>
+          {children}
+        </Ghost>
+      ))}
       <Text allowFontScaling={false} style={[text, { color }]}>
         {children}
       </Text>
     </View>
+  );
+}
+
+/** Slides to its new place, or is there at once with Reduce Motion on. */
+function Ghost({
+  children,
+  blur,
+  style,
+}: {
+  children: string;
+  /** Below 0 is to the left */
+  blur: number;
+  style: StyleProp<TextStyle>;
+}) {
+  const offset = useSharedValue(blur);
+  useEffect(() => {
+    offset.set(withTiming(blur, { duration: 500 }));
+  }, [blur, offset]);
+
+  const slide = useAnimatedStyle(() => ({
+    // Exactly behind the text, it would still show around the edges
+    opacity: Math.abs(offset.get()) < 0.5 ? 0 : 1,
+    transform: [{ translateX: offset.get() }, { translateY: Math.abs(offset.get()) / 4 }],
+  }));
+
+  return (
+    <Animated.Text allowFontScaling={false} style={[style, StyleSheet.absoluteFill, slide]}>
+      {children}
+    </Animated.Text>
   );
 }

@@ -76,7 +76,7 @@ test('completing the challenge clears the active alarm', () => {
   expect(store().activeAlarm).toBeNull();
 });
 
-const session = { alarmId: 'a', snoozesLeft: 0, soundIsQuiet: false };
+const session = { alarmId: 'a', snoozesLeft: 0, challengesDone: 0, soundIsQuiet: false };
 
 test('waiting for the wake-up check is not a challenge, and says when it rings', () => {
   store().follow({ ...session, phase: 'waiting', deadline: NOW.getTime() + 300_000 });
@@ -95,4 +95,20 @@ test('there is no upcoming check once the question is being asked', () => {
     wakeCheckAt: null,
     challengeDeadline: '2026-12-22T07:01:00.000Z',
   });
+});
+
+test('finished challenges stay finished when the alarm rings again', () => {
+  store().startAlarm('a');
+  store().startChallengeMode();
+  jest.advanceTimersByTime(30_000);
+  store().finishChallenge();
+  expect(store().activeAlarm).toMatchObject({
+    challengesDone: 1,
+    challengeDeadline: '2026-12-22T07:01:30.000Z',
+  });
+
+  store().challengeTimeout();
+  store().startAlarm('a');
+  store().startChallengeMode();
+  expect(store().activeAlarm?.challengesDone).toBe(1);
 });

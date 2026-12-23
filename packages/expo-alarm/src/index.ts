@@ -22,15 +22,17 @@ interface ExpoAlarmModuleType {
   scheduleAlarm(config: AlarmConfig): Promise<void>;
   cancelAlarm(id: string): Promise<void>;
   snoozeAlarm(id: string, durationMinutes?: number): Promise<void>;
-  dismissAlarm(id: string): Promise<void>;
   stopAlarm(id: string, hasChallenge?: boolean): Promise<void>;
   extendChallengeDeadline(id: string): Promise<void>;
   // iOS
   syncAlarms(configs: AlarmConfig[]): Promise<string[]>;
+  finishChallenge(id: string, number: number): Promise<void>;
+  confirmAwake(id: string): Promise<void>;
   getSession(): Promise<AlarmSession | null>;
   getSoundUri(soundId: string): string | null;
   // Android
   cancelAllAlarms(): Promise<void>;
+  dismissAlarm(id: string): Promise<void>;
   scheduleChallengeSnooze(id: string, soundId: string): Promise<void>;
   getPendingChallengeAlarmId(): string | null;
   clearChallengeState(): void;
@@ -110,17 +112,12 @@ export async function snoozeAlarm(id: string, durationMinutes: number): Promise<
 
 /**
  * Stop the ringing alarm. With a challenge, it rings again after 60 seconds
- * unless `dismissAlarm` is called first.
+ * unless all of its challenges are finished first.
  *
  * @param hasChallenge - Android only. iOS knows this from the alarm.
  */
 export async function stopAlarm(id: string, hasChallenge: boolean): Promise<void> {
   return isIOS ? ExpoAlarmModule.stopAlarm(id) : ExpoAlarmModule.stopAlarm(id, hasChallenge);
-}
-
-/** The challenge is finished. A repeating alarm rings again at its next time. */
-export async function dismissAlarm(id: string): Promise<void> {
-  return ExpoAlarmModule.dismissAlarm(id);
 }
 
 /** The user made progress in the challenge, so give them 60 seconds again. */
@@ -137,6 +134,20 @@ export async function getSession(): Promise<AlarmSession | null> {
   return ExpoAlarmModule.getSession();
 }
 
+/**
+ * One challenge is finished. The last one ends the alarm.
+ *
+ * @param number - Which one, counting from 0. Finishing the same one twice does nothing.
+ */
+export async function finishChallenge(id: string, number: number): Promise<void> {
+  return ExpoAlarmModule.finishChallenge(id, number);
+}
+
+/** The user answered the wake-up check. */
+export async function confirmAwake(id: string): Promise<void> {
+  return ExpoAlarmModule.confirmAwake(id);
+}
+
 export function addSessionListener(
   callback: (session: AlarmSession | null) => void
 ): EventSubscription {
@@ -146,6 +157,11 @@ export function addSessionListener(
 // ============================================================================
 // Android
 // ============================================================================
+
+/** The alarm is over. A repeating alarm rings again at its next time. */
+export async function dismissAlarm(id: string): Promise<void> {
+  return ExpoAlarmModule.dismissAlarm(id);
+}
 
 export function addAlarmFiredListener(callback: (event: AlarmFiredEvent) => void) {
   return ExpoAlarmModule.addListener('onAlarmFired', callback);
