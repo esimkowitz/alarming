@@ -61,6 +61,7 @@ export default function AlarmsScreen() {
 }
 
 const PAGE_MARGIN = 24;
+const HEADER_HEIGHT = 252;
 /** Of the width between the margins */
 const TEXT_SHARE = 0.56;
 
@@ -82,7 +83,8 @@ function NextAlarm({ alarms, now }: { alarms: Alarm[]; now: Date }) {
   const clockSize = hasSideColumn ? Math.min(268, besideText / (1 - 2 * CLOCK_EMPTY.side)) : 268;
   const clockPosition = hasSideColumn
     ? {
-        top: insets.top + 8 - clockSize * CLOCK_EMPTY.top,
+        // As much space above its bells as below its feet
+        top: (HEADER_HEIGHT - clockSize) / 2,
         right: insets.right + 8 - clockSize * CLOCK_EMPTY.side,
       }
     : { top: insets.top - 28, right: -74 };
@@ -156,7 +158,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   header: {
-    minHeight: 252,
+    minHeight: HEADER_HEIGHT,
     paddingLeft: 24,
     paddingBottom: 20,
   },

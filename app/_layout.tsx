@@ -71,7 +71,7 @@ function RootLayoutNav() {
 
   // iOS 26+: Use fullScreenModal so ActionSheetIOS dimming works properly
   // (pageSheet modals clip the action sheet's dimming overlay)
-  const alarmPresentationOptions = isIOS26
+  const editorOptions = isIOS26
     ? {
         headerShown: false,
         presentation: 'fullScreenModal' as const,
@@ -86,7 +86,8 @@ function RootLayoutNav() {
       <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="alarm" options={alarmPresentationOptions} />
+        <Stack.Screen name="alarm" options={editorOptions} />
+        <Stack.Screen name="code" options={editorOptions} />
         <Stack.Screen
           name="(session)"
           options={{

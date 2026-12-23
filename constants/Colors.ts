@@ -33,6 +33,12 @@ const light = {
     memory: { background: '#4DB5C4', text: INK },
     nfc: { background: '#F28A6A', text: INK },
   } satisfies Record<ChallengeType, { background: string; text: string }>,
+  /** Codes and tags take turns in their list */
+  codes: [
+    { background: '#FFD36B', text: INK },
+    { background: '#4DB5C4', text: INK },
+    { background: '#125461', text: '#FFFFFF' },
+  ],
   /** The sound chosen in the list */
   chosen: { background: '#FFD36B', text: INK },
   /** Marks and slider tracks that are not filled */
@@ -76,6 +82,11 @@ const dark: typeof light = {
     memory: { background: '#287080', text: '#FFFFFF' },
     nfc: { background: '#8A3B2A', text: '#FFFFFF' },
   },
+  codes: [
+    { background: '#85580F', text: '#FFF1CC' },
+    { background: '#287080', text: '#FFFFFF' },
+    { background: '#0F3B47', text: '#E3F6F3' },
+  ],
   chosen: { background: '#85580F', text: '#FFF1CC' },
   unfilled: '#7FB0B6',
 
@@ -93,6 +104,9 @@ const dark: typeof light = {
 
 /** The same in both modes. White words need the deep red, and symbols can be on the lighter one. */
 export const Brand = { ink: INK, gold: GOLD, red: '#EE4438', deepRed: '#A81E3C' };
+
+/** The camera's screen is dark in both modes, so that the picture stands out. */
+export const Scanner = { background: '#10343D', text: '#FFFFFF', camera: '#1F5662' };
 
 /** Lighter the later in the morning, like the sky. */
 export function bandFor(hour: number, minute: number): Band {

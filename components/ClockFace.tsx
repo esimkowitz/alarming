@@ -20,8 +20,8 @@ import Svg, {
 
 import { turnTo } from '@/lib/utils/turn';
 
-/** The parts of its square that stay empty, as a share of the size */
-export const CLOCK_EMPTY = { side: 0.145, top: 0.1 };
+/** How much of its square stays empty at each side, as a share of the size */
+export const CLOCK_EMPTY = { side: 0.145 };
 
 export type Mood = 'awake' | 'asleep' | 'startled' | 'oneEyeOpen';
 
@@ -42,11 +42,7 @@ const TICKS = Array.from({ length: 12 }, (_, index) => index);
  * The clock from the app icon. Decoration only: it is hidden from VoiceOver, so
  * whatever it shows must also be in the text next to it.
  */
-export const ClockFace = memo(function ClockFace({ mood, hour, minute, size }: ClockFaceProps) {
-  // Gradients are looked up by name across everything on screen
-  const id = useId();
-  const fill = (name: string) => `url(#${id}${name})`;
-
+export const ClockFace = memo(function ClockFace({ size, ...drawing }: ClockFaceProps) {
   return (
     <Svg
       width={size}
@@ -57,6 +53,19 @@ export const ClockFace = memo(function ClockFace({ mood, hour, minute, size }: C
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"
     >
+      <ClockDrawing {...drawing} />
+    </Svg>
+  );
+});
+
+/** The clock on its own, to put into another drawing. It is 1024 wide, around its center. */
+export function ClockDrawing({ mood, hour, minute }: Omit<ClockFaceProps, 'size'>) {
+  // Gradients are looked up by name across everything on screen
+  const id = useId();
+  const fill = (name: string) => `url(#${id}${name})`;
+
+  return (
+    <>
       <Defs>
         <Shine id={`${id}rim`} cx="0.36" cy="0.22" r="0.92" colors="#FF7A5E #EE4438 #A81E3C" />
         <Shine id={`${id}bell`} cx="0.36" cy="0.2" r="0.95" colors="#FFE680 #FFBE33 #E57A1C" />
@@ -140,9 +149,9 @@ export const ClockFace = memo(function ClockFace({ mood, hour, minute, size }: C
       </G>
       <Circle r={21} fill="#D93A34" />
       <Circle r={8} fill="#FFE08A" />
-    </Svg>
+    </>
   );
-});
+}
 
 const AnimatedLine = Animated.createAnimatedComponent(Line);
 
