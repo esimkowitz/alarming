@@ -1,86 +1,68 @@
 /**
- * Icon Generation Script for Android, Splash + Misc Assets
+ * Icon Generation Script
  *
- * The layers in assets/images/app-icon.icon/ (Apple Icon Composer) are the single
- * source for every icon. iOS uses that file directly; this script flattens the same
- * layers for everything else.
+ * Renders every icon from the drawings in assets/images/icon-source/:
+ * - clock.svg: The full-color clock
+ * - clock-ios-mono.svg: High-contrast version for the iOS clear and tinted looks
+ * - clock-android-mono.svg: One-color version for Android themed icons
+ *
+ * All three share the same 1024x1024 canvas and position.
  *
  * Output:
+ * - app-icon.icon/Assets/*.png: Layers for the iOS icon. Its background colors are in icon.json
  * - icon.png: The clock on a transparent background (splash screen, README)
- * - adaptive-icon.png: Android adaptive icon foreground (with safe zone padding)
- * - monochrome-icon.png: Android themed icon (white silhouette, same safe zone)
+ * - adaptive-icon.png: Android adaptive icon foreground
+ * - monochrome-icon.png: Android themed icon
  * - favicon.png: Web favicon (48x48)
  *
  * Run with: task generate:icons
  */
 
-import { readFileSync } from 'fs';
+import { mkdirSync } from 'fs';
 import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
-import sharp, { type Blend } from 'sharp';
+import sharp from 'sharp';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const IMAGES_DIR = join(ROOT, 'assets', 'images');
+const SOURCE_DIR = join(IMAGES_DIR, 'icon-source');
 const LAYERS_DIR = join(IMAGES_DIR, 'app-icon.icon', 'Assets');
 
 const SIZE = 1024;
-const SAFE_ZONE = 0.6; // Android may crop anything outside the middle of the canvas
 const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 };
 
-const readLayer = (name: string) => readFileSync(join(LAYERS_DIR, `${name}.svg`), 'utf-8');
-const toWhite = (svg: string) => svg.replace(/#[0-9A-F]{6}/gi, '#FFFFFF');
+// Android only guarantees a centered circle 61% as wide as the canvas. This is the largest the
+// clock can be without its bells or feet leaving that circle.
+const ANDROID_SCALE = 0.55;
+const ANDROID_OFFSET = { left: 230, top: 216 };
 
-/** Stack SVGs from back to front. */
-async function flatten(layers: { svg: string; blend?: Blend }[]): Promise<Buffer> {
-  return sharp({ create: { width: SIZE, height: SIZE, channels: 4, background: TRANSPARENT } })
-    .composite(layers.map(({ svg, blend }) => ({ input: Buffer.from(svg), blend })))
-    .png()
-    .toBuffer();
-}
+const render = (name: string) => sharp(join(SOURCE_DIR, `${name}.svg`)).png();
 
-/** Trim to the artwork, then center it with `fill` of the canvas covered. */
-async function center(image: Buffer, fill: number): Promise<Buffer> {
-  const inner = Math.round(SIZE * fill);
-  const padding = Math.round((SIZE - inner) / 2);
-  const artwork = await sharp(image).trim({ background: TRANSPARENT }).toBuffer();
-  return sharp(artwork)
-    .resize(inner, inner, { fit: 'contain', background: TRANSPARENT })
-    .extend({
-      top: padding,
-      left: padding,
-      bottom: SIZE - inner - padding,
-      right: SIZE - inner - padding,
-      background: TRANSPARENT,
-    })
-    .png({ compressionLevel: 9 })
+/** Shrink the drawing into the area Android never crops. */
+async function forAndroid(name: string): Promise<sharp.Sharp> {
+  const artwork = await render(name)
+    .resize(Math.round(SIZE * ANDROID_SCALE))
     .toBuffer();
+  return sharp({
+    create: { width: SIZE, height: SIZE, channels: 4, background: TRANSPARENT },
+  }).composite([{ input: artwork, ...ANDROID_OFFSET }]);
 }
 
 async function generateIcons() {
-  const clock = await flatten([
-    ...['arcs', 'feet', 'bells', 'body', 'face', 'eyes', 'hands'].map((name) => ({
-      svg: readLayer(name),
-    })),
-  ]);
-
-  // One color only: cut the face out of the clock, then draw the expression in the gap
-  const silhouette = await flatten([
-    ...['arcs', 'feet', 'bells', 'body'].map((name) => ({ svg: toWhite(readLayer(name)) })),
-    { svg: readLayer('face'), blend: 'dest-out' },
-    { svg: toWhite(readLayer('eyes')) },
-    { svg: toWhite(readLayer('hands')) },
-  ]);
+  mkdirSync(LAYERS_DIR, { recursive: true });
 
   const outputs: [string, sharp.Sharp][] = [
-    ['icon.png', sharp(await center(clock, 0.94))],
-    ['adaptive-icon.png', sharp(await center(clock, SAFE_ZONE))],
-    ['monochrome-icon.png', sharp(await center(silhouette, SAFE_ZONE))],
-    ['favicon.png', sharp(await center(clock, 1)).resize(48, 48)],
+    [join(LAYERS_DIR, 'clock.png'), render('clock')],
+    [join(LAYERS_DIR, 'clock-mono.png'), render('clock-ios-mono')],
+    [join(IMAGES_DIR, 'icon.png'), render('clock')],
+    [join(IMAGES_DIR, 'adaptive-icon.png'), await forAndroid('clock')],
+    [join(IMAGES_DIR, 'monochrome-icon.png'), await forAndroid('clock-android-mono')],
+    [join(IMAGES_DIR, 'favicon.png'), render('clock').resize(48, 48)],
   ];
 
-  for (const [name, image] of outputs) {
-    const { size } = await image.png({ compressionLevel: 9 }).toFile(join(IMAGES_DIR, name));
-    console.log(`  ${name}: ${(size / 1024).toFixed(1)} KB`);
+  for (const [path, image] of outputs) {
+    const { size } = await image.png({ compressionLevel: 9 }).toFile(path);
+    console.log(`  ${path.slice(IMAGES_DIR.length + 1)}: ${(size / 1024).toFixed(1)} KB`);
   }
 }
 

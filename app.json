@@ -20,7 +20,7 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "monochromeImage": "./assets/images/monochrome-icon.png",
-        "backgroundColor": "#342FA8"
+        "backgroundColor": "#79CDD1"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": true,
