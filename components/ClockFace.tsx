@@ -1,15 +1,24 @@
-import { memo, useId } from 'react';
+import { memo, useEffect, useId, useRef } from 'react';
+import Animated, {
+  Easing,
+  useAnimatedProps,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import Svg, {
   Circle,
   Defs,
   Ellipse,
   G,
+  Line,
   LinearGradient,
   Path,
   RadialGradient,
   Rect,
   Stop,
 } from 'react-native-svg';
+
+import { turnTo } from '@/lib/utils/turn';
 
 export type Mood = 'awake' | 'asleep' | 'startled' | 'oneEyeOpen';
 
@@ -123,18 +132,42 @@ export const ClockFace = memo(function ClockFace({ mood, hour, minute, size }: C
       <Expression mood={mood} pupil={fill('pupil')} mouth={fill('mouth')} />
 
       <G stroke="#D93A34" strokeLinecap="round">
-        <Path d="M0 0V-150" strokeWidth={22} transform={`rotate(${minute * 6})`} />
-        <Path
-          d="M0 0V-96"
-          strokeWidth={28}
-          transform={`rotate(${(hour % 12) * 30 + minute / 2})`}
-        />
+        <Hand angle={minute * 6} length={150} strokeWidth={22} />
+        <Hand angle={(hour % 12) * 30 + minute / 2} length={96} strokeWidth={28} />
       </G>
       <Circle r={21} fill="#D93A34" />
       <Circle r={8} fill="#FFE08A" />
     </Svg>
   );
 });
+
+const AnimatedLine = Animated.createAnimatedComponent(Line);
+
+/** Turns to its new place, or moves there at once with Reduce Motion on. */
+function Hand({
+  angle,
+  length,
+  strokeWidth,
+}: {
+  angle: number;
+  length: number;
+  strokeWidth: number;
+}) {
+  const target = useRef(angle);
+  const current = useSharedValue(angle);
+
+  useEffect(() => {
+    target.current = turnTo(target.current, angle);
+    current.set(withTiming(target.current, { duration: 600, easing: Easing.inOut(Easing.cubic) }));
+  }, [angle, current]);
+
+  const tip = useAnimatedProps(() => {
+    const radians = (current.get() * Math.PI) / 180;
+    return { x2: Math.sin(radians) * length, y2: -Math.cos(radians) * length };
+  });
+
+  return <AnimatedLine x1={0} y1={0} strokeWidth={strokeWidth} animatedProps={tip} />;
+}
 
 function Shine({
   colors,

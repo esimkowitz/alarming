@@ -1,22 +1,25 @@
-export type SelectOption = {
-  label: string;
-  value: string;
-};
+import { SettingRow } from '../SettingRow';
+import { PopupMenu, type MenuOption } from './PopupMenu';
 
 export type SelectProps = {
-  /** The currently selected value */
-  value: string;
-  /** Callback when a new value is selected */
-  onValueChange: (value: string) => void;
-  /** Available options to choose from */
-  options: SelectOption[];
-  /** Title shown at the top of the selection page */
-  title?: string;
-  /** Label shown on the left side of the row */
   label: string;
-  /** Unique field name to identify this Select when returning from selection page */
-  fieldName: string;
+  value: string;
+  onValueChange: (value: string) => void;
+  options: MenuOption[];
 };
 
-// Platform-specific implementations in Select.ios.tsx and Select.android.tsx
-export declare function Select(props: SelectProps): React.ReactElement;
+/** A row that opens the system's menu to choose one of a few values. */
+export function Select({ label, value, onValueChange, options }: SelectProps) {
+  const valueLabel = options.find((option) => option.value === value)?.label ?? value;
+
+  return (
+    <PopupMenu
+      label={label}
+      value={valueLabel}
+      sections={[{ options, selected: value }]}
+      onSelect={onValueChange}
+    >
+      <SettingRow label={label} value={valueLabel} opens="menu" />
+    </PopupMenu>
+  );
+}

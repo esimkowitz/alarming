@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 import { FlatList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeIn, FadeOut, LayoutAnimationConfig } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddButton } from '@/components/AddButton';
@@ -75,14 +76,24 @@ function NextAlarm({ alarms, now }: { alarms: Alarm[]; now: Date }) {
           size={268}
         />
       </View>
-      <View accessible accessibilityRole="header" style={styles.headerText}>
-        <Text style={[styles.intro, { color: colors.text }]} maxFontSizeMultiplier={1.6}>
-          {next ? 'Next alarm in' : 'Every alarm is off'}
-        </Text>
-        <Text style={[styles.headline, { color: colors.text }]} maxFontSizeMultiplier={1.2}>
-          {next ? describeWait(next.at.getTime() - now.getTime()) : 'Sleep in'}
-        </Text>
-      </View>
+      {/* Not when the app opens, only when another alarm is next or none is left */}
+      <LayoutAnimationConfig skipEntering>
+        <Animated.View
+          key={next?.alarm.id ?? 'none'}
+          entering={FadeIn.duration(250).delay(150)}
+          exiting={FadeOut.duration(150)}
+          accessible
+          accessibilityRole="header"
+          style={styles.headerText}
+        >
+          <Text style={[styles.intro, { color: colors.text }]} maxFontSizeMultiplier={1.6}>
+            {next ? 'Next alarm in' : 'Every alarm is off'}
+          </Text>
+          <Text style={[styles.headline, { color: colors.text }]} maxFontSizeMultiplier={1.2}>
+            {next ? describeWait(next.at.getTime() - now.getTime()) : 'Sleep in'}
+          </Text>
+        </Animated.View>
+      </LayoutAnimationConfig>
     </View>
   );
 }

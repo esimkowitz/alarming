@@ -15,7 +15,7 @@ const TIPPED_OVER = 38;
 interface BellSwitchProps {
   value: boolean;
   onValueChange: (value: boolean) => void;
-  /** Outline while off */
+  /** One that is readable on the background: the clapper, and the whole outline while off */
   color: string;
   accessibilityLabel: string;
 }
@@ -51,7 +51,8 @@ export function BellSwitch({ value, onValueChange, color, accessibilityLabel }: 
           >
             <Path d="M8 34C8 18 16 9 28 9s20 9 20 25q0 4-4 4H12q-4 0-4-4Z" />
             <Circle cx={28} cy={6} r={4} />
-            <Path d="M22 43q6 6 12 0" fill="none" />
+            {/* It has no gold behind it, so ink would disappear on a dark band */}
+            <Path d="M22 43q6 6 12 0" fill="none" stroke={color} />
           </G>
         </Svg>
       </Animated.View>

@@ -1,185 +1,280 @@
-import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEventListener } from 'expo';
-import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { getSoundUri } from 'expo-alarm';
-import { Stack } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  setAudioModeAsync,
+  useAudioPlayer,
+  useAudioPlayerStatus,
+  type AudioPlayer,
+} from 'expo-audio';
+import { useHeaderHeight } from 'expo-router/react-navigation';
+import { memo, useCallback, useEffect, useState } from 'react';
+import {
+  FlatList,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
-import { useAccentColor } from '@/components/useAccentColor';
+import { SoundShape } from '@/components/SoundShape';
 import { useColorScheme } from '@/components/useColorScheme';
-import { Icon } from '@/components/ui/Icon';
-import Colors from '@/constants/Colors';
-import { isIOS26OrLater } from '@/lib/ios';
-import { SOUNDS } from '@/lib/sounds';
-import { useSoundSelectionStore } from '@/lib/stores/soundSelection';
+import { VolumeRow } from '@/components/VolumeRow';
+import Colors, { Brand } from '@/constants/Colors';
+import { displayText, Fonts } from '@/constants/Fonts';
+import { SOUNDS, type SoundOption } from '@/lib/sounds';
+import { useSoundChoiceStore } from '@/lib/stores/soundChoice';
+import { DEFAULT_SETTINGS } from '@/lib/types';
+import { count } from '@/lib/utils/time';
 
-export default function SoundSelectScreen() {
-  const colorScheme = useColorScheme() ?? 'light';
-  const colors = Colors[colorScheme];
-  const accentColor = useAccentColor();
+/** Choosing a sound plays it. The editor picks up the choice when this screen closes. */
+export default function SoundScreen() {
+  const colors = Colors[useColorScheme()];
+  const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
-  const isIOS26 = Platform.OS === 'ios' && isIOS26OrLater();
+  const window = useWindowDimensions();
 
-  const { selectedSoundId, setSelectedSoundId } = useSoundSelectionStore();
-  const [playingSoundId, setPlayingSoundId] = useState<string | null>(null);
-  const [currentSource, setCurrentSource] = useState<string | null>(null);
+  const { choice, choose } = useSoundChoiceStore();
+  const soundId = choice?.soundId ?? DEFAULT_SETTINGS.defaultSoundId;
+  const volume = choice?.volume ?? DEFAULT_SETTINGS.defaultVolume;
+  const chosen = Math.max(
+    0,
+    SOUNDS.findIndex((sound) => sound.value === soundId)
+  );
+  const [firstChosen] = useState(chosen);
+  const sound = SOUNDS[chosen];
 
-  const player = useAudioPlayer(currentSource);
-  const status = useAudioPlayerStatus(player);
-  const audioModeConfigured = useRef(false);
+  const { isPlaying, play, stop } = usePreview(volume);
 
-  // Configure audio mode on mount to play through silent mode
-  useEffect(() => {
-    if (!audioModeConfigured.current) {
-      setAudioModeAsync({
-        playsInSilentMode: true,
-      }).catch(console.error);
-      audioModeConfigured.current = true;
-    }
-  }, []);
+  const pick = useCallback(
+    (id: string) => {
+      choose({ soundId: id });
+      play(id);
+    },
+    [choose, play]
+  );
 
-  // Detect playback completion
-  useEventListener(player, 'playbackStatusUpdate', ({ didJustFinish }) => {
-    if (didJustFinish) {
-      setPlayingSoundId(null);
-    }
-  });
-
-  function playSound(soundId: string) {
-    const uri = getSoundUri(soundId);
-    if (!uri) return;
-
-    if (currentSource === uri) {
-      // Same sound - replay if loaded, otherwise useEffect will play when ready
-      if (status.isLoaded) {
-        player.seekTo(0);
-        player.play();
-      }
-    } else {
-      // Different sound - change source, useEffect will play when loaded
-      setCurrentSource(uri);
-    }
-    setPlayingSoundId(soundId);
-  }
-
-  // Start playback when source is loaded
-  useEffect(() => {
-    if (currentSource && status.isLoaded && playingSoundId) {
-      player.play();
-    }
-  }, [currentSource, status.isLoaded, playingSoundId, player]);
-
-  function stopSound() {
-    player.pause();
-    setPlayingSoundId(null);
-  }
-
-  function handleSelectSound(soundId: string) {
-    setSelectedSoundId(soundId);
-    playSound(soundId);
-  }
-
-  // iOS 26 uses transparent background for Liquid Glass effect
-  const backgroundColor = isIOS26 ? 'transparent' : colors.background;
+  // Side by side in a window that is wider than it is tall, like an open iPhone Duo
+  const isWide = window.width > window.height;
+  const width = (window.width - insets.right) / (isWide ? 2 : 1);
+  const paddingTop =
+    Platform.OS === 'ios' ? (insets.right > 0 ? insets.top + 12 : headerHeight) : 0;
+  const rowHeight = Math.round(60 * Math.min(window.fontScale, 1.6));
 
   return (
-    <>
-      <Stack.Screen options={{ title: 'Alarm Sound' }} />
-      <View style={[styles.container, { backgroundColor }]}>
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={[
-            styles.contentContainer,
-            Platform.OS === 'ios' && { paddingTop: headerHeight + 16 },
-          ]}
+    <View style={[styles.screen, isWide && styles.wide, { backgroundColor: colors.background }]}>
+      <View style={[styles.chosen, { width, paddingTop }]}>
+        <Text
+          accessibilityRole="header"
+          style={[styles.name, { color: colors.text }]}
+          maxFontSizeMultiplier={1.2}
+          adjustsFontSizeToFit
+          numberOfLines={1}
         >
-          <View style={[styles.listContainer, { backgroundColor: colors.card }]}>
-            {SOUNDS.map((sound, index) => {
-              const isSelected = selectedSoundId === sound.value;
-              const isPlaying = playingSoundId === sound.value;
-
-              return (
-                <View key={sound.value}>
-                  {index > 0 && (
-                    <View style={[styles.divider, { backgroundColor: colors.separator }]} />
-                  )}
-                  <Pressable style={styles.row} onPress={() => handleSelectSound(sound.value)}>
-                    <View style={styles.checkContainer}>
-                      {isSelected && <Icon name="check" size={20} color={accentColor} />}
-                    </View>
-                    <Text style={[styles.label, { color: colors.text }]}>{sound.label}</Text>
-                    <View style={styles.stopButtonContainer}>
-                      {isPlaying && (
-                        <Pressable
-                          style={styles.stopButton}
-                          onPress={(e) => {
-                            e.stopPropagation();
-                            stopSound();
-                          }}
-                          hitSlop={8}
-                        >
-                          <Icon name="stop" size={22} color={accentColor} />
-                        </Pressable>
-                      )}
-                    </View>
-                  </Pressable>
-                </View>
-              );
-            })}
-          </View>
-        </ScrollView>
+          {sound.label}
+        </Text>
+        <Text style={[styles.length, { color: colors.text }]}>
+          Lasts {count(sound.seconds, 'second')}, then repeats
+        </Text>
+        <View style={styles.player}>
+          <Pressable
+            style={({ pressed }) => [styles.play, pressed && styles.pressed]}
+            onPress={() => (isPlaying ? stop() : play(soundId))}
+            accessibilityRole="button"
+            accessibilityLabel={isPlaying ? 'Stop' : 'Play'}
+          >
+            <Svg width={26} height={26} viewBox="0 0 26 26">
+              <Path
+                d={isPlaying ? 'M5 5h16v16H5z' : 'M8 3l15 10L8 23z'}
+                fill="#fff"
+                stroke="#fff"
+                strokeWidth={2}
+                strokeLinejoin="round"
+              />
+            </Svg>
+          </Pressable>
+          <SoundShape shape={sound.shape} width={width - 130} height={64} color={colors.text} />
+        </View>
+        <VolumeRow volume={volume} onChange={(value) => choose({ volume: value })} />
       </View>
-    </>
+      <FlatList
+        style={styles.list}
+        data={SOUNDS}
+        keyExtractor={(item) => item.value}
+        renderItem={({ item }) => (
+          <SoundRow
+            sound={item}
+            isChosen={item.value === soundId}
+            height={rowHeight}
+            rightInset={insets.right}
+            onPress={pick}
+          />
+        )}
+        getItemLayout={(_, index) => ({ length: rowHeight, offset: rowHeight * index, index })}
+        // Two rows above it show that there is more
+        initialScrollIndex={Math.max(0, firstChosen - 2)}
+        contentInsetAdjustmentBehavior="never"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 12 }}
+      />
+    </View>
   );
 }
 
+const setVolume = (player: AudioPlayer, volume: number) => {
+  player.volume = volume;
+};
+
+function usePreview(volume: number) {
+  const [source, setSource] = useState<string | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const player = useAudioPlayer(source);
+  const { isLoaded } = useAudioPlayerStatus(player);
+
+  useEffect(() => {
+    setAudioModeAsync({ playsInSilentMode: true }).catch(console.error);
+  }, []);
+
+  useEffect(() => {
+    setVolume(player, volume);
+  }, [player, volume]);
+
+  useEffect(() => {
+    if (source && isLoaded && isPlaying) player.play();
+  }, [source, isLoaded, isPlaying, player]);
+
+  useEventListener(player, 'playbackStatusUpdate', ({ didJustFinish }) => {
+    if (didJustFinish) setIsPlaying(false);
+  });
+
+  const play = useCallback(
+    (soundId: string) => {
+      const uri = getSoundUri(soundId);
+      if (!uri) return;
+      // A new sound starts by itself once it has loaded
+      if (uri === source) {
+        player.seekTo(0);
+        player.play();
+      }
+      setSource(uri);
+      setIsPlaying(true);
+    },
+    [player, source]
+  );
+
+  const stop = () => {
+    player.pause();
+    setIsPlaying(false);
+  };
+
+  return { isPlaying, play, stop };
+}
+
+interface SoundRowProps {
+  sound: SoundOption;
+  isChosen: boolean;
+  height: number;
+  /** Its colour runs to the edge of the screen, and its content does not */
+  rightInset: number;
+  onPress: (soundId: string) => void;
+}
+
+const SoundRow = memo(function SoundRow({
+  sound,
+  isChosen,
+  height,
+  rightInset,
+  onPress,
+}: SoundRowProps) {
+  const colors = Colors[useColorScheme()];
+  const { background, text } = isChosen
+    ? colors.chosen
+    : { background: 'transparent', text: colors.text };
+
+  return (
+    <Pressable
+      style={({ pressed }) => [
+        styles.row,
+        { height, backgroundColor: background, paddingRight: rightInset + 24 },
+        pressed && styles.pressed,
+      ]}
+      onPress={() => onPress(sound.value)}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: isChosen }}
+      accessibilityLabel={sound.label}
+    >
+      <Text
+        style={[styles.rowName, isChosen && styles.rowNameChosen, { color: text }]}
+        maxFontSizeMultiplier={1.6}
+        numberOfLines={1}
+      >
+        {sound.label}
+      </Text>
+      <View style={!isChosen && styles.faint}>
+        <SoundShape shape={sound.shape} width={130} height={34} color={text} />
+      </View>
+    </Pressable>
+  );
+});
+
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
   },
-  scrollView: {
+  wide: {
+    flexDirection: 'row',
+  },
+  chosen: {
+    paddingHorizontal: 24,
+    paddingBottom: 12,
+  },
+  name: {
+    ...displayText(44),
+  },
+  length: {
+    fontFamily: Fonts.regular,
+    fontSize: 17,
+    marginTop: 4,
+  },
+  player: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 18,
+    paddingTop: 16,
+    paddingBottom: 10,
+  },
+  play: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Brand.red,
+  },
+  pressed: {
+    opacity: 0.6,
+  },
+  list: {
     flex: 1,
-  },
-  contentContainer: {
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-  },
-  listContainer: {
-    borderRadius: 10,
-    overflow: 'hidden',
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    minHeight: 44,
+    justifyContent: 'space-between',
+    gap: 16,
+    paddingLeft: 24,
   },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    marginLeft: 52,
-  },
-  checkContainer: {
-    width: 24,
-    height: 24,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12,
-  },
-  label: {
+  rowName: {
     flex: 1,
-    fontSize: 17,
+    fontFamily: Fonts.regular,
+    fontSize: 19,
   },
-  stopButtonContainer: {
-    width: 36,
-    height: 36,
-    marginLeft: 8,
+  rowNameChosen: {
+    fontFamily: Fonts.bold,
   },
-  stopButton: {
-    width: 36,
-    height: 36,
-    justifyContent: 'center',
-    alignItems: 'center',
+  faint: {
+    opacity: 0.65,
   },
 });
