@@ -1,25 +1,16 @@
 import type { Challenge, ChallengeType } from '../types';
 
-export const MAX_CHALLENGES = 3;
-const PLACES = ['1st', '2nd', '3rd'];
+export const PLACES = ['1st', '2nd', '3rd'];
+export const MAX_CHALLENGES = PLACES.length;
 
-/** When a challenge comes, or undefined if it is not chosen */
+/** When a challenge comes, or undefined if the alarm does not have it */
 export function placeOf(chosen: Challenge[], type: ChallengeType): string | undefined {
   return PLACES[chosen.findIndex((challenge) => challenge.type === type)];
 }
 
-/**
- * Adds a challenge at the end, or takes it out. The order is changed by taking one out and adding it
- * again, so it gets back what was set for it before.
- */
-export function toggleChallenge(
-  chosen: Challenge[],
-  type: ChallengeType,
-  before: Challenge[] = []
-): Challenge[] {
-  if (placeOf(chosen, type)) return chosen.filter((challenge) => challenge.type !== type);
-  if (chosen.length >= MAX_CHALLENGES) return chosen;
+export const removeChallenge = (chosen: Challenge[], type: ChallengeType) =>
+  chosen.filter((challenge) => challenge.type !== type);
 
-  const known = before.find((challenge) => challenge.type === type);
-  return [...chosen, known ?? { type, level: 'easy', targetIds: [] }];
-}
+/** Adds, changes or moves a challenge. Places count from 0. */
+export const putChallenge = (chosen: Challenge[], challenge: Challenge, place: number) =>
+  removeChallenge(chosen, challenge.type).toSpliced(place, 0, challenge);
