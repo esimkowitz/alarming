@@ -52,8 +52,8 @@ public class ExpoAlarmModule: Module {
             try await AlarmEngine.shared.stop(id)
         }
 
-        AsyncFunction("finishChallenge") { (id: String, number: Int) in
-            try await AlarmEngine.shared.finishChallenge(id, number: number)
+        AsyncFunction("finishChallenge") { (id: String, number: Int, details: String?) in
+            try await AlarmEngine.shared.finishChallenge(id, number: number, details: details)
         }
 
         AsyncFunction("confirmAwake") { (id: String) in
@@ -98,6 +98,7 @@ extension WakeEvent {
             "at": at.timeIntervalSince1970 * 1000,
             "utcOffsetMinutes": utcOffsetMinutes,
             "number": number as Any,
+            "details": details as Any,
         ]
     }
 }

@@ -1,5 +1,13 @@
-import { useEffect, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  type ReactNode,
+} from 'react';
+import { Stack } from 'expo-router';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
@@ -12,8 +20,26 @@ import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
 import { belowTopEdge } from '@/constants/Layout';
 import { describeToGo, shareDone } from '@/lib/utils/challengeProgress';
+import { LightStatusBar } from './LightStatusBar';
 import { useColorScheme } from './useColorScheme';
 import { useSecondsUntil } from './useSecondsUntil';
+
+interface FrameColors {
+  background: string;
+  text: string;
+}
+
+const SetFrameColors = createContext<(colors: FrameColors | null) => void>(() => {});
+
+/** For a challenge that has colors of its own, while it is shown. The background must be dark. */
+export function useFrameColors(colors: FrameColors) {
+  const setColors = useContext(SetFrameColors);
+  // Before anything is drawn, so that no other color flashes up
+  useLayoutEffect(() => {
+    setColors(colors);
+    return () => setColors(null);
+  }, [colors, setColors]);
+}
 
 interface ChallengeFrameProps {
   /** The current challenge, from 0 */
@@ -43,6 +69,8 @@ export function ChallengeFrame({
 }: ChallengeFrameProps) {
   const insets = useSafeAreaInsets();
   const { wake } = Colors[useColorScheme()];
+  const [ownColors, setOwnColors] = useState<FrameColors | null>(null);
+  const color = ownColors?.text ?? wake.text;
 
   const share = shareDone({ number, count, done, total });
   const cooled = useSharedValue(share);
@@ -50,12 +78,15 @@ export function ChallengeFrame({
     cooled.set(withTiming(share, { duration: 500 }));
   }, [share, cooled]);
   const { steps } = wake;
+  const ownBackground = ownColors?.background;
   const background = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(
-      cooled.get(),
-      steps.map((_, index) => index / (steps.length - 1)),
-      steps
-    ),
+    backgroundColor:
+      ownBackground ??
+      interpolateColor(
+        cooled.get(),
+        steps.map((_, index) => index / (steps.length - 1)),
+        steps
+      ),
   }));
 
   const toGo = describeToGo(done, total);
@@ -72,11 +103,16 @@ export function ChallengeFrame({
         },
       ]}
     >
+      {/* In the column of an iPhone Duo iOS asks this page, and otherwise the tabs below it */}
+      {Platform.OS === 'ios' && (
+        <Stack.Screen options={{ statusBarStyle: ownColors ? 'light' : 'auto' }} />
+      )}
+      {ownColors && <LightStatusBar />}
       <View style={styles.status}>
         <View style={styles.progress}>
-          {toGo && <Text style={[styles.strong, { color: wake.text }]}>{toGo}</Text>}
+          {toGo && <Text style={[styles.strong, { color }]}>{toGo}</Text>}
           {count > 1 && (
-            <Text style={[styles.plain, { color: wake.text }]}>
+            <Text style={[styles.plain, { color }]}>
               Challenge {number + 1} of {count}
             </Text>
           )}
@@ -88,17 +124,19 @@ export function ChallengeFrame({
             hitSlop={16}
             accessibilityRole="button"
           >
-            <Text style={[styles.strong, { color: wake.text }]}>Close</Text>
+            <Text style={[styles.strong, { color }]}>Close</Text>
           </Pressable>
         )}
-        <Countdown deadline={deadline} color={wake.text} />
+        <Countdown deadline={deadline} color={color} />
       </View>
       {soundIsQuiet && (
-        <Text style={[styles.plain, { color: wake.text }]}>
+        <Text style={[styles.plain, { color }]}>
           Your volume is low. Turn it up to hear the alarm.
         </Text>
       )}
-      <View style={styles.challenge}>{children}</View>
+      <SetFrameColors value={setOwnColors}>
+        <View style={styles.challenge}>{children}</View>
+      </SetFrameColors>
     </Animated.View>
   );
 }

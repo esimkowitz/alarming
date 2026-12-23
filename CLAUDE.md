@@ -121,6 +121,10 @@ On iOS the rules in `Core/` write it, as `.log` effects, because an alarm can ri
 is closed. `importLog` copies it into the database. iOS never says that nobody answered, so the rules find those
 rings later, from `loggedUntil`. Android does not record anything yet, and hides the Mornings tab.
 
+Only the app knows how a challenge was solved. It gives that to `finishChallenge` as a `ChallengeResult`, and
+Swift passes it on without reading it. In the table, `challenge` is what the alarm asked for, `fallback` is what
+was solved in its place and why, and `mistakes` are those in what was solved.
+
 ### Database Types
 
 Alarm has JSON fields that need parsing. Use helpers in `lib/types.ts`:
@@ -131,6 +135,10 @@ serializeAlarm(alarm); // runtime Alarm → DB row
 ```
 
 An alarm's `challenges` is an ordered list; an empty list means no challenge.
+
+A challenge must never be a dead end. One that needs a thing or a permission calls `onFallback` with
+the reason when that is missing, and five sums take its place (`useChallengeRun`). `Detour` is the page that offers them. The engine
+does not notice: it only counts challenges.
 
 ### Database Changes
 
@@ -155,6 +163,7 @@ every text and background pair is readable, so add new pairs there.
 - `DoubleVision` is text seen double, and gets sharper as a challenge is solved.
 - `BellSwitch` turns an alarm on and off, and is a switch for VoiceOver.
 - `WakeLayout` places the text, clock and buttons of a screen that wakes someone up.
+- `useFrameColors` gives a challenge its own dark background, and `ScanCamera` is the round camera.
 - `ChoiceList` is a headline with colored rows that each open a screen.
 - `SettingRow` is one line of the editor or Settings. What comes and goes with another setting goes last, so that
   nothing moves under a finger.
@@ -203,7 +212,7 @@ const colors = Colors[useColorScheme()];
 
 1. Add to `ChallengeType` union in `lib/types.ts`
 2. Write a component in `components/challenges/` that takes `ChallengeProps` and calls `onStep` each time
-   something is right. The frame around it counts, gives more time and moves on.
+   something is right, and `onMistake` when it is wrong. The frame around it counts, gives more time and moves on.
 3. Register it in `components/challenges/index.ts` with its number of steps
 4. Offer it in `app/alarm/challenges.tsx`, describe it and its levels in `lib/challenges/info.ts`, name it
    in `ChallengeTile`, and give it a `ChallengeIcon` and its colors in `Colors.challenges`

@@ -32,4 +32,6 @@ struct WakeEvent: Codable, Equatable, Sendable {
     var utcOffsetMinutes: Int
     /// Which challenge was solved, counting from 0.
     var number: Int?
+    /// What the app wants to remember about solving it. Only passed on.
+    var details: String?
 }

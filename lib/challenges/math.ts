@@ -1,6 +1,8 @@
 import type { ChallengeLevel } from '../types';
 
 export const SUMS_PER_CHALLENGE = 3;
+/** In place of a challenge that cannot be done, such as when its code is gone */
+export const SUMS_INSTEAD = 5;
 
 interface Sum {
   text: string;
@@ -39,9 +41,9 @@ const plus = (a: number, b: number): Sum => ({
 });
 
 /** The sums of one challenge, all different. */
-export function createSums(level: ChallengeLevel): Sum[] {
+export function createSums(level: ChallengeLevel, count = SUMS_PER_CHALLENGE): Sum[] {
   const sums = new Map<string, Sum>();
-  while (sums.size < SUMS_PER_CHALLENGE) {
+  while (sums.size < count) {
     const sum = MAKE[level]();
     sums.set(sum.text, sum);
   }

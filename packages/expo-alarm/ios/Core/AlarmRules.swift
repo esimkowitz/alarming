@@ -74,9 +74,10 @@ struct AlarmRules {
 
     /// - Parameter number: Which challenge, counting from 0. A second tap on the
     ///   last answer must not finish the next one as well.
-    func finishChallenge(_ record: inout AlarmRecord, number: Int) -> [AlarmEffect] {
+    /// - Parameter details: For the log.
+    func finishChallenge(_ record: inout AlarmRecord, number: Int, details: String? = nil) -> [AlarmEffect] {
         guard record.phase == .challenge, number == record.challengesDone else { return [] }
-        let solved = log(record, .solved, number: number)
+        let solved = log(record, .solved, number: number, details: details)
         record.challengesDone += 1
         return record.challengesDone < record.plan.challengeCount
             ? extendChallenge(&record) + solved : finishOrCheck(&record, log: solved)
@@ -265,13 +266,13 @@ struct AlarmRules {
 
     /// Nothing without a morning: a second press on a button that has done its work.
     private func log(
-        _ record: AlarmRecord, _ kind: WakeEvent.Kind, at: Date? = nil, number: Int? = nil
+        _ record: AlarmRecord, _ kind: WakeEvent.Kind, at: Date? = nil, number: Int? = nil, details: String? = nil
     ) -> [AlarmEffect] {
         guard let morning = record.morning else { return [] }
         let at = at ?? now
         return [.log(WakeEvent(
             morning: morning, alarmId: record.plan.id, label: record.plan.label, kind: kind, at: at,
-            utcOffsetMinutes: calendar.timeZone.secondsFromGMT(for: at) / 60, number: number))]
+            utcOffsetMinutes: calendar.timeZone.secondsFromGMT(for: at) / 60, number: number, details: details))]
     }
 
     /// The main alarm was answered, which starts a new morning.

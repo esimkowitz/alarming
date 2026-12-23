@@ -1,59 +1,28 @@
-import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { Stack, useIsFocused, useRouter } from 'expo-router';
 import { useNavigationState } from 'expo-router/react-navigation';
 import { useEffect, useRef, useState } from 'react';
-import {
-  AppState,
-  Linking,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BigButton } from '@/components/BigButton';
 import { HeaderButton } from '@/components/HeaderButton';
 import { LightStatusBar } from '@/components/LightStatusBar';
+import { LightButton, ScanCamera } from '@/components/ScanCamera';
+import { useCameraAccess } from '@/components/useCameraAccess';
 import { WakeLayout } from '@/components/WakeLayout';
 import { useColorScheme } from '@/components/useColorScheme';
 import { usePageLayout } from '@/components/usePageLayout';
-import Colors, { Brand, Scanner } from '@/constants/Colors';
+import Colors, { Scanner } from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
-import { kindOfScan, SCANNABLE } from '@/lib/codes/scanned';
+import { kindOfScan } from '@/lib/codes/scanned';
 import { useTargetsStore } from '@/lib/stores';
 import { useNewCodeStore } from '@/lib/stores/newCode';
 
-const RING = 16;
-
 export default function ScanScreen() {
-  const [permission, requestPermission, getPermission] = useCameraPermissions();
+  const camera = useCameraAccess();
 
-  // Asked for at once, as scanning is what the button before this was for
-  const isUnasked = permission?.status === 'undetermined';
-  useEffect(() => {
-    if (isUnasked) requestPermission();
-  }, [isUnasked, requestPermission]);
-
-  // It can be allowed in Settings, and Android keeps the app open meanwhile
-  useEffect(() => {
-    const changed = AppState.addEventListener('change', (state) => {
-      if (state === 'active') getPermission();
-    });
-    return () => changed.remove();
-  }, [getPermission]);
-
-  if (!permission || permission.granted || isUnasked) {
-    return <Scan isAllowed={permission?.granted ?? false} />;
-  }
-  return (
-    <CameraIsOff
-      canAsk={permission.canAskAgain}
-      onAllow={() => (permission.canAskAgain ? requestPermission() : Linking.openSettings())}
-    />
-  );
+  if (camera.isOff) return <CameraIsOff allowTitle={camera.allowTitle} onAllow={camera.allow} />;
+  return <Scan isAllowed={camera.isAllowed} />;
 }
 
 function Scan({ isAllowed }: { isAllowed: boolean }) {
@@ -70,8 +39,8 @@ function Scan({ isAllowed }: { isAllowed: boolean }) {
     if (isFocused) accepted.current = false;
   }, [isFocused]);
 
-  const onScan = (type: string, value: string) => {
-    if (accepted.current || !value) return;
+  const onScan = (value: string, type: string) => {
+    if (accepted.current) return;
     const same = useTargetsStore.getState().targets.find((code) => code.value === value);
     if (same) {
       setKnown(same.name);
@@ -87,23 +56,7 @@ function Scan({ isAllowed }: { isAllowed: boolean }) {
   const cameraSize = Math.min(342, width - 48, window.height * (isWide ? 0.7 : 0.42));
 
   const camera = (
-    <View
-      style={[
-        styles.camera,
-        { width: cameraSize, height: cameraSize, borderRadius: cameraSize / 2 },
-      ]}
-      accessible
-      accessibilityLabel="Camera"
-    >
-      {isAllowed && isFocused && (
-        <CameraView
-          style={styles.fill}
-          enableTorch={isLit}
-          barcodeScannerSettings={{ barcodeTypes: [...SCANNABLE] }}
-          onBarcodeScanned={({ type, data }) => onScan(type, data)}
-        />
-      )}
-    </View>
+    <ScanCamera size={cameraSize} isOn={isAllowed && isFocused} isLit={isLit} onScan={onScan} />
   );
   const headline = (
     <Text accessibilityRole="header" style={styles.headline} maxFontSizeMultiplier={1.2}>
@@ -122,15 +75,9 @@ function Scan({ isAllowed }: { isAllowed: boolean }) {
     </Text>
   );
   const light = (
-    <Pressable
-      style={({ pressed }) => [styles.light, pressed && styles.pressed]}
-      onPress={() => setIsLit(!isLit)}
-      accessibilityRole="button"
-    >
-      <Text style={styles.lightText} maxFontSizeMultiplier={1.4}>
-        {isLit ? 'Turn off the light' : 'Turn on the light'}
-      </Text>
-    </Pressable>
+    <View style={styles.light}>
+      <LightButton isLit={isLit} onChange={setIsLit} />
+    </View>
   );
 
   return (
@@ -177,7 +124,7 @@ function Scan({ isAllowed }: { isAllowed: boolean }) {
   );
 }
 
-function CameraIsOff({ canAsk, onAllow }: { canAsk: boolean; onAllow: () => void }) {
+function CameraIsOff({ allowTitle, onAllow }: { allowTitle: string; onAllow: () => void }) {
   const { wake } = Colors[useColorScheme()];
 
   return (
@@ -208,9 +155,7 @@ function CameraIsOff({ canAsk, onAllow }: { canAsk: boolean; onAllow: () => void
             </Text>
           </View>
         )}
-        actions={
-          <BigButton title={canAsk ? 'Allow the camera' : 'Open Settings'} onPress={onAllow} />
-        }
+        actions={<BigButton title={allowTitle} onPress={onAllow} />}
       />
     </>
   );
@@ -244,13 +189,6 @@ const styles = StyleSheet.create({
     marginHorizontal: 24,
     marginBottom: 20,
   },
-  camera: {
-    alignSelf: 'center',
-    overflow: 'hidden',
-    backgroundColor: Scanner.camera,
-    borderWidth: RING,
-    borderColor: Brand.red,
-  },
   hint: {
     fontFamily: Fonts.regular,
     fontSize: 17,
@@ -265,23 +203,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 24,
   },
   light: {
-    // As wide with either text
-    minWidth: 190,
-    minHeight: 56,
-    alignSelf: 'center',
     alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 28,
-    paddingHorizontal: 24,
-    backgroundColor: Brand.gold,
-  },
-  lightText: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
-    color: Brand.ink,
-  },
-  pressed: {
-    opacity: 0.7,
   },
   off: {
     paddingHorizontal: 24,

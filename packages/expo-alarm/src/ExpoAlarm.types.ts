@@ -70,4 +70,6 @@ export interface WakeEvent {
   utcOffsetMinutes: number;
   /** Which challenge was solved, from 0 */
   number?: number | null;
+  /** What `finishChallenge` was given to remember */
+  details?: string | null;
 }

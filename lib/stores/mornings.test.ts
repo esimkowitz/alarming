@@ -1,6 +1,7 @@
 import { getWakeLog, removeFromWakeLog, type WakeEvent } from 'expo-alarm';
 
 import { db, initializeDatabase, schema } from '../db';
+import type { ChallengeResult } from '../types';
 import { useAlarmsStore } from './alarms';
 import { useMorningsStore } from './mornings';
 
@@ -62,6 +63,36 @@ test('a solved challenge keeps its type and level, even if the alarm changes lat
   await store().importLog();
 
   expect(JSON.parse(rows()[0].challenge!)).toEqual({ type: 'memory', level: 'hard' });
+});
+
+test('what was solved instead, and how many mistakes it took, stays with the challenge', async () => {
+  const { id } = useAlarmsStore.getState().createAlarm({
+    challenges: [{ type: 'qr', level: 'easy', targetIds: ['gone'] }],
+  });
+  const result: ChallengeResult = {
+    mistakes: 2,
+    fallback: { type: 'math', level: 'medium', reason: 'noCodeLeft' },
+  };
+  native.mockResolvedValueOnce([
+    event('1', { alarmId: id }),
+    event('2', { alarmId: id, kind: 'solved', number: 0, details: JSON.stringify(result) }),
+  ]);
+  await store().importLog();
+
+  const [rang, solved] = rows();
+  expect(rang).toMatchObject({ challenge: null, mistakes: null, fallback: null });
+  expect(JSON.parse(solved.challenge!)).toEqual({ type: 'qr', level: 'easy' });
+  expect(solved.mistakes).toBe(2);
+  expect(JSON.parse(solved.fallback!)).toEqual(result.fallback);
+});
+
+test('a challenge solved as asked has no fallback', async () => {
+  native.mockResolvedValueOnce([
+    event('1', { kind: 'solved', number: 0, details: JSON.stringify({ mistakes: 0 }) }),
+  ]);
+  await store().importLog();
+
+  expect(rows()).toMatchObject([{ mistakes: 0, fallback: null }]);
 });
 
 test('30 days after deleting an alarm its name is erased, and the morning stays', async () => {

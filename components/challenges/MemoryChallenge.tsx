@@ -22,7 +22,7 @@ import type { ChallengeProps } from './types';
 const LOOK_MS = 900;
 
 /** Find the pairs. The headline gets sharper with each one. */
-export function MemoryChallenge({ challenge, done, total, onStep }: ChallengeProps) {
+export function MemoryChallenge({ challenge, done, total, onStep, onMistake }: ChallengeProps) {
   const { wake } = Colors[useColorScheme()];
   const window = useWindowDimensions();
 
@@ -60,6 +60,7 @@ export function MemoryChallenge({ challenge, done, total, onStep }: ChallengePro
     AccessibilityInfo.announceForAccessibility(deck[card]);
     change(next);
     if (next.found.length > before.found.length) onStep();
+    else if (next.open.length === 2) onMistake();
   };
 
   // On its side in a wide window, like on an open iPhone Duo
