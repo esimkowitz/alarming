@@ -7,6 +7,13 @@ import { Platform } from 'react-native';
 export const belowTopEdge = (topInset: number) => Math.max(topInset + 10, 30);
 
 /**
+ * Where a colored row that runs under the side column of an iPhone Duo can start. The status icons
+ * above it are black in light mode, so they need the page behind them. The camera moves them down when
+ * it is closed. There is no API for this: measured on the simulator.
+ */
+export const belowSideStatus = (isOpen: boolean) => (isOpen ? 112 : 160);
+
+/**
  * Where text can start on a screen shown while an alarm rings. iOS draws its own alarm banner over
  * the top of the app, and it reaches just as far down on phones with a small safe area.
  */

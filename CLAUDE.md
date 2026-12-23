@@ -148,8 +148,9 @@ every text and background pair is readable, so add new pairs there.
 Use native controls for entering or choosing a value, and our own look for seeing alarms and waking up.
 
 An iPhone Duo has its status and tab bars in a column on the right, so keep content clear of
-`insets.right` as well as the top and bottom. Its icons are dark or light like the page, so no colored
-row may run under them. Start text at `belowTopEdge()`, or it sits in the curve of the corner.
+`insets.right` as well as the top and bottom. Its status icons are dark or light like the page, so a
+colored row may only run under that column from `belowSideStatus()` down. Start text at
+`belowTopEdge()`, or it sits in the curve of the corner.
 
 ### Component Styling
 
