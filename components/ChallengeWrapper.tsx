@@ -90,6 +90,9 @@ export function ChallengeWrapper({ title, subtitle, children }: ChallengeWrapper
         <Text style={[styles.timer, remainingSeconds <= 10 && styles.timerWarning]}>
           {formatTime(remainingSeconds)}
         </Text>
+        {activeAlarm?.soundIsQuiet && (
+          <Text style={styles.quietHint}>Your volume is low. Turn it up to hear the alarm.</Text>
+        )}
       </View>
 
       {/* Challenge content */}
@@ -132,6 +135,11 @@ const styles = StyleSheet.create({
     fontWeight: '200',
     color: '#fff',
     fontVariant: ['tabular-nums'],
+  },
+  quietHint: {
+    fontSize: 14,
+    color: '#ff9500',
+    marginTop: 8,
   },
   timerWarning: {
     color: '#ff3b30',

@@ -16,12 +16,18 @@ struct AlarmConfigRecord: Record {
     @Field var snoozeDurationMinutes: Int?
     @Field var maxSnoozes: Int?
     @Field var challengeType: String?
+    /// 0 to 1
+    @Field var volume: Double?
+    @Field var fadeInSeconds: Int?
+    @Field var soundInChallenge: Bool?
 
     var plan: AlarmPlan {
         AlarmPlan(
             id: id, label: label ?? "Alarm", hour: schedule.hour, minute: schedule.minute,
             repeatDays: schedule.repeatDays.sorted(), sound: "\(soundId ?? "bell").wav",
             snoozeMinutes: snoozeDurationMinutes ?? 10, maxSnoozes: maxSnoozes ?? 3,
-            hasChallenge: challengeType.map { $0 != "none" } ?? false)
+            hasChallenge: challengeType.map { $0 != "none" } ?? false,
+            volume: Int(((volume ?? 1) * 100).rounded()), fadeInSeconds: fadeInSeconds ?? 0,
+            soundInChallenge: soundInChallenge ?? false)
     }
 }
