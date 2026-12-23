@@ -59,3 +59,6 @@ yarn-error.*
 
 # Swift package used for testing
 .build/
+
+# Cloudflare build output
+.cloudflare/
