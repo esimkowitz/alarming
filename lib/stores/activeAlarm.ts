@@ -1,10 +1,14 @@
 import { create } from 'zustand';
+import type { AlarmSession } from 'expo-alarm';
 import type { ActiveAlarmState } from '../types';
 
 const CHALLENGE_TIMEOUT_MS = 60 * 1000; // 60 seconds
 
 interface ActiveAlarmStore {
   activeAlarm: ActiveAlarmState | null;
+
+  /** iOS: copy what the native engine says the alarm is doing. */
+  follow: (session: AlarmSession | null) => void;
 
   // Actions
   startAlarm: (alarmId: string) => void;
@@ -22,6 +26,21 @@ interface ActiveAlarmStore {
 
 export const useActiveAlarmStore = create<ActiveAlarmStore>((set, get) => ({
   activeAlarm: null,
+
+  follow: (session) =>
+    set({
+      activeAlarm: session && {
+        alarmId: session.alarmId,
+        snoozesLeft: session.snoozesLeft,
+        snoozeCount: 0,
+        isMuted: false,
+        challengeStartedAt: null,
+        inChallengeMode: session.phase === 'challenge',
+        challengeDeadline:
+          session.deadline === null ? null : new Date(session.deadline).toISOString(),
+        challengeAttempts: 0,
+      },
+    }),
 
   startAlarm: (alarmId) => {
     const current = get().activeAlarm;

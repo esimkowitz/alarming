@@ -24,8 +24,7 @@ Use [Task](https://taskfile.dev) to run project commands. Available tasks are au
 app/                    # Expo Router screens (file path = route)
 ├── (tabs)/             # Tab navigation (alarms, targets, settings)
 ├── alarm/              # /alarm/new and /alarm/[id]
-├── challenge/          # Wake-up challenge screens
-└── ringing/            # Active alarm UI
+└── (session)/          # Shown because of an alarm: ringing/ and challenge/
 
 components/             # Reusable components
 ├── ui/                 # Platform-adaptive components (TimePicker, Select, Slider, Switch)
@@ -87,6 +86,20 @@ Zustand stores in `lib/stores/` sync with SQLite. Always use store actions for d
 const { alarms, createAlarm, updateAlarm } = useAlarmsStore();
 ```
 
+### iOS Alarm Engine
+
+On iOS (26.1 or later), Swift decides what every alarm does and JavaScript only follows, because
+Lock Screen buttons must work while the app is closed. In `packages/expo-alarm/ios/`:
+
+- `Core/` holds the rules (snooze, challenge, re-ring) in plain Swift, with no AlarmKit. Change
+  behavior here, and test it with `task test:swift`.
+- `AlarmEngine.swift` carries out what the rules decide, using AlarmKit.
+- `AlarmIntents.swift` holds the Lock Screen buttons.
+
+Always schedule the next ring before silencing the current one, so a failure never leaves an alarm
+silent. `lib/scheduling/useAlarmRouting.ios.ts` opens the screen for the state the engine reports.
+On Android, JavaScript still keeps track of this itself.
+
 ### Database Types
 
 Alarm has JSON fields that need parsing. Use helpers in `lib/types.ts`:
@@ -131,7 +144,7 @@ const colors = Colors[colorScheme];
 ### New Challenge Type
 
 1. Add to `ChallengeType` union in `lib/types.ts`
-2. Create screen in `app/challenge/`
+2. Create screen in `app/(session)/challenge/`
 3. Update `AlarmEditor` to configure it
 4. Update ringing screen to route to it
 
@@ -155,6 +168,7 @@ Available tasks from `Taskfile.yml` are automatically indexed on session start a
 - `task ios` / `task android` - Build and run the app
 - `task typecheck` - Run TypeScript type checking
 - `task test` - Run unit tests
+- `task test:swift` - Test the iOS alarm rules (no simulator needed)
 - `task db:migration -- --name <name>` - Create a migration after changing the schema
 - `task lint` / `task lint:fix` - Run ESLint
 - `task format` / `task format:check` - Run Prettier

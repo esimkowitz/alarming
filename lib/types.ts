@@ -24,6 +24,8 @@ export type ScanTarget = DbScanTarget;
 // Active alarm state (runtime, not persisted)
 export interface ActiveAlarmState {
   alarmId: string;
+  /** iOS only: counted by the native engine */
+  snoozesLeft?: number;
   snoozeCount: number;
   isMuted: boolean;
   challengeStartedAt: string | null;
