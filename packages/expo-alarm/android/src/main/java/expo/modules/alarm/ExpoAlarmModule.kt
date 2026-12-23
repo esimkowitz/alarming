@@ -83,6 +83,10 @@ class ExpoAlarmModule : Module() {
             scheduler.scheduleChallengeSnooze(id, soundId)
         }
 
+        Function("getRingingAlarmId") {
+            AlarmService.ringingAlarmId
+        }
+
         Function("getPendingChallengeAlarmId") {
             storage.getPendingChallengeAlarmId()
         }

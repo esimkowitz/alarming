@@ -34,6 +34,7 @@ interface ExpoAlarmModuleType {
   cancelAllAlarms(): Promise<void>;
   dismissAlarm(id: string): Promise<void>;
   scheduleChallengeSnooze(id: string, soundId: string): Promise<void>;
+  getRingingAlarmId(): string | null;
   getPendingChallengeAlarmId(): string | null;
   clearChallengeState(): void;
   addListener<K extends keyof ExpoAlarmEvents>(
@@ -176,11 +177,17 @@ export async function scheduleChallengeSnooze(id: string, soundId: string): Prom
   return ExpoAlarmModule.scheduleChallengeSnooze(id, soundId);
 }
 
-/** The alarm whose challenge was started from the notification, if any. */
+/** The alarm that sounds now, if any. */
+export function getRingingAlarmId(): string | null {
+  return ExpoAlarmModule.getRingingAlarmId();
+}
+
+/** The alarm whose challenge was started and is not finished, if any. */
 export function getPendingChallengeAlarmId(): string | null {
   return ExpoAlarmModule.getPendingChallengeAlarmId();
 }
 
+/** The challenge is finished, so the alarm does not ring again for it. */
 export function clearChallengeState(): void {
   ExpoAlarmModule.clearChallengeState();
 }

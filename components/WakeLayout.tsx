@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { belowAlarmBanner } from '@/constants/Layout';
+import { belowAlarmBanner, isWideWindow } from '@/constants/Layout';
 import { ClockFace, type Mood } from './ClockFace';
 import { useNow } from './useNow';
 
@@ -17,8 +17,8 @@ interface WakeLayoutProps {
 }
 
 /**
- * Text, the clock and the buttons of a screen that wakes someone up: stacked, or side by side in a
- * window that is wider than it is tall, like an open iPhone Duo.
+ * Text, the clock and the buttons of a screen that wakes someone up: stacked, or side by side where
+ * there is room for it, like on an open iPhone Duo.
  */
 export function WakeLayout({ background, mood, clock, text, actions }: WakeLayoutProps) {
   const insets = useSafeAreaInsets();
@@ -29,7 +29,7 @@ export function WakeLayout({ background, mood, clock, text, actions }: WakeLayou
   const paddingTop = belowAlarmBanner(insets.top);
   const paddingBottom = insets.bottom + 8;
 
-  const isWide = window.width > window.height;
+  const isWide = isWideWindow(window);
   const clockSize = isWide
     ? Math.min(width * 0.6, window.height)
     : Math.min(width * clock.ofWidth, window.height * clock.ofHeight);

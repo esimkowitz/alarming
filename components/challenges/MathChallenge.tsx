@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
+import { isWideWindow } from '@/constants/Layout';
 import { createSums } from '@/lib/challenges/math';
 import { DoubleVision } from '../DoubleVision';
 import { useColorScheme } from '../useColorScheme';
@@ -65,8 +66,7 @@ export function MathChallenge({ challenge, done, total, onStep }: ChallengeProps
     shift.set(withSequence(...[-12, 10, -7, 4, 0].map((to) => withTiming(to, { duration: 60 }))));
   };
 
-  // Side by side in a window that is wider than it is tall, like an open iPhone Duo
-  const isWide = window.width > window.height;
+  const isWide = isWideWindow(window);
   const space = window.width - insets.right - 48;
   const width = isWide ? (space - 24) / 2 : space;
   // On one line, with room for the ghosts
@@ -123,6 +123,9 @@ const styles = StyleSheet.create({
   },
   fill: {
     flex: 1,
+    // Folding a phone turns the halves into a stack, and the layout engine then keeps the old width
+    // as the height to start from. Without this, the number pad ends up below the screen.
+    flexShrink: 1,
   },
   question: {
     alignItems: 'center',

@@ -3,6 +3,7 @@ import { AccessibilityInfo, Pressable, StyleSheet, useWindowDimensions, View } f
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import Colors from '@/constants/Colors';
+import { isWideWindow } from '@/constants/Layout';
 import {
   closeCards,
   createDeck,
@@ -61,8 +62,8 @@ export function MemoryChallenge({ challenge, done, total, onStep }: ChallengePro
     if (next.found.length > before.found.length) onStep();
   };
 
-  // On its side in a window that is wider than it is tall, like an open iPhone Duo
-  const isWide = window.width > window.height;
+  // On its side in a wide window, like on an open iPhone Duo
+  const isWide = isWideWindow(window);
   const grid = GRIDS[challenge.level];
   const columns = isWide ? grid.rows : grid.columns;
   const rows = isWide ? grid.columns : grid.rows;
