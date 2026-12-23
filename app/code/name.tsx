@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 
@@ -13,6 +13,7 @@ import { useNewCodeStore } from '@/lib/stores/newCode';
 
 export default function NameCodeScreen() {
   const router = useRouter();
+  const navigation = useNavigation();
   const { from } = useLocalSearchParams<{ from: 'scan' | 'print' }>();
   const colors = Colors[useColorScheme()];
   const { insets, paddingTop } = usePageLayout();
@@ -23,13 +24,14 @@ export default function NameCodeScreen() {
   const save = () => {
     if (!code || !name.trim()) return;
     const { id } = createTarget(name, code.type, code.value);
+    useNewCodeStore.setState({ addedId: id });
     if (from === 'print') {
       // In place of all the screens before it, as the code exists now
       router.dismissAll();
       router.replace({ pathname: '/code/print', params: { id } });
     } else {
-      // Closes all the screens for adding a code
-      router.dismissTo('/settings/codes');
+      // Closes all the screens for adding a code, back to the list of codes or to an alarm
+      navigation.getParent()?.goBack();
     }
   };
 

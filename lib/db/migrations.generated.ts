@@ -13,6 +13,7 @@ export default {
       { idx: 5, when: 1798005230721, tag: '0005_wake_check', breakpoints: true },
       { idx: 6, when: 1798056670153, tag: '0006_wake_log', breakpoints: true },
       { idx: 7, when: 1798056670918, tag: '0007_drop_wake_events', breakpoints: true },
+      { idx: 8, when: 1798058822382, tag: '0008_challenge_result', breakpoints: true },
     ],
   },
   migrations: {
@@ -24,5 +25,6 @@ export default {
     m0005: "ALTER TABLE `alarms` ADD `wake_check_minutes` integer DEFAULT 0 NOT NULL;",
     m0006: "CREATE TABLE `wake_log` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`morning_id` text NOT NULL,\n\t`alarm_id` text,\n\t`alarm_label` text,\n\t`kind` text NOT NULL,\n\t`at` integer NOT NULL,\n\t`utc_offset_minutes` integer NOT NULL,\n\t`challenge` text,\n\t`forget_at` integer\n);\n",
     m0007: "DROP TABLE `wake_events`;",
+    m0008: "ALTER TABLE `wake_log` ADD `fallback` text;--> statement-breakpoint\nALTER TABLE `wake_log` ADD `mistakes` integer;",
   },
 };

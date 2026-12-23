@@ -1,5 +1,5 @@
 import { useFocusEffect, usePreventRemove, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import Colors from '@/constants/Colors';
@@ -18,6 +18,7 @@ import { HeaderButton } from './HeaderButton';
 import { RepeatDaysPicker } from './RepeatDaysPicker';
 import { SettingRow } from './SettingRow';
 import { Switch } from './ui';
+import { checkCamera } from './useCameraAccess';
 import { useColorScheme } from './useColorScheme';
 import { usePageLayout } from './usePageLayout';
 import { MIN_VOLUME } from './VolumeRow';
@@ -92,7 +93,16 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
     router.back();
   };
 
-  const save = () => {
+  const isSaving = useRef(false);
+  const save = async () => {
+    // It can wait for an answer about the camera
+    if (isSaving.current) return;
+    isSaving.current = true;
+    const needsCamera = form.challenges.some(({ type }) => type === 'qr');
+    const goOn = !needsCamera || (await checkCamera());
+    isSaving.current = false;
+    if (!goOn) return;
+
     const alarmData = { ...form, label: form.label.trim() || 'Alarm' };
     if (alarmId) {
       updateAlarm(alarmId, alarmData);

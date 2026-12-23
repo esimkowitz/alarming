@@ -19,20 +19,20 @@ import { NumberPad } from './NumberPad';
 import type { ChallengeProps } from './types';
 
 const MAX_DIGITS = 3;
-const HINTS = [
-  'Every right answer makes the sums sharper.',
-  'Getting clearer.',
-  'Nearly there.',
-  'All right!',
-];
+
+function encourage(done: number, total: number): string {
+  if (done === 0) return 'Every right answer makes the sums sharper.';
+  if (done === total) return 'All right!';
+  return done === total - 1 ? 'Nearly there.' : 'Getting clearer.';
+}
 
 /** Sums that come into focus, one right answer at a time. */
-export function MathChallenge({ challenge, done, total, onStep }: ChallengeProps) {
+export function MathChallenge({ challenge, done, total, onStep, onMistake }: ChallengeProps) {
   const { wake } = Colors[useColorScheme()];
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
 
-  const [sums] = useState(() => createSums(challenge.level));
+  const [sums] = useState(() => createSums(challenge.level, total));
   const [answer, setAnswer] = useState('');
   const [isWrong, setIsWrong] = useState(false);
   // The last sum stays while the screen closes
@@ -61,6 +61,7 @@ export function MathChallenge({ challenge, done, total, onStep }: ChallengeProps
     }
 
     setIsWrong(true);
+    onMistake();
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(console.error);
     AccessibilityInfo.announceForAccessibility(`Not quite. ${sum.spoken}`);
     shift.set(withSequence(...[-12, 10, -7, 4, 0].map((to) => withTiming(to, { duration: 60 }))));
@@ -95,7 +96,7 @@ export function MathChallenge({ challenge, done, total, onStep }: ChallengeProps
           </Text>
         </Animated.View>
         <Text style={[styles.hint, { color: wake.text }]} maxFontSizeMultiplier={1.4}>
-          {isWrong ? 'Not quite. Have another look.' : HINTS[done]}
+          {isWrong ? 'Not quite. Have another look.' : encourage(done, total)}
         </Text>
       </View>
       <View style={{ width }}>

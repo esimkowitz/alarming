@@ -165,8 +165,8 @@ final class AlarmEngine {
         try await update(id) { $0.extendChallenge(&$1) }
     }
 
-    func finishChallenge(_ id: String, number: Int) async throws {
-        try await update(id) { $0.finishChallenge(&$1, number: number) }
+    func finishChallenge(_ id: String, number: Int, details: String?) async throws {
+        try await update(id) { $0.finishChallenge(&$1, number: number, details: details) }
     }
 
     func confirmAwake(_ id: String) async throws {

@@ -71,12 +71,14 @@ private extension [AlarmEffect] {
         var record = made(plan(challenges: 2))
         #expect(rules().stop(&record, ring: .main).kinds == [.rang, .stopped])
 
-        let first = rules(sevenAM + 30).finishChallenge(&record, number: 0).log
+        let first = rules(sevenAM + 30).finishChallenge(&record, number: 0, details: "two mistakes").log
         #expect(first.map(\.kind) == [.solved])
+        #expect(first.map(\.details) == ["two mistakes"])
         #expect(first[0].number == 0)
 
         let second = rules(sevenAM + 50).finishChallenge(&record, number: 1).log
         #expect(second.map(\.kind) == [.solved, .up])
+        #expect(second.map(\.details) == [nil, nil])
         #expect(second[0].number == 1)
     }
 

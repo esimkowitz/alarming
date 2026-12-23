@@ -3,6 +3,8 @@ import Svg, { Path } from 'react-native-svg';
 
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
+import { codesOf, nameOf } from '@/lib/challenges/scan';
+import { useTargetsStore } from '@/lib/stores';
 import type { Challenge, ChallengeType } from '@/lib/types';
 import { ChallengeIcon } from './ChallengeIcon';
 import { useColorScheme } from './useColorScheme';
@@ -10,7 +12,7 @@ import { useColorScheme } from './useColorScheme';
 const NAMES: Record<ChallengeType, { title: string; detail?: string }> = {
   math: { title: 'Math' },
   memory: { title: 'Memory' },
-  qr: { title: 'Scan', detail: 'a code' },
+  qr: { title: 'Scan' },
   nfc: { title: 'Tap', detail: 'a tag' },
 };
 
@@ -26,7 +28,9 @@ interface ChallengeTileProps {
 /** One of an alarm's challenges. Pressing it opens its page. */
 export function ChallengeTile({ challenge, index, count, width, onPress }: ChallengeTileProps) {
   const { background, text } = Colors[useColorScheme()].challenges[challenge.type];
-  const { title, detail = challenge.level } = NAMES[challenge.type];
+  const codes = useTargetsStore((state) => state.targets);
+  const code = challenge.type === 'qr' && (nameOf(codesOf(challenge, codes)) || 'no code');
+  const { title, detail = code || challenge.level } = NAMES[challenge.type];
 
   // Too little room for the icon beside the words, so it goes above them
   const isNarrow = width < 150;

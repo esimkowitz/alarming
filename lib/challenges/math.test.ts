@@ -1,5 +1,5 @@
 import type { ChallengeLevel } from '../types';
-import { createSums, SUMS_PER_CHALLENGE } from './math';
+import { createSums, SUMS_INSTEAD, SUMS_PER_CHALLENGE } from './math';
 
 const LEVELS: ChallengeLevel[] = ['easy', 'medium', 'hard'];
 
@@ -39,4 +39,10 @@ test('no sum comes twice in one challenge', () => {
       expect(new Set(sums).size).toBe(SUMS_PER_CHALLENGE);
     }
   }
+});
+
+test('sums in place of a challenge that cannot be done are the longer way out', () => {
+  expect(SUMS_INSTEAD).toBeGreaterThan(SUMS_PER_CHALLENGE);
+  const sums = createSums('medium', SUMS_INSTEAD).map(({ text }) => text);
+  expect(new Set(sums).size).toBe(SUMS_INSTEAD);
 });
