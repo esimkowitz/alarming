@@ -1,4 +1,4 @@
-import type { Challenge } from '@/lib/types';
+import type { Challenge, FallbackReason } from '@/lib/types';
 
 /**
  * All a challenge has to do is to say when something was right. The frame around it counts, gives
@@ -10,6 +10,8 @@ export interface ChallengeProps {
   done: number;
   total: number;
   onStep: () => void;
+  /** Something was wrong. Only counted. */
+  onMistake: () => void;
   /** It cannot be done, so go on with sums instead */
-  onSums: () => void;
+  onFallback: (reason: FallbackReason) => void;
 }

@@ -26,7 +26,7 @@ interface ExpoAlarmModuleType {
   extendChallengeDeadline(id: string): Promise<void>;
   // iOS
   syncAlarms(configs: AlarmConfig[]): Promise<string[]>;
-  finishChallenge(id: string, number: number): Promise<void>;
+  finishChallenge(id: string, number: number, details: string): Promise<void>;
   confirmAwake(id: string): Promise<void>;
   getSession(): Promise<AlarmSession | null>;
   getSoundUri(soundId: string): string | null;
@@ -133,9 +133,10 @@ export async function getSession(): Promise<AlarmSession | null> {
  * One challenge is finished. The last one ends the alarm.
  *
  * @param number - Which one, counting from 0. Finishing the same one twice does nothing.
+ * @param details - To keep with it in the wake log
  */
-export async function finishChallenge(id: string, number: number): Promise<void> {
-  return ExpoAlarmModule.finishChallenge(id, number);
+export async function finishChallenge(id: string, number: number, details: string): Promise<void> {
+  return ExpoAlarmModule.finishChallenge(id, number, details);
 }
 
 /** The user answered the wake-up check. */

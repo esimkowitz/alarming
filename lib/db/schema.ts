@@ -50,7 +50,11 @@ export const wakeLog = sqliteTable('wake_log', {
   }).notNull(),
   at: integer('at').notNull(), // Milliseconds since 1970
   utcOffsetMinutes: integer('utc_offset_minutes').notNull(), // So that 7:00 stays 7:00 after a flight
-  challenge: text('challenge'), // JSON: type and level of the one that was solved
+  challenge: text('challenge'), // JSON: type and level the alarm asked for, once it is solved
+  /** JSON: type and level of what was solved in its place, and the reason. Null if nothing was. */
+  fallback: text('fallback'),
+  /** While solving it. Null for everything else, and for mornings before this was counted. */
+  mistakes: integer('mistakes'),
   forgetAt: integer('forget_at'), // When to erase the alarm's name, after it was deleted
 });
 

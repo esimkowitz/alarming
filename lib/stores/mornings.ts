@@ -4,6 +4,7 @@ import { create } from 'zustand';
 
 import { db, schema } from '../db';
 import { toMornings, type Morning } from '../mornings/stats';
+import type { ChallengeResult } from '../types';
 import { forgetTime, useAlarmsStore } from './alarms';
 
 interface MorningsState {
@@ -29,6 +30,7 @@ function forgetDeletedAlarms(): void {
 function toRow(event: WakeEvent): typeof wakeLog.$inferInsert {
   const alarm = useAlarmsStore.getState().alarms.find(({ id }) => id === event.alarmId);
   const solved = event.kind === 'solved' ? alarm?.challenges.at(event.number ?? 0) : undefined;
+  const result: ChallengeResult | null = event.details ? JSON.parse(event.details) : null;
   return {
     id: event.id,
     morningId: event.morning,
@@ -38,6 +40,8 @@ function toRow(event: WakeEvent): typeof wakeLog.$inferInsert {
     at: Math.round(event.at),
     utcOffsetMinutes: event.utcOffsetMinutes,
     challenge: solved ? JSON.stringify({ type: solved.type, level: solved.level }) : null,
+    fallback: result?.fallback ? JSON.stringify(result.fallback) : null,
+    mistakes: result?.mistakes ?? null,
     forgetAt: alarm ? null : forgetTime(),
   };
 }

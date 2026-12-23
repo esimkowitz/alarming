@@ -27,7 +27,7 @@ function encourage(done: number, total: number): string {
 }
 
 /** Sums that come into focus, one right answer at a time. */
-export function MathChallenge({ challenge, done, total, onStep }: ChallengeProps) {
+export function MathChallenge({ challenge, done, total, onStep, onMistake }: ChallengeProps) {
   const { wake } = Colors[useColorScheme()];
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
@@ -61,6 +61,7 @@ export function MathChallenge({ challenge, done, total, onStep }: ChallengeProps
     }
 
     setIsWrong(true);
+    onMistake();
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(console.error);
     AccessibilityInfo.announceForAccessibility(`Not quite. ${sum.spoken}`);
     shift.set(withSequence(...[-12, 10, -7, 4, 0].map((to) => withTiming(to, { duration: 60 }))));

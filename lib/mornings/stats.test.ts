@@ -17,6 +17,8 @@ function morning(date: number, events: string[], utcOffsetMinutes = 0): WakeLogR
       at: Date.UTC(2026, 11, date, hour, minute) - utcOffsetMinutes * 60_000,
       utcOffsetMinutes,
       challenge: null,
+      fallback: null,
+      mistakes: null,
       forgetAt: null,
     };
   });

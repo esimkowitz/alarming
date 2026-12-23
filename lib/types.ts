@@ -10,6 +10,17 @@ export interface Challenge {
   targetIds: string[]; // Accepted scan targets, for QR and NFC
 }
 
+/** Why a challenge could not be done */
+export type FallbackReason = 'codeMissing' | 'cameraOff' | 'noCodeLeft';
+
+/** How a challenge was solved, for the wake log */
+export interface ChallengeResult {
+  /** Wrong answers, wrong codes, or pairs that were none */
+  mistakes: number;
+  /** What was solved in its place, if it could not be done */
+  fallback?: Pick<Challenge, 'type' | 'level'> & { reason: FallbackReason };
+}
+
 /** An alarm with its JSON fields parsed */
 export interface Alarm extends Omit<DbAlarm, 'repeatDays' | 'challenges'> {
   repeatDays: number[];

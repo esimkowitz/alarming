@@ -23,7 +23,14 @@ import { Detour } from './Detour';
 import type { ChallengeProps } from './types';
 
 /** Get up, go to the code and scan it. Without the code or the camera, sums take its place. */
-export function ScanChallenge({ challenge, done, total, onStep, onSums }: ChallengeProps) {
+export function ScanChallenge({
+  challenge,
+  done,
+  total,
+  onStep,
+  onMistake,
+  onFallback,
+}: ChallengeProps) {
   const codes = codesOf(
     challenge,
     useTargetsStore((state) => state.targets)
@@ -37,7 +44,7 @@ export function ScanChallenge({ challenge, done, total, onStep, onSums }: Challe
       <Detour
         headline="There’s no code to scan"
         text="Solve five sums and we’ll call it a morning. You can choose a code later."
-        onSums={onSums}
+        onSums={() => onFallback('noCodeLeft')}
       />
     );
   }
@@ -46,7 +53,7 @@ export function ScanChallenge({ challenge, done, total, onStep, onSums }: Challe
       <Detour
         headline="The camera is off"
         text={`Alarming isn’t allowed to use it, so it can’t read the code for ${name}.`}
-        onSums={onSums}
+        onSums={() => onFallback('cameraOff')}
         link={{ title: camera.allowTitle, onPress: camera.allow }}
       />
     );
@@ -56,7 +63,7 @@ export function ScanChallenge({ challenge, done, total, onStep, onSums }: Challe
       <Detour
         headline="Can’t find the code?"
         text="Solve five sums and we’ll call it a morning. You can print a new code later."
-        onSums={onSums}
+        onSums={() => onFallback('codeMissing')}
         link={{ title: 'Keep looking', onPress: () => setIsMissing(false) }}
       />
     );
@@ -68,6 +75,7 @@ export function ScanChallenge({ challenge, done, total, onStep, onSums }: Challe
       isAllowed={camera.isAllowed}
       isRight={(value) => codes.some((code) => code.value === value)}
       onFound={onStep}
+      onWrong={onMistake}
       onMissing={() => setIsMissing(true)}
     />
   );
@@ -79,10 +87,19 @@ interface ScanningProps {
   isAllowed: boolean;
   isRight: (value: string) => boolean;
   onFound: () => void;
+  onWrong: () => void;
   onMissing: () => void;
 }
 
-function Scanning({ name, isFound, isAllowed, isRight, onFound, onMissing }: ScanningProps) {
+function Scanning({
+  name,
+  isFound,
+  isAllowed,
+  isRight,
+  onFound,
+  onWrong,
+  onMissing,
+}: ScanningProps) {
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const isWide = isWideWindow(window);
@@ -98,6 +115,7 @@ function Scanning({ name, isFound, isAllowed, isRight, onFound, onMissing }: Sca
     } else if (value !== wrong) {
       // Once for each code, as the camera goes on seeing it
       setWrong(value);
+      onWrong();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(console.error);
       AccessibilityInfo.announceForAccessibility(notThisOne);
     }
