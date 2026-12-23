@@ -46,11 +46,15 @@ async function explainFailure(): Promise<void> {
       { text: 'OK' },
     ]);
   } else {
-    Alert.alert('Alarm not set', 'Allow alarms in Settings, then switch this alarm on again.', [
-      { text: 'Not now', style: 'cancel' },
-      { text: 'Open Settings', onPress: () => Linking.openSettings() },
-    ]);
+    askForPermission('Alarm not set', 'Allow alarms in Settings, then switch this alarm on again.');
   }
+}
+
+function askForPermission(title: string, message: string): void {
+  Alert.alert(title, message, [
+    { text: 'Not now', style: 'cancel' },
+    { text: 'Open Settings', onPress: () => Linking.openSettings() },
+  ]);
 }
 
 export async function cancelAlarm(alarmId: string): Promise<void> {
@@ -58,10 +62,29 @@ export async function cancelAlarm(alarmId: string): Promise<void> {
 }
 
 /**
- * Bring the system in line with the saved alarms.
+ * Bring the system in line with the saved alarms, asking for permission if needed.
+ * If that fails, warns the user but leaves the alarms switched on, so that they
+ * all come back once alarms are allowed again.
  *
  * @returns The IDs of one-time alarms that are done and should be switched off.
  */
 export async function syncAlarms(alarms: Alarm[]): Promise<string[]> {
-  return ExpoAlarm.syncAlarms(alarms.filter((alarm) => alarm.enabled).map(toConfig));
+  const enabled = alarms.filter((alarm) => alarm.enabled);
+  try {
+    const status = await ExpoAlarm.requestAuthorization();
+    if (status === 'authorized') return await ExpoAlarm.syncAlarms(enabled.map(toConfig));
+
+    // Android reports `notDetermined` when it has just opened Settings itself
+    if (status === 'denied' && enabled.length > 0) {
+      askForPermission('Your alarms won’t ring', 'Allow alarms in Settings to turn them back on.');
+    }
+  } catch (error) {
+    console.error('Could not sync alarms', error);
+    if (enabled.length > 0) {
+      Alert.alert('Your alarms may not ring', 'Something went wrong. Please reopen the app.', [
+        { text: 'OK' },
+      ]);
+    }
+  }
+  return [];
 }

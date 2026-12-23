@@ -3,7 +3,6 @@ import {
   addChallengeStartedListener,
   clearChallengeState,
   getPendingChallengeAlarmId,
-  requestAuthorization,
   scheduleChallengeSnooze,
   type AlarmFiredEvent,
 } from 'expo-alarm';
@@ -71,11 +70,7 @@ export function useAlarmRouting(ready: boolean): void {
 
   useEffect(() => {
     if (!ready) return;
-    requestAuthorization()
-      .then((status) =>
-        status === 'authorized' ? syncAlarms(useAlarmsStore.getState().alarms) : undefined
-      )
-      .catch(console.error);
+    void syncAlarms(useAlarmsStore.getState().alarms);
     openPendingChallenge();
   }, [ready]);
 }

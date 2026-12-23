@@ -1,9 +1,4 @@
-import {
-  addSessionListener,
-  getSession,
-  requestAuthorization,
-  type AlarmSession,
-} from 'expo-alarm';
+import { addSessionListener, getSession, type AlarmSession } from 'expo-alarm';
 import { usePathname, useRouter } from 'expo-router';
 import { useEffect, useEffectEvent } from 'react';
 import { AppState } from 'react-native';
@@ -39,9 +34,7 @@ export function useAlarmRouting(ready: boolean): void {
 
   const refresh = useEffectEvent(async () => {
     const { alarms, switchOff } = useAlarmsStore.getState();
-    if ((await requestAuthorization()) === 'authorized') {
-      switchOff(await syncAlarms(alarms));
-    }
+    switchOff(await syncAlarms(alarms));
     show(await getSession());
   });
 
