@@ -1,5 +1,6 @@
+import Constants from 'expo-constants';
 import * as ExpoAlarm from 'expo-alarm';
-import { Alert, Linking } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 import type { Alarm } from '../types';
 
 /** How the native side sees an alarm. */
@@ -48,12 +49,22 @@ async function explainFailure(): Promise<void> {
       { text: 'OK' },
     ]);
   } else {
-    askForPermission('Alarm not set', 'Allow alarms in Settings, then switch this alarm on again.');
+    askForPermission('Alarm not set', ', then switch this alarm on again.');
   }
 }
 
-function askForPermission(title: string, message: string): void {
-  Alert.alert(title, message, [
+/**
+ * Send the user to the system's settings, which alone can allow alarms after a "no".
+ *
+ * @param next What to do or expect once alarms are allowed, to end the sentence with.
+ */
+export function askForPermission(title: string, next: string): void {
+  // iOS 27 often opens the first page of Settings instead of ours, so say the way
+  const place =
+    Platform.OS === 'ios'
+      ? `Settings > Apps > ${Constants.expoConfig?.name ?? 'Alarming'}`
+      : 'Settings';
+  Alert.alert(title, `Allow alarms in ${place}${next}`, [
     { text: 'Not now', style: 'cancel' },
     { text: 'Open Settings', onPress: () => Linking.openSettings() },
   ]);
@@ -78,7 +89,7 @@ export async function syncAlarms(alarms: Alarm[]): Promise<string[]> {
 
     // Android reports `notDetermined` when it has just opened Settings itself
     if (status === 'denied' && enabled.length > 0) {
-      askForPermission('Your alarms won’t ring', 'Allow alarms in Settings to turn them back on.');
+      askForPermission('Your alarms won’t ring', ' to turn them back on.');
     }
   } catch (error) {
     console.error('Could not sync alarms', error);

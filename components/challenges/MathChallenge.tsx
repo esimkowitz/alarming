@@ -20,7 +20,7 @@ import type { ChallengeProps } from './types';
 
 const MAX_DIGITS = 3;
 const HINTS = [
-  'Every right answer brings it into focus.',
+  'Every right answer makes the sums sharper.',
   'Getting clearer.',
   'Nearly there.',
   'All right!',

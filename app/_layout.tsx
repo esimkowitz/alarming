@@ -9,7 +9,7 @@ import { useColorScheme } from '@/components/useColorScheme';
 import { useStatusBarStore } from '@/components/LightStatusBar';
 import { ThemeWrapper } from '@/components/ThemeWrapper';
 import { initializeDatabase } from '@/lib/db';
-import { useAlarmsStore, useTargetsStore, useSettingsStore } from '@/lib/stores';
+import { useAlarmsStore, useMorningsStore, useTargetsStore, useSettingsStore } from '@/lib/stores';
 import { useAlarmRouting } from '@/lib/scheduling/useAlarmRouting';
 
 export { ErrorBoundary } from 'expo-router';
@@ -26,6 +26,7 @@ export default function RootLayout() {
 
   const loadAlarms = useAlarmsStore((state) => state.loadAlarms);
   const loadTargets = useTargetsStore((state) => state.loadTargets);
+  const loadMornings = useMorningsStore((state) => state.loadMornings);
   const loadSettings = useSettingsStore((state) => state.loadSettings);
 
   useEffect(() => {
@@ -33,11 +34,12 @@ export default function RootLayout() {
       .then(() => {
         loadAlarms();
         loadTargets();
+        loadMornings();
         loadSettings();
         setDbReady(true);
       })
       .catch(setDbError);
-  }, [loadAlarms, loadTargets, loadSettings]);
+  }, [loadAlarms, loadTargets, loadMornings, loadSettings]);
 
   useAlarmRouting(dbReady);
 

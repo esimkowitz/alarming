@@ -4,53 +4,35 @@ import { Alert, Platform, ScrollView, StyleSheet, Text, TextInput, View } from '
 
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
-import { getSoundLabel } from '@/lib/sounds';
 import { useAlarmsStore } from '@/lib/stores/alarms';
 import { useChallengeChoiceStore } from '@/lib/stores/challengeChoice';
+import { useSettingsStore } from '@/lib/stores/settings';
 import { useSoundChoiceStore } from '@/lib/stores/soundChoice';
-import { NEW_ALARM, type Alarm, type AlarmForm } from '@/lib/types';
+import { alarmDefaults, NEW_ALARM, type Alarm, type AlarmForm } from '@/lib/types';
 import { describeDays } from '@/lib/utils/nextAlarm';
-import { count } from '@/lib/utils/time';
+import { AlarmRows } from './AlarmRows';
 import { AlarmTime } from './AlarmTime';
 import { ChallengeTiles } from './ChallengeTiles';
 import { DeleteRow } from './DeleteRow';
 import { HeaderButton } from './HeaderButton';
 import { RepeatDaysPicker } from './RepeatDaysPicker';
 import { SettingRow } from './SettingRow';
-import { Select, Switch, type MenuOption } from './ui';
+import { Switch } from './ui';
 import { useColorScheme } from './useColorScheme';
 import { usePageLayout } from './usePageLayout';
-import { MIN_VOLUME, VolumeRow } from './VolumeRow';
+import { MIN_VOLUME } from './VolumeRow';
 
 interface AlarmEditorProps {
   /** Without one, the editor makes a new alarm */
   alarmId?: string;
 }
 
-const SNOOZE_DURATION_OPTIONS: MenuOption[] = [1, 5, 10, 15, 20, 30].map((d) => ({
-  value: String(d),
-  label: count(d, 'minute'),
-}));
-
-const FADE_IN_OPTIONS: MenuOption[] = [
-  { value: '0', label: 'Off' },
-  { value: '10', label: '10 seconds' },
-  { value: '30', label: '30 seconds' },
-  { value: '60', label: '1 minute' },
-  { value: '120', label: '2 minutes' },
-];
-
-const WAKE_CHECK_OPTIONS: MenuOption[] = [
-  { value: '0', label: 'Off' },
-  ...[3, 5, 10, 15].map((d) => ({ value: String(d), label: `After ${d} min` })),
-];
-
 function initialForm(alarm: Alarm | undefined): AlarmForm {
   if (alarm) {
     const { id, enabled, createdAt, updatedAt, ...form } = alarm;
     return { ...form, volume: Math.max(MIN_VOLUME, form.volume) };
   }
-  return { ...NEW_ALARM, label: '' };
+  return { ...NEW_ALARM, ...alarmDefaults(useSettingsStore.getState().settings), label: '' };
 }
 
 export function AlarmEditor({ alarmId }: AlarmEditorProps) {
@@ -187,39 +169,14 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
           accessibilityLabel="Name"
         />
       </SettingRow>
-      <SettingRow
-        label="Sound"
-        value={getSoundLabel(form.soundId)}
-        opens="screen"
-        onPress={() => {
+      <AlarmRows
+        values={form}
+        onChange={update}
+        onOpenSound={() => {
           useSoundChoiceStore.getState().open({ soundId: form.soundId, volume: form.volume });
           router.push('/alarm/sound');
         }}
       />
-      <VolumeRow volume={form.volume} onChange={(volume) => update({ volume })} />
-      {/* Android does not support fading in or the wake-up check yet */}
-      {Platform.OS === 'ios' && (
-        <Select
-          label="Fade in"
-          value={String(form.fadeInSeconds)}
-          onValueChange={(value) => update({ fadeInSeconds: Number(value) })}
-          options={FADE_IN_OPTIONS}
-        />
-      )}
-      <Select
-        label="Snooze"
-        value={String(form.snoozeDurationMinutes)}
-        onValueChange={(value) => update({ snoozeDurationMinutes: Number(value) })}
-        options={SNOOZE_DURATION_OPTIONS}
-      />
-      {Platform.OS === 'ios' && (
-        <Select
-          label="Check I stayed up"
-          value={String(form.wakeCheckMinutes)}
-          onValueChange={(value) => update({ wakeCheckMinutes: Number(value) })}
-          options={WAKE_CHECK_OPTIONS}
-        />
-      )}
       {/* It comes and goes with the challenge, so it is last, where it moves nothing else */}
       {form.challenges.length > 0 && (
         <SettingRow label="Silent while solving">

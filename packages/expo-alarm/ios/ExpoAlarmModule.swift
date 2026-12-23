@@ -63,6 +63,14 @@ public class ExpoAlarmModule: Module {
         AsyncFunction("extendChallengeDeadline") { (id: String) in
             try await AlarmEngine.shared.extendChallenge(id)
         }
+
+        AsyncFunction("getWakeLog") { () -> [[String: Any]] in
+            await AlarmEngine.shared.log.map(\.dictionary)
+        }
+
+        AsyncFunction("removeFromWakeLog") { (ids: [String]) in
+            await AlarmEngine.shared.removeFromLog(Set(ids))
+        }
     }
 }
 
@@ -75,6 +83,21 @@ extension AlarmSession {
             "challengesDone": challengesDone,
             "deadline": deadline.map { $0.timeIntervalSince1970 * 1000 } as Any,
             "soundIsQuiet": soundIsQuiet,
+        ]
+    }
+}
+
+extension WakeEvent {
+    var dictionary: [String: Any] {
+        [
+            "id": id.uuidString,
+            "morning": morning.uuidString,
+            "alarmId": alarmId,
+            "label": label,
+            "kind": kind.rawValue,
+            "at": at.timeIntervalSince1970 * 1000,
+            "utcOffsetMinutes": utcOffsetMinutes,
+            "number": number as Any,
         ]
     }
 }

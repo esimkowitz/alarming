@@ -1,19 +1,37 @@
 import { useRouter } from 'expo-router';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AlarmRows } from '@/components/AlarmRows';
+import { DeleteRow } from '@/components/DeleteRow';
 import { SettingRow } from '@/components/SettingRow';
+import { useAlarmPermission } from '@/components/useAlarmPermission';
 import { useColorScheme } from '@/components/useColorScheme';
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
-import { belowTopEdge } from '@/constants/Layout';
-import { useTargetsStore } from '@/lib/stores';
+import { belowTopEdge, isWideWindow } from '@/constants/Layout';
+import { useMorningsStore, useSettingsStore, useTargetsStore } from '@/lib/stores';
+import { alarmDefaults, toSettings } from '@/lib/types';
 
 export default function SettingsScreen() {
   const router = useRouter();
   const colors = Colors[useColorScheme()];
   const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
+  const isWide = isWideWindow(window);
+  const width = (window.width - insets.right) / (isWide ? 2 : 1);
+
+  const { settings, updateSettings } = useSettingsStore();
+  const defaults = alarmDefaults(settings);
   const codes = useTargetsStore((state) => state.targets.length);
+  const hasHistory = useMorningsStore((state) => state.mornings.length > 0);
+  const permission = useAlarmPermission();
+
+  const heading = (text: string) => (
+    <Text accessibilityRole="header" style={[styles.section, { color: colors.text }]}>
+      {text}
+    </Text>
+  );
 
   return (
     <ScrollView
@@ -21,8 +39,7 @@ export default function SettingsScreen() {
       contentContainerStyle={{
         paddingTop: belowTopEdge(insets.top),
         paddingBottom: insets.bottom + 24,
-        paddingLeft: 24,
-        paddingRight: insets.right + 24,
+        paddingRight: insets.right,
       }}
       contentInsetAdjustmentBehavior="never"
     >
@@ -33,22 +50,61 @@ export default function SettingsScreen() {
       >
         Settings
       </Text>
-      <Text accessibilityRole="header" style={[styles.section, { color: colors.text }]}>
-        Your alarms
-      </Text>
-      <SettingRow
-        label="Codes and tags"
-        value={codes === 0 ? 'None' : String(codes)}
-        opens="screen"
-        onPress={() => router.push('/settings/codes')}
-      />
+      <View style={isWide && styles.wide}>
+        <View style={[styles.half, { width }]}>
+          {heading('New alarms start with')}
+          <AlarmRows
+            values={defaults}
+            onChange={(changes) => updateSettings(toSettings(changes))}
+            onOpenSound={() => router.push('/settings/sound')}
+          />
+        </View>
+        <View style={[styles.half, { width }]}>
+          {heading('Your alarms')}
+          <SettingRow
+            label="Codes and tags"
+            value={codes === 0 ? 'None' : String(codes)}
+            opens="screen"
+            onPress={() => router.push('/settings/codes')}
+          />
+          <SettingRow
+            label="Permission to ring"
+            value={permission.status === 'authorized' ? 'Allowed' : 'Not allowed'}
+            opens="screen"
+            onPress={permission.change}
+          />
+          {hasHistory && <DeleteRow title="Delete history" onPress={confirmDeleteHistory} />}
+        </View>
+      </View>
     </ScrollView>
+  );
+}
+
+function confirmDeleteHistory(): void {
+  Alert.alert(
+    'Delete your history?',
+    'Your mornings and your longest run will be gone. Your alarms stay.',
+    [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => void useMorningsStore.getState().deleteHistory().catch(console.error),
+      },
+    ]
   );
 }
 
 const styles = StyleSheet.create({
   headline: {
     ...displayText(44),
+    marginHorizontal: 24,
+  },
+  wide: {
+    flexDirection: 'row',
+  },
+  half: {
+    paddingHorizontal: 24,
   },
   section: {
     fontFamily: Fonts.bold,

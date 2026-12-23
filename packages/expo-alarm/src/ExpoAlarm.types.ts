@@ -56,3 +56,18 @@ export interface AlarmFiredEvent {
 export interface ChallengeStartedEvent {
   alarmId: string;
 }
+
+/** One thing that happened to an alarm (iOS). `WakeEvent.swift` explains the kinds. */
+export interface WakeEvent {
+  id: string;
+  /** The same for everything from the first ring until the alarm is over */
+  morning: string;
+  alarmId: string;
+  label: string;
+  kind: 'rang' | 'snoozed' | 'stopped' | 'solved' | 'up' | 'awake' | 'missed' | 'switchedOff';
+  /** Milliseconds since 1970 */
+  at: number;
+  utcOffsetMinutes: number;
+  /** Which challenge was solved, from 0 */
+  number?: number | null;
+}

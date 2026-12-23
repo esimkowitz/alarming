@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 
 import { useActiveAlarmStore } from '../stores/activeAlarm';
 import { useAlarmsStore } from '../stores/alarms';
+import { useMorningsStore } from '../stores/mornings';
 import { syncAlarms } from './alarms';
 
 /**
@@ -38,6 +39,7 @@ export function useAlarmRouting(ready: boolean): void {
     const { alarms, switchOff } = useAlarmsStore.getState();
     switchOff(await syncAlarms(alarms));
     show(await getSession());
+    await useMorningsStore.getState().importLog();
   });
 
   useEffect(() => {
@@ -48,6 +50,7 @@ export function useAlarmRouting(ready: boolean): void {
       show(next);
       // A one-time alarm may just have finished
       if (!next) refresh().catch(console.error);
+      else useMorningsStore.getState().importLog().catch(console.error);
     });
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'active') refresh().catch(console.error);
