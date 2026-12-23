@@ -25,6 +25,8 @@ const light = {
     day: { background: '#FFD36B', text: INK },
     evening: { background: '#F28A6A', text: INK },
   } satisfies Record<Band, { background: string; text: string }>,
+  /** The band of an alarm that is off. Not the page's own color, or the clock above seems cut off. */
+  bandOff: { background: '#C6F1ED', text: '#17414A' },
 
   /** The same where a challenge is chosen and in the editor */
   challenges: {
@@ -43,6 +45,15 @@ const light = {
   chosen: { background: '#FFD36B', text: INK },
   /** Marks and slider tracks that are not filled */
   unfilled: '#5E8D92',
+
+  /** The bar with the tabs on Android. On iPhone it is glass and takes its color from the page. */
+  androidTabs: {
+    background: '#C9EFEA',
+    text: '#3B4A4D',
+    selected: INK,
+    /** The pill behind the symbol of the open tab */
+    indicator: '#FFD36B',
+  },
 
   /** Ringing, challenges and the wake-up check */
   wake: {
@@ -75,6 +86,7 @@ const dark: typeof light = {
     day: { background: '#85580F', text: '#FFF1CC' },
     evening: { background: '#8A3B2A', text: '#FFFFFF' },
   },
+  bandOff: { background: '#14363F', text: '#A9CDD1' },
 
   challenges: {
     math: { background: '#1C6070', text: '#FFFFFF' },
@@ -89,6 +101,13 @@ const dark: typeof light = {
   ],
   chosen: { background: '#85580F', text: '#FFF1CC' },
   unfilled: '#7FB0B6',
+
+  androidTabs: {
+    background: '#12333D',
+    text: '#CFE4E4',
+    selected: '#FFD9D1',
+    indicator: '#6B2A22',
+  },
 
   wake: {
     text: '#FFD98A',

@@ -8,6 +8,7 @@ import { Platform } from 'react-native';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/components/useColorScheme';
+import { useStatusBarStore } from '@/components/LightStatusBar';
 import { ThemeWrapper } from '@/components/ThemeWrapper';
 import { initializeDatabase } from '@/lib/db';
 import { useAlarmsStore, useTargetsStore, useSettingsStore } from '@/lib/stores';
@@ -67,14 +68,19 @@ export default function RootLayout() {
 
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
+  const isLight = useStatusBarStore((state) => state.isLight);
   const isIOS26 = Platform.OS === 'ios' && isIOS26OrLater();
 
-  // iOS 26+: Use fullScreenModal so ActionSheetIOS dimming works properly
-  // (pageSheet modals clip the action sheet's dimming overlay)
+  // Covers the whole screen, and keeps the page below attached. With `fullScreenModal` iOS takes that
+  // page away, so it does not notice that an iPhone Duo is turned or folded: the safe area stays
+  // wrong in both, and the buttons of the page below jump when it comes back.
+  const overThePage =
+    Platform.OS === 'ios' ? ('transparentModal' as const) : ('fullScreenModal' as const);
+
   const editorOptions = isIOS26
     ? {
         headerShown: false,
-        presentation: 'fullScreenModal' as const,
+        presentation: overThePage,
         gestureDirection: 'vertical' as const,
       }
     : {
@@ -85,14 +91,20 @@ function RootLayoutNav() {
     <ThemeWrapper>
       <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
       <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="(tabs)"
+          options={{
+            headerShown: false,
+            ...(Platform.OS === 'ios' && { statusBarStyle: isLight ? 'light' : 'auto' }),
+          }}
+        />
         <Stack.Screen name="alarm" options={editorOptions} />
         <Stack.Screen name="code" options={editorOptions} />
         <Stack.Screen
           name="(session)"
           options={{
             headerShown: false,
-            presentation: 'fullScreenModal',
+            presentation: overThePage,
             gestureEnabled: false,
           }}
         />
