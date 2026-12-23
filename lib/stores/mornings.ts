@@ -3,13 +3,13 @@ import { getWakeLog, removeFromWakeLog, type WakeEvent } from 'expo-alarm';
 import { create } from 'zustand';
 
 import { db, schema } from '../db';
-import { toMornings, type Morning } from '../mornings/stats';
+import { toDetails, type MorningDetails } from '../mornings/details';
 import type { ChallengeResult } from '../types';
 import { forgetTime, useAlarmsStore } from './alarms';
 
 interface MorningsState {
   /** Oldest first */
-  mornings: Morning[];
+  mornings: MorningDetails[];
 
   loadMornings: () => void;
   /** Copy what happened while the app may have been closed (iOS). */
@@ -56,7 +56,7 @@ export const useMorningsStore = create<MorningsState>((set, get) => ({
       .from(wakeLog)
       .orderBy(asc(wakeLog.at), sql`rowid`)
       .all();
-    set({ mornings: toMornings(log) });
+    set({ mornings: toDetails(log) });
   },
 
   importLog: async () => {

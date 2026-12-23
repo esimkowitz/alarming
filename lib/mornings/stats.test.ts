@@ -1,28 +1,6 @@
 import type { WakeLogRow } from '../db/schema';
 import { monthCells, streaks, toDays, toMornings, usualTime } from './stats';
-
-type Kind = WakeLogRow['kind'];
-
-/** One morning in December 2026, UTC: ['7:00 rang', '7:04 up'] */
-function morning(date: number, events: string[], utcOffsetMinutes = 0): WakeLogRow[] {
-  return events.map((event, index) => {
-    const [time, kind] = event.split(' ');
-    const [hour, minute] = time.split(':').map(Number);
-    return {
-      id: `${date}-${events[0]}-${index}`,
-      morningId: `${date}-${events[0]}`,
-      alarmId: 'a',
-      alarmLabel: 'Work',
-      kind: kind as Kind,
-      at: Date.UTC(2026, 11, date, hour, minute) - utcOffsetMinutes * 60_000,
-      utcOffsetMinutes,
-      challenge: null,
-      fallback: null,
-      mistakes: null,
-      forgetAt: null,
-    };
-  });
-}
+import { morning } from './testLog';
 
 const up = (date: number) => morning(date, ['7:00 rang', '7:04 up']);
 const missed = (date: number) => morning(date, ['7:00 rang', '7:20 missed']);
@@ -58,7 +36,7 @@ test('a day has the time its first alarm got someone up', () => {
 });
 
 test('a day belongs to the place where the alarm rang', () => {
-  const days = daysOf(morning(1, ['7:00 rang', '7:04 up'], 540));
+  const days = daysOf(morning(1, ['7:00 rang', '7:04 up'], { utcOffsetMinutes: 540 }));
   expect(days.get('2026-12-01')?.upAt).toBe(7 * 60 + 4);
 });
 
