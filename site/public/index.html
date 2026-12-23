@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Alarming: an alarm clock that gets you up</title>
+    <meta
+      name="description"
+      content="The alarm clock that rings through silent mode and makes you get up to stop it. Coming soon to iPhone."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#a6e6e0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b2a33" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href="/BagelFatOne-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      @font-face {
+        font-family: 'Bagel Fat One';
+        src: url('/BagelFatOne-Regular.woff2') format('woff2');
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Atkinson Hyperlegible Next';
+        src: url('/AtkinsonHyperlegibleNext-Regular.woff2') format('woff2');
+        font-display: swap;
+      }
+
+      /* From constants/Colors.ts in the app */
+      :root {
+        --background: #a6e6e0;
+        --text: #2e1d26;
+        --secondary: #17414a;
+        --ghost-red: rgb(238 68 56 / 0.55);
+        --ghost-teal: rgb(30 147 165 / 0.55);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --background: #0b2a33;
+          --text: #e3f6f3;
+          --secondary: #a9cdd1;
+          --ghost-teal: rgb(47 165 184 / 0.55);
+        }
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        min-height: 100svh;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 1.25rem;
+        padding: 2rem 1.5rem;
+        text-align: center;
+        background: var(--background);
+        color: var(--text);
+        font:
+          1.25rem/1.5 'Atkinson Hyperlegible Next',
+          system-ui,
+          sans-serif;
+      }
+      img {
+        width: min(72vw, 40svh, 20rem);
+        height: auto;
+      }
+      h1 {
+        font:
+          400 clamp(3.25rem, 16vw, 7rem) / 1.18 'Bagel Fat One',
+          system-ui,
+          sans-serif;
+        text-shadow:
+          -0.045em 0 var(--ghost-red),
+          0.045em 0 var(--ghost-teal);
+      }
+      p {
+        max-width: 24ch;
+        text-wrap: balance;
+      }
+      .soon {
+        color: var(--secondary);
+      }
+
+      /* Seen double on waking, then sharper, as in the app */
+      @media (prefers-reduced-motion: no-preference) {
+        h1 {
+          animation: focus 1.4s 0.3s ease-out both;
+        }
+        @keyframes focus {
+          from {
+            text-shadow:
+              -0.14em 0 var(--ghost-red),
+              0.14em 0 var(--ghost-teal);
+          }
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <img src="/clock.svg" alt="" width="1024" height="1024" />
+    <h1>Alarming</h1>
+    <p>The alarm clock that rings through silent mode and makes you get up to stop it.</p>
+    <p class="soon">Coming soon to iPhone.</p>
+  </body>
+</html>
