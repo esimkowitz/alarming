@@ -38,7 +38,9 @@ struct AlarmRules {
     func snooze(_ record: inout AlarmRecord, ring: Ring) -> [AlarmEffect] {
         var updated = record
         let previous = startSession(&updated, ring: ring)
-        guard updated.phase == .idle || updated.phase == .snoozed, updated.snoozesUsed < updated.plan.maxSnoozes else { return [] }
+        guard updated.phase == .idle || updated.phase == .snoozed, updated.snoozesUsed < updated.plan.maxSnoozes else {
+            return []
+        }
 
         updated.snoozesUsed += 1
         updated.phase = .snoozed
@@ -270,9 +272,12 @@ struct AlarmRules {
     ) -> [AlarmEffect] {
         guard let morning = record.morning else { return [] }
         let at = at ?? now
-        return [.log(WakeEvent(
-            morning: morning, alarmId: record.plan.id, label: record.plan.label, kind: kind, at: at,
-            utcOffsetMinutes: calendar.timeZone.secondsFromGMT(for: at) / 60, number: number, details: details))]
+        return [
+            .log(
+                WakeEvent(
+                    morning: morning, alarmId: record.plan.id, label: record.plan.label, kind: kind, at: at,
+                    utcOffsetMinutes: calendar.timeZone.secondsFromGMT(for: at) / 60, number: number, details: details))
+        ]
     }
 
     /// The main alarm was answered, which starts a new morning.

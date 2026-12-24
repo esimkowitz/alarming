@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import ExpoAlarmCore
 
 private func plan(repeats: [Int] = [], challenge: Bool = true, check: Int = 5) -> AlarmPlan {
@@ -23,8 +24,8 @@ private func asking(_ plan: AlarmPlan = plan()) -> AlarmRecord {
     return record
 }
 
-private extension [AlarmEffect] {
-    var nextRing: (at: Date, button: SecondButton)? {
+extension [AlarmEffect] {
+    fileprivate var nextRing: (at: Date, button: SecondButton)? {
         for case .scheduleFollowUp(let followUp, _, let button, _) in self { return (followUp.at, button) }
         return nil
     }
@@ -130,7 +131,8 @@ private extension [AlarmEffect] {
     }
 
     @Test func theCheckCannotBeSnoozed() {
-        var waiting = waiting(), asking = asking()
+        var waiting = waiting()
+        var asking = asking()
         #expect(rules(sevenAM + 340).snooze(&waiting, ring: .followUp).isEmpty)
         #expect(rules(sevenAM + 410).snooze(&asking, ring: .followUp).isEmpty)
     }

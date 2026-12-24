@@ -190,7 +190,8 @@ final class AlarmEngine {
         if let record = records.first(where: \.needsAnswer) {
             return AlarmSession(
                 alarmId: record.plan.id, phase: record.phase == .asking ? .check : .challenge, snoozesLeft: 0,
-                challengesDone: record.challengesDone, deadline: record.followUp?.at, soundIsQuiet: challengeSound.isQuiet)
+                challengesDone: record.challengesDone, deadline: record.followUp?.at,
+                soundIsQuiet: challengeSound.isQuiet)
         }
         guard let record = records.first(where: { $0.phase == .check }) else { return nil }
         return AlarmSession(
@@ -311,16 +312,18 @@ final class AlarmEngine {
         let parts = Calendar.current.dateComponents([.hour, .minute, .weekday], from: backup.at)
         // Never means the next time the clock shows this, which may be the wrong day
         // for an alarm on certain weekdays. It is replaced long before it repeats.
-        return .relative(.init(
-            time: .init(hour: parts.hour ?? 0, minute: parts.minute ?? 0),
-            repeats: repeats ? .weekly([weekdays[(parts.weekday ?? 1) - 1]]) : .never))
+        return .relative(
+            .init(
+                time: .init(hour: parts.hour ?? 0, minute: parts.minute ?? 0),
+                repeats: repeats ? .weekly([weekdays[(parts.weekday ?? 1) - 1]]) : .never))
     }
 
     private func schedule(
         _ id: UUID, _ schedule: Alarm.Schedule, _ plan: AlarmPlan, ring: Ring, _ button: SecondButton,
         _ sound: RingSound
     ) async throws {
-        let stop: any LiveActivityIntent = plan.hasChallenge || button == .wakeCheck
+        let stop: any LiveActivityIntent =
+            plan.hasChallenge || button == .wakeCheck
             ? StartChallengeIntent(alarmId: plan.id, ring: ring)
             : StopAlarmIntent(alarmId: plan.id, ring: ring)
 

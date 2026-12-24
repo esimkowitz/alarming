@@ -3,6 +3,11 @@ version: '3'
 vars:
   SOUNDS_YAML: assets/sounds/sounds.yaml
   SOUNDS_GENERATED: lib/sounds.generated.ts
+  SWIFT_CODE: packages/expo-alarm/Package.swift packages/expo-alarm/ios
+  KOTLIN_CODE: packages/expo-alarm/android/src/**/*.kt
+  KTLINT_VERSION: 2.0.0
+  KTLINT_SHA256: 863fb449dff3d682a28eef9d00efec86e7da80228a413a11d235eda7472478e5
+  KTLINT: .task/ktlint-{{.KTLINT_VERSION}}.jar
 
 dotenv:
   - .env.local
@@ -189,6 +194,18 @@ tasks:
     cmds:
       - pnpm cf dev {{.CLI_ARGS}}
 
+  site:typecheck:
+    desc: Run TypeScript type checking for the website
+    dir: site
+    cmds:
+      - pnpm tsc
+
+  site:test:
+    desc: Run the tests of the website (task site:test -- --watch)
+    dir: site
+    cmds:
+      - pnpm vitest {{.CLI_ARGS | default "run"}}
+
   site:deploy:
     desc: Build and deploy the alarming.app website (task site:deploy -- --dry-run to only check)
     dir: site
@@ -225,27 +242,73 @@ tasks:
       - git diff --exit-code
 
   lint:
-    desc: Run ESLint
+    desc: Run Oxlint
     cmds:
-      - pnpm eslint .
+      - pnpm oxlint
 
   lint:fix:
-    desc: Run ESLint with auto-fix
+    desc: Run Oxlint with auto-fix
     cmds:
-      - pnpm eslint . --fix
+      - pnpm oxlint --fix
+
+  lint:swift:
+    desc: Check the style and formatting of the Swift code
+    cmds:
+      - swift format lint --strict --parallel --recursive {{.SWIFT_CODE}}
+
+  lint:kotlin:
+    desc: Check the style and formatting of the Kotlin code
+    cmds:
+      - task: ktlint
+        vars: { ARGS: '' }
 
   format:
-    desc: Format code with Prettier
+    desc: Format code with Oxfmt
     aliases:
       - fmt
-      - prettier
     cmds:
-      - pnpm prettier --write .
+      - pnpm oxfmt
 
   format:check:
-    desc: Check code formatting with Prettier
+    desc: Check code formatting with Oxfmt
     cmds:
-      - pnpm prettier --check .
+      - pnpm oxfmt --check
+
+  format:swift:
+    desc: Format the Swift code
+    cmds:
+      - swift format --in-place --parallel --recursive {{.SWIFT_CODE}}
+
+  format:kotlin:
+    desc: Format the Kotlin code
+    cmds:
+      - task: ktlint
+        vars: { ARGS: --format }
+
+  ktlint:
+    internal: true
+    deps:
+      - ktlint:download
+    cmds:
+      # The native builds of ktlint 2.0.0 crash, so this needs Java. Android Studio brings its own.
+      - |
+        for java in "$JAVA_HOME/bin/java" java "/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/java"; do
+          if "$java" -version >/dev/null 2>&1; then
+            exec "$java" -jar {{.KTLINT}} --log-level=warn {{.ARGS}} "{{.KOTLIN_CODE}}"
+          fi
+        done
+        echo "Checking Kotlin needs Java. Install Android Studio or a JDK." >&2
+        exit 1
+
+  ktlint:download:
+    internal: true
+    status:
+      - test -f {{.KTLINT}}
+    cmds:
+      - mkdir -p .task
+      - curl -fsSL -o {{.KTLINT}}.part https://github.com/pinterest/ktlint/releases/download/{{.KTLINT_VERSION}}/ktlint
+      - echo "{{.KTLINT_SHA256}}  {{.KTLINT}}.part" | shasum -a 256 -c -
+      - mv {{.KTLINT}}.part {{.KTLINT}}
 
   normalize-sounds:
     desc: Normalize volume of all sound files using FFmpeg loudnorm

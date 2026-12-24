@@ -23,8 +23,11 @@ class AlarmReceiver : BroadcastReceiver() {
         when (intent.action) {
             ACTION_ALARM_FIRED ->
                 ring(context, intent, intent.getStringExtra(EXTRA_ALARM_LABEL) ?: "Alarm")
+
             ACTION_CHALLENGE_SNOOZE_FIRED -> ring(context, intent, "Complete Challenge")
+
             Intent.ACTION_BOOT_COMPLETED -> AlarmScheduler(context).rescheduleAllAlarms()
+
             "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" ->
                 handlePermissionChanged(context)
         }
@@ -59,8 +62,8 @@ class AlarmReceiver : BroadcastReceiver() {
         val launchIntent = Intent(context, AlarmActivity::class.java).apply {
             addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or
-                Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
             )
             putExtra(EXTRA_ALARM_ID, alarmId)
         }

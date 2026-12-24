@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import ExpoAlarmCore
 
 private let day: TimeInterval = 86_400
@@ -10,8 +11,8 @@ private func plan(repeats: [Int] = [], challenge: Bool = true, fadeIn: Int = 0) 
         snoozeMinutes: 5, maxSnoozes: 3, challengeCount: challenge ? 1 : 0, volume: 60, fadeInSeconds: fadeIn)
 }
 
-private extension [AlarmEffect] {
-    var backup: Backup? {
+extension [AlarmEffect] {
+    fileprivate var backup: Backup? {
         for case .scheduleBackup(let backup, _, _) in self { return backup }
         return nil
     }

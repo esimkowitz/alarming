@@ -25,7 +25,7 @@ export function soundShape(file: Buffer, bars: number): { seconds: number; shape
 function readWav(file: Buffer): { channels: number; rate: number; data: Buffer } {
   let format: Buffer | undefined;
   if (file.toString('latin1', 0, 4) === 'RIFF' && file.toString('latin1', 8, 12) === 'WAVE') {
-    for (let at = 12; at + 8 <= file.length; ) {
+    for (let at = 12; at + 8 <= file.length;) {
       const id = file.toString('latin1', at, at + 4);
       const size = file.readUInt32LE(at + 4);
       const body = file.subarray(at + 8, at + 8 + size);

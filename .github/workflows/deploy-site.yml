@@ -23,7 +23,31 @@ env:
   CF_SEND_TELEMETRY: 'false'
 
 jobs:
+  # The lint and format:check jobs in ci.yml cover the website too
+  check:
+    name: ${{ matrix.task }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        task:
+          - site:typecheck
+          - site:test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: go-task/setup-task@v2
+      # Only the site's dependencies, not the app's
+      - run: pnpm install --frozen-lockfile --filter alarming-site
+      - run: task ${{ matrix.task }}
+
   deploy:
+    needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

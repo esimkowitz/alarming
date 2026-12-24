@@ -35,7 +35,8 @@ extension AlarmPlan {
     /// Reads alarms saved by older versions, which lack the newer settings.
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
-        let hadChallenge = try decoder.container(keyedBy: OldKeys.self)
+        let hadChallenge =
+            try decoder.container(keyedBy: OldKeys.self)
             .decodeIfPresent(Bool.self, forKey: .hasChallenge) ?? false
         self.init(
             id: try values.decode(String.self, forKey: .id),
