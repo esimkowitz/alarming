@@ -200,21 +200,26 @@ function Shine({
   );
 }
 
-/** One of the icon's two blurred copies. */
+/** One of the icon's two shifted copies: red to the left, teal to the right. */
 function Ghost({ side }: { side: -1 | 1 }) {
+  const { color, opacity } =
+    side < 0 ? { color: '#EE4438', opacity: 0.7 } : { color: '#1E93A5', opacity: 0.88 };
+
   return (
-    <G transform={`translate(${82 * side} 4) rotate(${5 * side})`} opacity={0.38}>
+    <G transform={`translate(${82 * side} 4) rotate(${5 * side})`} opacity={opacity} fill={color}>
       <Path
         d="M-165 268L-218 352M165 268L218 352"
-        stroke="#EE4438"
+        stroke={color}
         strokeWidth={96}
         strokeLinecap="round"
       />
-      <Circle r={330} fill="#EE4438" />
-      <G transform={`rotate(${39 * side}) translate(0 -352)`} fill="#FFBE33">
-        <Circle cy={-150} r={27} />
-        <Path d={BELL} />
-      </G>
+      <Circle r={330} />
+      {[-39, 39].map((angle) => (
+        <G key={angle} transform={`rotate(${angle}) translate(0 -352)`}>
+          <Circle cy={-150} r={27} />
+          <Path d={BELL} />
+        </G>
+      ))}
     </G>
   );
 }
