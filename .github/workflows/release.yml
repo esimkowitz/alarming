@@ -81,7 +81,9 @@ jobs:
           security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
           security set-keychain-settings -lut 21600 "$KEYCHAIN"
           security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          mapfile -t EXISTING < <(security list-keychains -d user | tr -d '"' | xargs -n1)
+          # macOS runners use bash 3.2, which has no mapfile
+          EXISTING=()
+          while IFS= read -r keychain; do EXISTING+=("$keychain"); done < <(security list-keychains -d user | tr -d '"' | xargs -n1)
           security list-keychains -d user -s "$KEYCHAIN" "${EXISTING[@]}"
           printf '%s' "$IOS_DIST_P12" | base64 --decode > "$RUNNER_TEMP/dist.p12"
           security import "$RUNNER_TEMP/dist.p12" -k "$KEYCHAIN" -P "$IOS_DIST_P12_PASSWORD" \
