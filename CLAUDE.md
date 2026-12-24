@@ -204,7 +204,8 @@ that wake someone up, and put nothing about the user or the version in an addres
 
 `site/` is alarming.app: plain HTML pages, built by Vite and deployed when `main` changes. Each HTML file in it
 is a page, so `support.html` is `/support`. `<!-- part: footer -->` puts in `src/parts/footer.html`. No cookies,
-no analytics and nothing from other servers. Once an address has shipped, redirect it but never remove it, as
+and nothing from other servers but the Cloudflare Web Analytics script, which Cloudflare adds to the live pages
+(it isn't in our code) and `privacy.html` describes. Once an address has shipped, redirect it but never remove it, as
 installed apps keep their links. The donation link may only be on the home page. What a page says must be true
 for the released app, and a change to what the app stores or asks for also changes `privacy.html`.
 
