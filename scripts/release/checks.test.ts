@@ -54,10 +54,16 @@ test('the archive must be the app that was asked for', () => {
 });
 
 test('the export uploads to App Store Connect and leaves the build number alone', () => {
-  const options = exportOptions('TEAM');
+  const options = exportOptions(
+    'TEAM',
+    'Alarming App Store',
+    'iPhone Distribution: Someone (TEAM)'
+  );
 
   expect(options).toContain('<key>destination</key><string>upload</string>');
   expect(options).toContain('<key>method</key><string>app-store-connect</string>');
   expect(options).toContain('<key>teamID</key><string>TEAM</string>');
   expect(options).toContain('<key>manageAppVersionAndBuildNumber</key><false/>');
+  expect(options).toContain('<key>signingStyle</key><string>manual</string>');
+  expect(options).toContain('<key>app.alarming</key><string>Alarming App Store</string>');
 });
