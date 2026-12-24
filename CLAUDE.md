@@ -50,6 +50,7 @@ packages/
 plugins/                # Expo config plugins (build-time modifications)
 scripts/                # Build scripts (icon generation, release/, etc.)
 constants/              # App-wide constants (colors, etc.)
+site/                   # The alarming.app website
 ```
 
 ## Key Patterns
@@ -195,9 +196,17 @@ native one at the bottom. Its colors are `androidTabs`, or Android takes them fr
 
 ### Links
 
-`constants/Links.ts` holds every address the app opens. Each needs a page in `site/public` or a line in its
-`_redirects`, and a page must lose its line, as a redirect hides it. Never link from the screens that wake
-someone up, and put nothing about the user or the version in an address.
+`constants/Links.ts` holds every address the app opens. Each needs a page in `site` or a line in
+`site/public/_redirects`, and a page must lose its line, as a redirect hides it. Never link from the screens
+that wake someone up, and put nothing about the user or the version in an address.
+
+### Website
+
+`site/` is alarming.app: plain HTML pages, built by Vite and deployed when `main` changes. Each HTML file in it
+is a page, so `support.html` is `/support`. `<!-- part: footer -->` puts in `src/parts/footer.html`. No cookies,
+no analytics and nothing from other servers. Once an address has shipped, redirect it but never remove it, as
+installed apps keep their links. The donation link may only be on the home page. What a page says must be true
+for the released app, and a change to what the app stores or asks for also changes `privacy.html`.
 
 ### Licenses
 
@@ -262,6 +271,7 @@ Available tasks from `Taskfile.yaml` are automatically indexed on session start 
 - `task typecheck` - Run TypeScript type checking
 - `task test` - Run unit tests
 - `task test:swift` - Test the iOS alarm rules (no simulator needed)
+- `task site:dev` - Run the website on this computer
 - `task db:migration -- --name <name>` - Create a migration after changing the schema
 - `task lint` / `task lint:fix` - Run ESLint
 - `task format` / `task format:check` - Run Prettier
