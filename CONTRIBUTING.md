@@ -111,8 +111,8 @@ anything. Add `--write` to set it in `app.json`.
 
 1. In [App Store Connect](https://appstoreconnect.apple.com), create the app with the bundle ID
    `app.alarming`, and finish its listing before the first release is submitted.
-2. Under Users and Access > Integrations, create a team API key with the Admin role, which signing
-   needs. Download the key file. Apple only offers it once.
+2. Under Users and Access > Integrations, create a team API key with the App Manager role. It uploads
+   builds and submits them for review. Download the key file. Apple only offers it once.
 3. Create a GitHub App with Contents read and write permission, install it on this repository, and
    generate a private key. Store its Client ID (starts with `Iv`) as the repository variable
    `APP_CLIENT_ID`, and its private key as
