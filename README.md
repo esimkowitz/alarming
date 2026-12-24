@@ -3,47 +3,32 @@
 </p>
 <h1 align="center">Alarming</h1>
 
-An alarm clock app that actually wakes you up. Plays through silent mode and Do Not Disturb, with challenges that force you out of bed before you can dismiss the alarm.
+**Good morning. Prove it.**
 
-## Features
+Alarming is an alarm clock that wants evidence. Solve a sum, match some pairs, or walk to the kettle and scan it. Then it lets you off.
 
-### Alarms That Work
+It's free, for iOS 26.1 or later. [Join the beta](https://alarming.app/beta), or read more at [alarming.app](https://alarming.app). An Android version is in the works.
 
-- **Plays through silent mode** — Your alarm will sound even if your phone is silenced
-- **Breaks through Do Not Disturb** — Won't be blocked by Focus modes
-- **Works from the lock screen** — Dismiss or snooze without unlocking
+## Pick your proof
 
-### Wake-Up Challenges
+Do one, or line up three:
 
-Force yourself awake before the alarm stops:
+- **Math:** a few sums before coffee
+- **Scan:** a code on the kettle, the mirror or the front door. Use one you already own, or print one
+- **Memory:** six pairs, one eye open
+- **Tap a tag:** a small NFC sticker in another room
 
-- **QR Code** — Scan a QR code you've placed in another room
-- **NFC Tag** — Tap an NFC tag to dismiss
-- **Math Problems** — Solve arithmetic problems
-- **Memory Game** — Match pairs on a grid
+It starts out as blurry as you do. At first you see everything twice, and each right answer pulls the picture together. Lost the code, or no camera? Five sums get you out, so you're never stuck.
 
-If you stall for too long, the alarm unmutes itself.
+## And then
 
-### Codes and Tags
+- **Back in bed? Not for long.** Alarming can check on you a few minutes after you stop it. Say nothing, and it rings again.
+- **Quiet phone, loud alarm.** Your alarms ring in silent mode and in a Focus.
+- **Gentle, then not.** Choose how loud each alarm gets, and let it build up slowly.
+- **Snooze runs out.** You decide how long it lasts and how often you get it.
+- **We don't know how you sleep.** There's no account, no ads and no tracking. Your alarms and history are stored on your phone, and we never receive them. [Privacy policy](https://alarming.app/privacy)
 
-Under Settings, choose what you'll be sent to find:
-
-- Scan any barcode or QR code you have at home
-- Make a QR code to print and stick up
-- Add an NFC tag by holding your iPhone to it
-
-### Snooze Control
-
-- Set snooze duration (1 to 30 min)
-- Limit how many times you can snooze
-- When you hit the limit, you have to complete a challenge
-
-### Other
-
-- Repeating alarms for specific days
-- Multiple alarm sounds
-- Volume control with fade-in
-- Dark mode
+For anything you really can't miss, [set a second alarm](https://alarming.app/terms) on another device.
 
 ## Development
 
