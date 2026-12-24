@@ -62,6 +62,7 @@ async function generateIcons() {
     [join(IMAGES_DIR, 'adaptive-icon.png'), await forAndroid('clock')],
     [join(IMAGES_DIR, 'monochrome-icon.png'), await forAndroid('clock-android-mono')],
     [join(ROOT, 'site', 'public', 'favicon.png'), render('clock').resize(48, 48)],
+    [join(ROOT, 'site', 'public', 'apple-touch-icon.png'), render('clock')],
   ];
 
   for (const [path, image] of outputs) {

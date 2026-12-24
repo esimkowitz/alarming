@@ -55,6 +55,7 @@ tasks:
       - assets/images/adaptive-icon.png
       - assets/images/monochrome-icon.png
       - site/public/favicon.png
+      - site/public/apple-touch-icon.png
     cmds:
       - pnpm tsx scripts/generate-icons.ts
 
