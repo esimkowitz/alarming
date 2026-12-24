@@ -6,7 +6,8 @@
 import { execFileSync } from 'child_process';
 import { join } from 'path';
 
-export type Level = 'major' | 'minor' | 'patch';
+/** none keeps the version: for its next beta, or to release it. */
+export type Level = 'none' | 'patch' | 'minor' | 'major';
 
 /** A release tag: v1.0.0 for a release, v1.0.0-beta.1 for a prerelease. */
 const TAG = /^v(\d+\.\d+\.\d+)(?:-beta\.(\d+))?$/;
@@ -33,8 +34,9 @@ export interface Release {
 }
 
 /**
- * The next release. It bumps the latest release tag, or app.json's version when there is
- * none yet. A prerelease counts its betas from 1 for that version.
+ * The next release. It bumps the version in app.json, which the last bump set. A prerelease
+ * counts its betas from 1 for that version. The number is only in the tag, because iOS does
+ * not allow it in an app's version.
  */
 export function nextRelease(input: {
   tags: string[];
@@ -47,16 +49,22 @@ export function nextRelease(input: {
     throw new Error(`A release can only be made from main. This is ${input.branch}.`);
   }
 
-  const released = input.tags.filter((tag) => RELEASE.test(tag)).map((tag) => tag.slice(1));
-  // The CLI prints versions in ascending order, so the last one is the latest
-  const latest = released.length > 0 ? semver(released).split('\n').pop()! : input.appVersion;
-  const version = semver(['-i', input.level, latest]);
+  const version =
+    input.level === 'none' ? input.appVersion : semver(['-i', input.level, input.appVersion]);
 
-  if (!input.prerelease) {
-    const tag = `v${version}`;
-    if (input.tags.includes(tag)) throw new Error(`${tag} was already released.`);
-    return { version, tag };
+  const released = input.tags.filter((tag) => RELEASE.test(tag)).map((tag) => tag.slice(1));
+  if (released.length > 0) {
+    // The CLI prints versions in ascending order, so the last one is the latest
+    const newest = semver([...released, version])
+      .split('\n')
+      .pop()!;
+    if (released.includes(version) || newest !== version) {
+      const latest = semver(released).split('\n').pop();
+      throw new Error(`${latest} was already released. Pick patch, minor or major to go past it.`);
+    }
   }
+
+  if (!input.prerelease) return { version, tag: `v${version}` };
 
   const prefix = `v${version}-beta.`;
   const betas = input.tags

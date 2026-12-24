@@ -91,9 +91,13 @@ this split. Run the same task with `:clean` once.
 
 Releases are made by two workflows. Nobody uploads from their own machine.
 
-1. **Bump** (Actions > Bump version > Run workflow). Choose patch, minor or major, and whether it is
-   a prerelease (checked by default). It works out the next version with the semver CLI, sets it in
-   `app.json`, commits that, tags the commit and creates a **draft** release.
+1. **Bump** (Actions > Bump version > Run workflow). Choose none, patch, minor or major, and whether
+   it is a prerelease (checked by default). It works out the next version from the one in `app.json`
+   with the semver CLI, commits it, tags the commit and creates a **draft** release. The commit is
+   made through the GitHub API, so GitHub signs it.
+   - patch, minor or major with prerelease checked starts a new version: `v1.1.0-beta.1`.
+   - none with prerelease checked makes the next beta of it: `v1.1.0-beta.2`.
+   - none with prerelease unchecked releases the version that was in beta: `v1.1.0`.
    - A prerelease can be run from any branch. Its tag looks like `v1.1.0-beta.1`.
    - A release can only be run from `main`. Its tag looks like `v1.1.0`.
 2. **Release** starts when you publish the draft on GitHub. It runs the CI checks, builds the app
