@@ -33,7 +33,7 @@ const VOLUME_HINT = Platform.select({
   ios:
     '100% is your iPhone’s alarm volume. ' +
     (parseInt(String(Platform.Version), 10) >= 27
-      ? 'Change it in Settings > Sounds & Haptics > Alarms and Timers.'
+      ? 'To set it apart from your ringtone, turn off Match Ringtone Volume in Settings > Sounds & Haptics > Alarms and Timers.'
       : 'It follows your ringtone volume.') +
     ' Playing a sound here uses the media volume. A test rings as loud as the alarm.',
 });
