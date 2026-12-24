@@ -36,6 +36,14 @@ public class ExpoAlarmModule: Module {
             try await AlarmEngine.shared.sync(configs.map(\.plan))
         }
 
+        AsyncFunction("startTestAlarm") { (config: AlarmConfigRecord) in
+            try await AlarmEngine.shared.startTest(config.plan)
+        }
+
+        AsyncFunction("stopTestAlarm") { () in
+            await AlarmEngine.shared.stopTest()
+        }
+
         Function("getSoundUri") { (soundId: String) -> String? in
             Bundle.main.url(forResource: soundId, withExtension: "wav")?.absoluteString
         }

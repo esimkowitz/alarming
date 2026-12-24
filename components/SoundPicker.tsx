@@ -1,5 +1,5 @@
 import { useEventListener } from 'expo';
-import { getSoundUri } from 'expo-alarm';
+import { getSoundUri, stopTestAlarm } from 'expo-alarm';
 import {
   setAudioModeAsync,
   useAudioPlayer,
@@ -12,9 +12,11 @@ import Svg, { Path } from 'react-native-svg';
 
 import Colors, { Brand } from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
+import { testAlarm } from '@/lib/scheduling';
 import { SOUNDS, type SoundOption } from '@/lib/sounds';
 import { count } from '@/lib/utils/time';
 import { previewGain } from '@/lib/utils/volume';
+import { OutlineButton } from './OutlineButton';
 import { SoundShape } from './SoundShape';
 import { useColorScheme } from './useColorScheme';
 import { usePageLayout } from './usePageLayout';
@@ -32,7 +34,8 @@ const VOLUME_HINT = Platform.select({
     '100% is your iPhone’s alarm volume. ' +
     (parseInt(String(Platform.Version), 10) >= 27
       ? 'Change it in Settings > Sounds & Haptics > Alarms and Timers.'
-      : 'It follows your ringtone volume.'),
+      : 'It follows your ringtone volume.') +
+    ' Playing a sound here uses the media volume. A test rings as loud as the alarm.',
 });
 
 /** The page to choose a sound on, which plays it. */
@@ -48,6 +51,16 @@ export function SoundPicker({ soundId, volume, onChange }: SoundPickerProps) {
   const sound = SOUNDS[chosen];
 
   const { isPlaying, play, stop } = usePreview(volume);
+
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    return () => void stopTestAlarm().catch(console.error);
+  }, []);
+
+  const test = () => {
+    stop();
+    void testAlarm(soundId, volume);
+  };
 
   const pick = useCallback(
     (id: string) => {
@@ -99,6 +112,7 @@ export function SoundPicker({ soundId, volume, onChange }: SoundPickerProps) {
       {VOLUME_HINT && (
         <Text style={[styles.volumeHint, { color: colors.text }]}>{VOLUME_HINT}</Text>
       )}
+      {Platform.OS === 'ios' && <OutlineButton title="Ring a test" onPress={test} />}
     </View>
   );
 
@@ -263,6 +277,7 @@ const styles = StyleSheet.create({
   volumeHint: {
     fontFamily: Fonts.regular,
     fontSize: 17,
+    marginBottom: 14,
   },
   player: {
     flexDirection: 'row',
