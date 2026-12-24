@@ -81,7 +81,9 @@ export function ChallengeStatRows({ stats }: { stats: ChallengeStats[] }) {
             text={describeChallenge(challenge)}
             advice={
               codeIsOftenMissing
-                ? 'The code is often missing. Print it again or move it.'
+                ? type === 'nfc'
+                  ? 'The tag is often missing. Replace it or move it.'
+                  : 'The code is often missing. Print it again or move it.'
                 : undefined
             }
           />

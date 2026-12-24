@@ -1,20 +1,27 @@
-import type { Challenge, ScanTarget } from '../types';
+import type { Challenge, ChallengeType, ScanTarget } from '../types';
 
-/** Codes that the camera can read, unlike an NFC tag */
-export const scannable = (codes: ScanTarget[]) => codes.filter(({ type }) => type !== 'nfc');
+/** The codes for the camera, or the tags to tap. Neither can be used for the other. */
+export function codesFor(type: ChallengeType, codes: ScanTarget[]): ScanTarget[] {
+  if (type === 'qr') return codes.filter((code) => code.type !== 'nfc');
+  return type === 'nfc' ? codes.filter((code) => code.type === 'nfc') : [];
+}
 
-/** The codes that stop an alarm. Any one of them will do. */
-export const codesOf = ({ targetIds }: Challenge, codes: ScanTarget[]) =>
-  scannable(codes).filter(({ id }) => targetIds.includes(id));
+/** The codes or tags that stop an alarm. Any one of them will do. */
+export const codesOf = ({ type, targetIds }: Challenge, codes: ScanTarget[]) =>
+  codesFor(type, codes).filter(({ id }) => targetIds.includes(id));
 
 export const nameOf = (codes: ScanTarget[]) => codes.map(({ name }) => name).join(' or ');
 
-/** Gives a scan challenge a code if it has none that still exists, so that nobody saves it without. */
+/** Whether there is nothing to go and find, though the challenge asks for it */
+export const lacksCode = (challenge: Challenge, codes: ScanTarget[]) =>
+  (challenge.type === 'qr' || challenge.type === 'nfc') && codesOf(challenge, codes).length === 0;
+
+/** Gives a challenge a code or tag if it has none that still exists, so that nobody saves it without. */
 export function withCode(challenge: Challenge, codes: ScanTarget[]): Challenge {
-  if (challenge.type !== 'qr' || codesOf(challenge, codes).length > 0) return challenge;
+  if (!lacksCode(challenge, codes)) return challenge;
   return {
     ...challenge,
-    targetIds: scannable(codes)
+    targetIds: codesFor(challenge.type, codes)
       .slice(0, 1)
       .map(({ id }) => id),
   };
