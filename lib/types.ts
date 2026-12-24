@@ -11,7 +11,13 @@ export interface Challenge {
 }
 
 /** Why a challenge could not be done */
-export type FallbackReason = 'codeMissing' | 'cameraOff' | 'noCodeLeft';
+export type FallbackReason =
+  | 'codeMissing'
+  | 'cameraOff'
+  | 'noCodeLeft'
+  | 'tagMissing' // Or it can't be read
+  | 'nfcOff'
+  | 'noTagLeft';
 
 /** How a challenge was solved, for the wake log */
 export interface ChallengeResult {

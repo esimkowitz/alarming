@@ -1,5 +1,5 @@
 import type { Challenge, ScanTarget } from '../types';
-import { codesOf, nameOf, withCode } from './scan';
+import { codesFor, codesOf, lacksCode, nameOf, withCode } from './scan';
 
 const code = (id: string, name: string, type: ScanTarget['type'] = 'qr'): ScanTarget => ({
   id,
@@ -9,6 +9,8 @@ const code = (id: string, name: string, type: ScanTarget['type'] = 'qr'): ScanTa
   createdAt: 'c',
 });
 const scan = (...targetIds: string[]): Challenge => ({ type: 'qr', level: 'easy', targetIds });
+
+const tap = (...targetIds: string[]): Challenge => ({ type: 'nfc', level: 'easy', targetIds });
 
 const kettle = code('kettle', 'Kettle');
 const soap = code('soap', 'Soap', 'barcode');
@@ -22,6 +24,21 @@ test('finds the codes of an alarm, and not ones that are gone', () => {
 test('a tag cannot be scanned with the camera', () => {
   expect(codesOf(scan('tag'), [tag])).toEqual([]);
   expect(withCode(scan(), [tag, soap]).targetIds).toEqual(['soap']);
+});
+
+test('a code cannot be tapped', () => {
+  expect(codesFor('nfc', [kettle, soap, tag])).toEqual([tag]);
+  expect(codesOf(tap('kettle', 'tag'), [kettle, tag])).toEqual([tag]);
+  expect(withCode(tap(), [kettle, tag]).targetIds).toEqual(['tag']);
+  expect(withCode(tap(), [kettle]).targetIds).toEqual([]);
+});
+
+test('an alarm cannot be saved while there is nothing to find', () => {
+  expect(lacksCode(tap(), [tag])).toBe(true);
+  expect(lacksCode(tap('gone'), [tag])).toBe(true);
+  expect(lacksCode(scan('tag'), [tag])).toBe(true);
+  expect(lacksCode(tap('tag'), [tag])).toBe(false);
+  expect(lacksCode({ type: 'math', level: 'easy', targetIds: [] }, [])).toBe(false);
 });
 
 test('names any code that will do', () => {
