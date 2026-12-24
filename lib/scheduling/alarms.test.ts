@@ -1,8 +1,8 @@
-import { requestAuthorization, syncAlarms as syncNative } from 'expo-alarm';
+import { requestAuthorization, startTestAlarm, syncAlarms as syncNative } from 'expo-alarm';
 import { Alert } from 'react-native';
 
 import type { Alarm } from '../types';
-import { syncAlarms } from './alarms';
+import { syncAlarms, testAlarm } from './alarms';
 
 const on: Alarm = {
   id: 'on',
@@ -68,4 +68,32 @@ test('the user is warned when alarms could not be set again', async () => {
     expect.any(String),
     expect.any(Array)
   );
+});
+
+test('a test rings with the chosen sound and volume', async () => {
+  await testAlarm('bell', 0.5);
+  expect(startTestAlarm).toHaveBeenCalledWith(
+    expect.objectContaining({ soundId: 'bell', volume: 0.5 })
+  );
+  expect(alert).not.toHaveBeenCalled();
+});
+
+test('a test asks for permission when alarms are not allowed', async () => {
+  jest.mocked(requestAuthorization).mockResolvedValue('denied');
+
+  await testAlarm('bell', 1);
+  expect(startTestAlarm).not.toHaveBeenCalled();
+  expect(alert).toHaveBeenCalledWith(
+    'The test can’t ring',
+    expect.stringContaining('Allow alarms in'),
+    expect.any(Array)
+  );
+});
+
+test('the user is told when a test could not be set', async () => {
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  jest.mocked(startTestAlarm).mockRejectedValueOnce(new Error('failed'));
+
+  await testAlarm('bell', 1);
+  expect(alert).toHaveBeenCalledWith('The test can’t ring', expect.any(String), expect.any(Array));
 });

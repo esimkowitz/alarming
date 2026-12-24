@@ -50,6 +50,9 @@ final class AlarmEngine {
     private let challengeSound = ChallengeSound()
     /// How many changes are under way that may use sounds not yet in `records`.
     private var changesUsingSounds = 0
+    /// The alarm that lets the user hear a sound at the alarm volume. Not in `records`,
+    /// so that it opens no screen and is not part of a morning.
+    private var test: (id: UUID, sound: RingSound)?
     private var records: [AlarmRecord]
     private var lastWork: Task<Void, Never>?
     private var lastSession: AlarmSession?
@@ -111,7 +114,7 @@ final class AlarmEngine {
     func sync(_ plans: [AlarmPlan]) async throws -> [String] {
         let finished = try await withSounds(for: plans) {
             try await self.inOrder {
-                let alarms = try self.manager.alarms
+                let alarms = try self.manager.alarms.filter { $0.id != self.test?.id }
                 let result = self.rules.sync(
                     plans: plans, records: self.records,
                     live: Set(alarms.map(\.id)),
@@ -122,7 +125,8 @@ final class AlarmEngine {
             }
         }
         if changesUsingSounds == 0 {
-            sounds.removeAll(except: Set(records.flatMap { [$0.plan.firstSound, $0.plan.steadySound] }))
+            let used = records.flatMap { [$0.plan.firstSound, $0.plan.steadySound] }
+            sounds.removeAll(except: Set(used + [test?.sound].compactMap(\.self)))
         }
         return finished
     }
@@ -148,6 +152,42 @@ final class AlarmEngine {
             }
         }.value
         return try await work()
+    }
+
+    // MARK: - Test
+
+    /// Rings in a moment with the sound of a plan. Only a real alarm sounds at the
+    /// alarm volume, which an app can neither read nor play at.
+    func startTest(_ plan: AlarmPlan) async throws {
+        let id = UUID()
+        let previous = test?.id
+        test = (id, plan.steadySound)
+        if let previous { end(previous) }
+
+        try await withSounds(for: [plan]) {
+            try await self.inOrder {
+                // It may have been stopped while the sound was written
+                guard self.test?.id == id else { return }
+                try await self.schedule(
+                    id, .fixed(.now + Self.testDelay), plan, ring: .main, .none, plan.steadySound)
+                if self.test?.id != id { self.end(id) }
+            }
+        }
+    }
+
+    func stopTest() {
+        guard let id = test?.id else { return }
+        test = nil
+        end(id)
+    }
+
+    /// iOS may ignore an alarm set for a time that has passed once it gets it.
+    private static let testDelay: TimeInterval = 1
+
+    private func end(_ id: UUID) {
+        if isRinging(id) { try? manager.stop(id: id) }
+        // Throws when iOS has already removed the alarm, which is fine
+        try? manager.cancel(id: id)
     }
 
     // MARK: - Buttons
