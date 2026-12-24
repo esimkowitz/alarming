@@ -16,10 +16,12 @@ import Testing
         let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 88200)!
         buffer.frameLength = 88200
         for i in 0..<88200 { buffer.floatChannelData![0][i] = 0.5 * sin(Float(i) * 0.0627) }
-        let file = try AVAudioFile(forWriting: folder.appending(path: "tone.wav"), settings: [
-            AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 44100, AVNumberOfChannelsKey: 1,
-            AVLinearPCMBitDepthKey: 16,
-        ])
+        let file = try AVAudioFile(
+            forWriting: folder.appending(path: "tone.wav"),
+            settings: [
+                AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 44100, AVNumberOfChannelsKey: 1,
+                AVLinearPCMBitDepthKey: 16,
+            ])
         try file.write(from: buffer)
     }
 
@@ -48,7 +50,9 @@ import Testing
     @Test func aFadeStartsQuietAndOutlastsTheAlarm() throws {
         try library.prepare(sound(100, fade: 10))
         let name = sound(100, fade: 10).fileName
-        let start = try measure(name, at: 0), middle = try measure(name, at: 5), end = try measure(name, at: 60)
+        let start = try measure(name, at: 0)
+        let middle = try measure(name, at: 5)
+        let end = try measure(name, at: 60)
         #expect(start.peak < 0.05)
         #expect(start.peak < middle.peak && middle.peak < end.peak)
         #expect(abs(end.peak - 0.5) < 0.05)

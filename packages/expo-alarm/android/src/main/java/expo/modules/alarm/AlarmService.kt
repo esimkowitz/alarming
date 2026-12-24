@@ -104,7 +104,9 @@ class AlarmService : Service() {
             putExtra(AlarmReceiver.EXTRA_ALARM_ID, alarmId)
         }
         val snoozePendingIntent = PendingIntent.getService(
-            this, 0, snoozeIntent,
+            this,
+            0,
+            snoozeIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -113,7 +115,9 @@ class AlarmService : Service() {
             putExtra(AlarmReceiver.EXTRA_ALARM_ID, alarmId)
         }
         val dismissPendingIntent = PendingIntent.getService(
-            this, 1, dismissIntent,
+            this,
+            1,
+            dismissIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -122,7 +126,9 @@ class AlarmService : Service() {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
         val fullScreenPendingIntent = PendingIntent.getActivity(
-            this, 2, fullScreenIntent,
+            this,
+            2,
+            fullScreenIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -172,7 +178,7 @@ class AlarmService : Service() {
                 prepare()
                 Log.d(TAG, "Starting MediaPlayer...")
                 start()
-                Log.d(TAG, "MediaPlayer started, isPlaying=${isPlaying}")
+                Log.d(TAG, "MediaPlayer started, isPlaying=$isPlaying")
             }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to play alarm sound", e)

@@ -1,8 +1,7 @@
 {
   "recommendations": [
     "expo.vscode-expo-tools",
-    "esbenp.prettier-vscode",
-    "dbaeumer.vscode-eslint",
+    "oxc.oxc-vscode",
     "swiftlang.swift-vscode",
     "fwcd.kotlin",
     "task.vscode-task"

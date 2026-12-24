@@ -273,8 +273,10 @@ Available tasks from `Taskfile.yaml` are automatically indexed on session start 
 - `task test:swift` - Test the iOS alarm rules (no simulator needed)
 - `task site:dev` - Run the website on this computer
 - `task db:migration -- --name <name>` - Create a migration after changing the schema
-- `task lint` / `task lint:fix` - Run ESLint
-- `task format` / `task format:check` - Run Prettier
+- `task lint` / `task lint:fix` - Run Oxlint, with the Expo rules from `eslint-plugin-expo`
+- `task format` / `task format:check` - Run Oxfmt
+- `task lint:swift` / `task format:swift` - Check or format the Swift code with swift-format
+- `task lint:kotlin` / `task format:kotlin` - Check or format the Kotlin code with ktlint
 
 `task ios` and `task android` build **Alarming Dev** (`app.alarming.dev`), so they never replace the
 real app. Only `task release` builds the real one. Never run `task release` without being asked:
