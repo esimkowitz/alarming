@@ -15,6 +15,16 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Catches mistakes in the workflow files themselves, which GitHub only reports when a run starts
+  workflows:
+    name: workflow files
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      # actionlint 1.7.12 still has v2's inputs for this action, so skip it. v3 takes client-id.
+      - run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color -ignore 'actions/create-github-app-token@v3'
+
   check:
     name: ${{ matrix.task }}
     runs-on: ubuntu-latest

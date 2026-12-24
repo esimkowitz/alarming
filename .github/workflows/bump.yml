@@ -32,7 +32,7 @@ jobs:
       # A token from the GitHub App, not GITHUB_TOKEN: pushes and releases made with
       # GITHUB_TOKEN would not start the CI and release workflows
       - id: app
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@v3
         with:
           client-id: ${{ vars.APP_CLIENT_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
