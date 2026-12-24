@@ -183,6 +183,21 @@ async function buildAndUpload(work: string, expo: AppConfig, head: string, build
         ...['-authenticationKeyID', ASC_KEY_ID!],
         ...['-authenticationKeyIssuerID', ASC_ISSUER_ID!],
       ];
+  // Set by the release workflow, from the certificate and profile it installed. Xcode cannot
+  // pick a profile itself without asking Apple, so the signing is spelled out here.
+  const profile = process.env.PROVISIONING_PROFILE_NAME;
+  const identity = process.env.SIGNING_IDENTITY;
+  if (!dryRun && (!profile || !identity)) {
+    throw new Stopped('Set PROVISIONING_PROFILE_NAME and SIGNING_IDENTITY to sign the build.');
+  }
+  const signing = dryRun
+    ? []
+    : [
+        'CODE_SIGN_STYLE=Manual',
+        `DEVELOPMENT_TEAM=${expo.ios.appleTeamId}`,
+        `CODE_SIGN_IDENTITY=${identity}`,
+        `PROVISIONING_PROFILE_SPECIFIER=${profile}`,
+      ];
   const workspace = globSync(join(copy, 'ios', '*.xcworkspace'))[0];
   const archive = join(work, `${expo.name} ${expo.version} (${build}).xcarchive`);
   await step('Build', log('build'), copy, 'xcodebuild', [
@@ -191,6 +206,7 @@ async function buildAndUpload(work: string, expo: AppConfig, head: string, build
     ...['-derivedDataPath', join(work, 'derived'), '-archivePath', archive],
     ...signIn,
     'archive',
+    ...signing,
   ]);
 
   const app = globSync(join(archive, 'Products', 'Applications', '*.app'))[0];
@@ -208,7 +224,7 @@ async function buildAndUpload(work: string, expo: AppConfig, head: string, build
   if (dryRun) return;
 
   const options = join(work, 'ExportOptions.plist');
-  writeFileSync(options, exportOptions(expo.ios.appleTeamId));
+  writeFileSync(options, exportOptions(expo.ios.appleTeamId, profile!, identity!));
   await step('Sign and upload to TestFlight', log('upload'), copy, 'xcodebuild', [
     ...['-exportArchive', '-archivePath', archive, '-exportOptionsPlist', options],
     ...['-exportPath', join(work, 'export'), ...signIn],
