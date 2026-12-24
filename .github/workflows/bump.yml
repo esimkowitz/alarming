@@ -1,0 +1,83 @@
+name: Bump version
+
+# Run from the branch to bump. A release (Is Prerelease? unchecked) only works from main, and
+# the key that makes it is in the `release` environment, which only main can use.
+on:
+  workflow_dispatch:
+    inputs:
+      level:
+        description: Which part of the version to bump
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      prerelease:
+        description: Is Prerelease?
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bump-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    name: Bump ${{ inputs.level }}${{ inputs.prerelease && ' (prerelease)' || ' (release)' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ${{ inputs.prerelease && 'prerelease' || 'release' }}
+    steps:
+      # A token from the GitHub App, not GITHUB_TOKEN: pushes and releases made with
+      # GITHUB_TOKEN would not start the CI and release workflows
+      - id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ steps.app.outputs.token }}
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: go-task/setup-task@v2
+      - run: pnpm install --frozen-lockfile
+
+      - name: Work out the next version
+        id: next
+        run: task version:next -- --level "$LEVEL" --prerelease "$PRERELEASE" --write >> "$GITHUB_OUTPUT"
+        env:
+          LEVEL: ${{ inputs.level }}
+          PRERELEASE: ${{ inputs.prerelease }}
+
+      - name: Commit the version and tag it
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          VERSION: ${{ steps.next.outputs.version }}
+          TAG: ${{ steps.next.outputs.tag }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          git config user.name "${{ steps.app.outputs.app-slug }}[bot]"
+          git config user.email "${{ steps.app.outputs.app-slug }}[bot]@users.noreply.github.com"
+          if ! git diff --quiet -- app.json; then
+            git commit -am "Version $VERSION"
+            git push origin "HEAD:$BRANCH"
+          fi
+          git tag -a "$TAG" -m "$TAG"
+          git push origin "$TAG"
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          TAG: ${{ steps.next.outputs.tag }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          gh release create "$TAG" --draft --verify-tag --title "$TAG" --generate-notes \
+            --prerelease="$PRERELEASE"

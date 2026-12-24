@@ -2,23 +2,22 @@ import { exportOptions, findArchiveProblems, findProblems, type ReleaseState } f
 
 const ready: ReleaseState = {
   dryRun: false,
-  branch: 'main',
   uncommitted: [],
-  head: 'abc',
-  remoteHead: 'abc',
-  tagExists: false,
+  tag: 'v1.0.0-beta.2',
+  appVersion: '1.0.0',
   key: { id: 'K', issuer: 'I', path: '/keys/k.p8', exists: true, isInProject: false },
 };
 
-test('a clean, pushed main with a key can be released', () => {
+test('a clean prerelease tag with a key can be released', () => {
   expect(findProblems(ready)).toEqual([]);
+  expect(findProblems({ ...ready, tag: 'v1.0.0' })).toEqual([]);
 });
 
 test.each<[string, Partial<ReleaseState>, RegExp]>([
-  ['another branch', { branch: 'feature' }, /main/],
+  ['no tag', { tag: undefined }, /RELEASE_TAG/],
+  ['a tag that is not a release', { tag: 'v1.0' }, /not a release tag/],
+  ['a tag for another version', { tag: 'v1.1.0' }, /app.json/],
   ['uncommitted changes', { uncommitted: ['lib/a.ts'] }, /lib\/a\.ts/],
-  ['commits that are not pushed', { head: 'def' }, /GitHub/],
-  ['a version that is already out', { tagExists: true }, /already/],
   ['a missing setting', { key: { ...ready.key, id: undefined } }, /ASC_KEY_ID/],
   ['a missing key file', { key: { ...ready.key, exists: false } }, /ASC_KEY_PATH/],
   ['a key inside the project', { key: { ...ready.key, isInProject: true } }, /outside/],
@@ -27,11 +26,11 @@ test.each<[string, Partial<ReleaseState>, RegExp]>([
 });
 
 test('every problem is listed at once', () => {
-  expect(findProblems({ ...ready, branch: 'x', uncommitted: ['a'], head: 'y' })).toHaveLength(3);
+  expect(findProblems({ ...ready, tag: undefined, uncommitted: ['a'] })).toHaveLength(2);
 });
 
-test('a dry run needs no key and works on any branch, but still needs a commit', () => {
-  const state = { ...ready, dryRun: true, branch: 'x', head: 'y', key: {} };
+test('a dry run needs no tag or key, but still needs a commit', () => {
+  const state = { ...ready, dryRun: true, tag: undefined, key: {} };
 
   expect(findProblems(state)).toEqual([]);
   expect(findProblems({ ...state, uncommitted: ['a'] })).toHaveLength(1);
