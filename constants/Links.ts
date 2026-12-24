@@ -1,5 +1,5 @@
 /**
- * Pages on our website. Each needs a page or a redirect in `site/public`, so that an address can
+ * Pages on our website. Each needs a page in `site` or a line in `site/public/_redirects`, so that an address can
  * change without an app update. Nothing about the user or the app goes into one, and the screens that
  * wake someone up have none: `Links.test.ts` checks all of this.
  */

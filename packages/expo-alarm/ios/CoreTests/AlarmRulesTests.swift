@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import ExpoAlarmCore
 
 private func plan(
@@ -156,7 +157,8 @@ extension [AlarmEffect] {
         let old = record.followUp!
         let effects = rules(sevenAM + 30).extendChallenge(&record)
 
-        #expect(effects.first == .scheduleFollowUp(record.followUp!, record.plan, .startChallenge, record.plan.steadySound))
+        #expect(
+            effects.first == .scheduleFollowUp(record.followUp!, record.plan, .startChallenge, record.plan.steadySound))
         #expect(effects.contains(.cancel(old.id)))
         #expect(record.followUp?.at == sevenAM + 90)
     }
@@ -366,10 +368,11 @@ extension [AlarmEffect] {
         let result = sync([plan()], [], live: [])
 
         #expect(result.records.count == 1)
-        #expect(result.effects == [
-            .scheduleMain(result.records[0].mainID, plan(), .snooze, plan().firstSound),
-            .scheduleBackup(result.records[0].backup!, plan(), .snooze),
-        ])
+        #expect(
+            result.effects == [
+                .scheduleMain(result.records[0].mainID, plan(), .snooze, plan().firstSound),
+                .scheduleBackup(result.records[0].backup!, plan(), .snooze),
+            ])
     }
 
     @Test func updatesAChangedAlarm() {
@@ -389,7 +392,8 @@ extension [AlarmEffect] {
     }
 
     @Test func removesStrayAlarmsUnlessTheyAreRinging() {
-        let stray = UUID(), loud = UUID()
+        let stray = UUID()
+        let loud = UUID()
         let result = sync([], [], live: [stray, loud], ringing: [loud])
 
         #expect(result.effects == [.cancel(stray)])
@@ -447,11 +451,12 @@ extension [AlarmEffect] {
         let old = made(plan())
         let result = rules().set(plan(hour: 9), replacing: old)
 
-        #expect(result.effects == [
-            .scheduleMain(result.record.mainID, result.record.plan, .snooze, result.record.plan.firstSound),
-            .scheduleBackup(result.record.backup!, result.record.plan, .snooze),
-            .cancel(old.mainID), .cancel(old.backup!.id),
-        ])
+        #expect(
+            result.effects == [
+                .scheduleMain(result.record.mainID, result.record.plan, .snooze, result.record.plan.firstSound),
+                .scheduleBackup(result.record.backup!, result.record.plan, .snooze),
+                .cancel(old.mainID), .cancel(old.backup!.id),
+            ])
         #expect(result.record.mainID != old.mainID)
     }
 

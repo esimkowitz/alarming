@@ -1,5 +1,10 @@
-# The app links to these, see constants/Links.ts. A page here must lose its line, or it stays hidden.
-/support / 302
-/privacy / 302
-/terms / 302
+# The app links to some of these, see constants/Links.ts. Installed apps keep their links for years, so
+# an address may change its target but never goes away. A page must have no line here, or it stays hidden.
 /source https://github.com/esimkowitz/alarming 302
+/support/alarm-didnt-ring /support 302
+# To the App Store when the beta ends
+/beta https://testflight.apple.com/join/xYHSrTt5 302
+# To the App Store at launch
+/get / 302
+# To the donation service, once there is one
+/donate / 302

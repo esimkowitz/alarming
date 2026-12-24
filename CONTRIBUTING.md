@@ -229,3 +229,5 @@ Zustand stores in `lib/stores/` handle all state. Each store syncs with the data
 - Use the `@/` path alias for imports from the project root
 - Follow existing patterns in the codebase
 - Run `task typecheck` to check for type errors
+- Run `task lint` and `task format` for TypeScript, `task lint:swift` and `task format:swift` for Swift,
+  and `task lint:kotlin` and `task format:kotlin` for Kotlin, which needs Android Studio or a JDK

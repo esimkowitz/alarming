@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- The picture shown when alarming.app is shared. A screenshot of this at 1200 x 630 is public/link-preview.png. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Link preview</title>
+    <link rel="stylesheet" href="./style.css" />
+    <style>
+      body {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background: #ffbe33;
+        color: #2e1d26;
+      }
+      img {
+        position: absolute;
+        width: 600px;
+        height: 600px;
+        right: -10px;
+        top: 20px;
+      }
+      div {
+        position: absolute;
+        inset: 0 auto 0 72px;
+        width: 620px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      h1 {
+        font-size: 112px;
+        line-height: 1;
+        text-wrap: wrap;
+        text-shadow:
+          -8px 2px 0 #ee4438,
+          8px 2px 0 #1e93a5;
+      }
+      p {
+        margin-top: 36px;
+        font-size: 34px;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <img src="./images/clock.svg" alt="" />
+    <div>
+      <h1>Good morning. Prove it.</h1>
+      <p>alarming.app</p>
+    </div>
+  </body>
+</html>

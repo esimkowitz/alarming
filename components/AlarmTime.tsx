@@ -95,6 +95,7 @@ function TimeButton({ hour, minute, onChange }: Omit<AlarmTimeProps, 'width'>) {
       </Pressable>
       {isOpen && (
         <TimePicker
+          // oxlint-disable-next-line react/purity -- only the time of day is used
           initialDate={new Date(new Date().setHours(hour, minute, 0, 0)).toISOString()}
           onDateSelected={(selected) => {
             setIsOpen(false);
