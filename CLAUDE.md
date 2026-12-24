@@ -104,6 +104,10 @@ AlarmKit has no volume or fade-in, so `Core/SoundLibrary.swift` writes a changed
 `Library/Sounds` when an alarm is saved. A new field in `AlarmPlan` or `AlarmRecord` needs a default in
 its `init(from:)`, or an app update forgets every alarm that is already set.
 
+An app can neither read the alarm volume nor play at it, so previews of sounds use the media volume. "Test
+alarm" rings a real alarm for that reason. The engine keeps it out of `records`, so it opens no screen and is
+not in the wake log.
+
 Always schedule the next ring before silencing the current one, so a failure never leaves an alarm
 silent. Every ring also has a backup a minute later, because locking an unlocked phone cuts an alarm's
 sound without telling the app. `lib/scheduling/useAlarmRouting.ios.ts` opens the screen for the state the engine reports.

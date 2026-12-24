@@ -12,3 +12,5 @@ export const dismissAlarm = jest.fn().mockResolvedValue(undefined);
 export const clearChallengeState = jest.fn();
 export const getWakeLog = jest.fn().mockResolvedValue([]);
 export const removeFromWakeLog = jest.fn().mockResolvedValue(undefined);
+export const startTestAlarm = jest.fn().mockResolvedValue(undefined);
+export const stopTestAlarm = jest.fn().mockResolvedValue(undefined);

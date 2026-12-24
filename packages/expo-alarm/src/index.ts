@@ -28,6 +28,8 @@ interface ExpoAlarmModuleType {
   syncAlarms(configs: AlarmConfig[]): Promise<string[]>;
   finishChallenge(id: string, number: number, details: string): Promise<void>;
   confirmAwake(id: string): Promise<void>;
+  startTestAlarm(config: Pick<AlarmConfig, 'label' | 'soundId' | 'volume'>): Promise<void>;
+  stopTestAlarm(): Promise<void>;
   getSession(): Promise<AlarmSession | null>;
   getSoundUri(soundId: string): string | null;
   getWakeLog(): Promise<WakeEvent[]>;
@@ -123,6 +125,21 @@ export async function extendChallengeDeadline(id: string): Promise<void> {
 }
 
 // MARK: iOS
+
+/**
+ * Ring in a moment, to hear a sound at the system's alarm volume. No other sound of an app
+ * can play at it. Replaces an earlier test, and is not part of the wake log.
+ */
+export async function startTestAlarm(
+  config: Pick<AlarmConfig, 'label' | 'soundId' | 'volume'>
+): Promise<void> {
+  return ExpoAlarmModule.startTestAlarm(config);
+}
+
+/** Does nothing if there is no test. */
+export async function stopTestAlarm(): Promise<void> {
+  return ExpoAlarmModule.stopTestAlarm();
+}
 
 /** The alarm that is ringing or waiting for its challenge, if any. */
 export async function getSession(): Promise<AlarmSession | null> {

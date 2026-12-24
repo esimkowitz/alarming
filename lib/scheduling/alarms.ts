@@ -70,6 +70,20 @@ export function askForPermission(title: string, next: string): void {
   ]);
 }
 
+/** Ring in a moment with this sound, to hear how loud the alarm will be. iOS only. */
+export async function testAlarm(soundId: string, volume: number): Promise<void> {
+  try {
+    if ((await ExpoAlarm.requestAuthorization()) !== 'authorized') {
+      askForPermission('The test can’t ring', ', then try again.');
+      return;
+    }
+    await ExpoAlarm.startTestAlarm({ label: 'Test alarm', soundId, volume });
+  } catch (error) {
+    console.error('Could not test the alarm', error);
+    Alert.alert('The test can’t ring', 'Something went wrong. Please try again.', [{ text: 'OK' }]);
+  }
+}
+
 export async function cancelAlarm(alarmId: string): Promise<void> {
   await ExpoAlarm.cancelAlarm(alarmId);
 }
