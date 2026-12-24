@@ -83,15 +83,11 @@ class AlarmStorage(context: Context) {
         }
     }
 
-    fun getAllAlarms(): List<StoredAlarm> {
-        return getAlarmIds().mapNotNull { id -> getAlarm(id) }
-    }
+    fun getAllAlarms(): List<StoredAlarm> = getAlarmIds().mapNotNull { id -> getAlarm(id) }
 
     private fun alarmKey(id: String): String = "$KEY_ALARM_PREFIX$id"
 
-    private fun getAlarmIds(): Set<String> {
-        return prefs.getStringSet(KEY_ALARM_INDEX, emptySet()) ?: emptySet()
-    }
+    private fun getAlarmIds(): Set<String> = prefs.getStringSet(KEY_ALARM_INDEX, emptySet()) ?: emptySet()
 
     private fun updateIndex(id: String, add: Boolean) {
         val currentIds = getAlarmIds().toMutableSet()
@@ -116,14 +112,10 @@ class AlarmStorage(context: Context) {
         Log.d(TAG, "Set pending challenge for alarm: $alarmId")
     }
 
-    fun getPendingChallengeAlarmId(): String? {
-        return prefs.getString(KEY_PENDING_CHALLENGE_ALARM_ID, null)
-    }
+    fun getPendingChallengeAlarmId(): String? = prefs.getString(KEY_PENDING_CHALLENGE_ALARM_ID, null)
 
     /** The sound to ring with again if the challenge takes too long. */
-    fun getChallengeSnoozeSoundId(): String? {
-        return prefs.getString(KEY_CHALLENGE_SNOOZE_SOUND_ID, null)
-    }
+    fun getChallengeSnoozeSoundId(): String? = prefs.getString(KEY_CHALLENGE_SNOOZE_SOUND_ID, null)
 
     fun clearChallengeState() {
         prefs.edit()

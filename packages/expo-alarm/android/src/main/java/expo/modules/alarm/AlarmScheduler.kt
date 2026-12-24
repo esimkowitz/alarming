@@ -16,6 +16,7 @@ class AlarmScheduler(private val context: Context) {
 
     companion object {
         private const val TAG = "AlarmScheduler"
+
         // The same as AlarmRules.challengeTime on iOS
         private const val CHALLENGE_SNOOZE_DURATION_MS = 60_000L
         private const val EXTENSION_DEBOUNCE_MS = 2_000L
@@ -25,12 +26,10 @@ class AlarmScheduler(private val context: Context) {
 
     // MARK: - Authorization
 
-    fun getAuthorizationStatus(): String {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (alarmManager.canScheduleExactAlarms()) "authorized" else "denied"
-        } else {
-            "authorized"
-        }
+    fun getAuthorizationStatus(): String = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (alarmManager.canScheduleExactAlarms()) "authorized" else "denied"
+    } else {
+        "authorized"
     }
 
     fun requestAuthorization(promise: Promise) {

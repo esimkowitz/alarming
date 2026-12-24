@@ -167,6 +167,7 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
             adjustsFontSizeToFit
           >
             Rings {form.repeatDays.length === 0 && 'once, '}
+            {/* oxlint-disable-next-line react/purity -- the day it rings depends on the time now */}
             {describeDays({ ...form, enabled: true }, new Date())}
           </Text>
         </View>
