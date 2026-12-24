@@ -178,7 +178,7 @@ async function buildAndUpload(work: string, expo: AppConfig, head: string, build
   const signIn = dryRun
     ? []
     : [
-        '-allowProvisioningUpdates',
+        // The certificate and profile are installed already, so Xcode needs no Admin access
         ...['-authenticationKeyPath', keyPath!],
         ...['-authenticationKeyID', ASC_KEY_ID!],
         ...['-authenticationKeyIssuerID', ASC_ISSUER_ID!],
