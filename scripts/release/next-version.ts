@@ -19,9 +19,9 @@ const flag = (name: string) => {
 
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 
-const level = flag('--level') ?? 'patch';
-if (!['major', 'minor', 'patch'].includes(level)) {
-  throw new Error(`--level must be major, minor or patch, not ${level}`);
+const level = flag('--level') ?? 'none';
+if (!['none', 'patch', 'minor', 'major'].includes(level)) {
+  throw new Error(`--level must be none, patch, minor or major, not ${level}`);
 }
 
 const appPath = join(process.cwd(), 'app.json');

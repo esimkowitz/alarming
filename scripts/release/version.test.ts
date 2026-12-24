@@ -9,12 +9,21 @@ test('a minor prerelease starts at beta.1', () => {
   });
 });
 
-test('each further beta of the same version counts on', () => {
+test('no bump counts on to the next beta of the same version', () => {
   const tags = ['v1.0.0', 'v1.1.0-beta.1', 'v1.1.0-beta.2'];
 
-  expect(nextRelease({ ...base, tags, level: 'minor', prerelease: true }).tag).toBe(
-    'v1.1.0-beta.3'
-  );
+  expect(
+    nextRelease({ ...base, appVersion: '1.1.0', tags, level: 'none', prerelease: true })
+  ).toEqual({ version: '1.1.0', tag: 'v1.1.0-beta.3' });
+});
+
+test('no bump and no prerelease releases the version that is in beta', () => {
+  const tags = ['v1.0.0-beta.1'];
+
+  expect(nextRelease({ ...base, tags, level: 'none', prerelease: false })).toEqual({
+    version: '1.0.0',
+    tag: 'v1.0.0',
+  });
 });
 
 test('betas of other versions do not count', () => {
@@ -25,23 +34,27 @@ test('betas of other versions do not count', () => {
   );
 });
 
-test('a release is the bumped version, without a suffix', () => {
-  expect(nextRelease({ ...base, tags: ['v1.0.0'], level: 'minor', prerelease: false })).toEqual({
-    version: '1.1.0',
-    tag: 'v1.1.0',
-  });
+test('a bump moves on from the version in app.json, even one still in beta', () => {
+  const tags = ['v1.0.0', 'v1.1.0-beta.1'];
+
+  expect(
+    nextRelease({ ...base, appVersion: '1.1.0', tags, level: 'patch', prerelease: true }).tag
+  ).toBe('v1.1.1-beta.1');
 });
 
-test('versions are compared as semver, not as text', () => {
+test('there is nothing more to make of a version that was released', () => {
+  const input = { ...base, tags: ['v1.0.0'], level: 'none' as const };
+
+  expect(() => nextRelease({ ...input, prerelease: true })).toThrow(/patch, minor or major/);
+  expect(() => nextRelease({ ...input, prerelease: false })).toThrow(/patch, minor or major/);
+});
+
+test('versions cannot go back, and are compared as semver, not as text', () => {
   const tags = ['v1.9.0', 'v1.10.0'];
 
-  expect(nextRelease({ ...base, tags, level: 'patch', prerelease: false }).version).toBe('1.10.1');
-});
-
-test('the first release bumps the version in app.json', () => {
-  expect(nextRelease({ ...base, tags: [], level: 'patch', prerelease: false }).version).toBe(
-    '1.0.1'
-  );
+  expect(() =>
+    nextRelease({ ...base, appVersion: '1.9.0', tags, level: 'patch', prerelease: false })
+  ).toThrow(/1\.10\.0/);
 });
 
 test('a release can only come from main', () => {
