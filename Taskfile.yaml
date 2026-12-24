@@ -194,6 +194,18 @@ tasks:
     cmds:
       - pnpm cf dev {{.CLI_ARGS}}
 
+  site:typecheck:
+    desc: Run TypeScript type checking for the website
+    dir: site
+    cmds:
+      - pnpm tsc
+
+  site:test:
+    desc: Run the tests of the website (task site:test -- --watch)
+    dir: site
+    cmds:
+      - pnpm vitest {{.CLI_ARGS | default "run"}}
+
   site:deploy:
     desc: Build and deploy the alarming.app website (task site:deploy -- --dry-run to only check)
     dir: site

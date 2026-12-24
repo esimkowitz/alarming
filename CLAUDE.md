@@ -153,7 +153,7 @@ needs existing data converted, add the SQL to the new migration and cover it in
 
 Unit tests sit next to the code as `*.test.ts`. Tests that touch the database run against real
 SQLite through `__mocks__/expo-sqlite.ts`. Don't put tests in `app/`: Expo Router treats every file
-there as a route.
+there as a route. The website's tests in `site/` use Vitest, so import from `vitest` there.
 
 ### Look
 
@@ -272,6 +272,7 @@ Available tasks from `Taskfile.yaml` are automatically indexed on session start 
 - `task test` - Run unit tests
 - `task test:swift` - Test the iOS alarm rules (no simulator needed)
 - `task site:dev` - Run the website on this computer
+- `task site:typecheck` / `task site:test` - Check the website's types, and run its tests with Vitest
 - `task db:migration -- --name <name>` - Create a migration after changing the schema
 - `task lint` / `task lint:fix` - Run Oxlint, with the Expo rules from `eslint-plugin-expo`
 - `task format` / `task format:check` - Run Oxfmt
