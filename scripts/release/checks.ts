@@ -69,8 +69,8 @@ export function findArchiveProblems(actual: ArchiveInfo, expected: ArchiveInfo):
     );
 }
 
-/** Tells xcodebuild to sign for the App Store and upload. */
-export function exportOptions(teamId: string): string {
+/** Tells xcodebuild to sign for the App Store and upload, with the profile and certificate given. */
+export function exportOptions(teamId: string, profile: string, identity: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -78,7 +78,10 @@ export function exportOptions(teamId: string): string {
   <key>method</key><string>app-store-connect</string>
   <key>destination</key><string>upload</string>
   <key>teamID</key><string>${teamId}</string>
-  <key>signingStyle</key><string>automatic</string>
+  <key>signingStyle</key><string>manual</string>
+  <key>signingCertificate</key><string>${identity}</string>
+  <key>provisioningProfiles</key>
+  <dict><key>app.alarming</key><string>${profile}</string></dict>
   <key>manageAppVersionAndBuildNumber</key><false/>
   <key>uploadSymbols</key><true/>
 </dict>
