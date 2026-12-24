@@ -1,8 +1,10 @@
 /**
  * Builds the real app from a clean copy of the last commit and uploads it to TestFlight.
  *
- * Run with `task release`, or `task release -- --dry-run` to stop before signing for the
- * App Store. See "Releasing" in CONTRIBUTING.md.
+ * The release workflow runs this with RELEASE_TAG set to the release being published. The
+ * bump workflow made that tag, so this script no longer tags anything.
+ * Run `task release -- --dry-run` to stop before signing for the App Store. See "Releasing" in
+ * CONTRIBUTING.md.
  */
 
 import { execFileSync, spawn } from 'child_process';
@@ -27,6 +29,7 @@ import { exportOptions, findArchiveProblems, findProblems, type ArchiveInfo } fr
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CHECKS = ['typecheck', 'lint', 'format:check', 'test', 'test:swift', 'doctor'];
 
+const RELEASE_TAG = process.env.RELEASE_TAG;
 const ASC_KEY_ID = process.env.ASC_KEY_ID;
 const ASC_ISSUER_ID = process.env.ASC_ISSUER_ID;
 const ASC_KEY_PATH = process.env.ASC_KEY_PATH;
@@ -105,25 +108,20 @@ function inspect(app: string): ArchiveInfo {
 }
 
 async function release() {
-  if (!dryRun) git('fetch', '--quiet', '--tags', 'origin', 'main');
-
   const { expo } = JSON.parse(git('show', 'HEAD:app.json'));
   const head = git('rev-parse', 'HEAD');
   // Goes up with every commit, and says which commit a build came from
   const build = git('rev-list', '--count', 'HEAD');
-  const tag = `v${expo.version}-${build}`;
   const keyExists = keyPath !== undefined && existsSync(keyPath);
 
   const problems = findProblems({
     dryRun,
-    branch: git('branch', '--show-current') || 'no branch',
+    tag: RELEASE_TAG,
+    appVersion: expo.version,
     uncommitted: git('status', '--porcelain')
       .split('\n')
       .filter(Boolean)
       .map((line) => line.trim().replace(/^\S+\s+/, '')),
-    head,
-    remoteHead: git('rev-parse', 'origin/main'),
-    tagExists: git('tag', '--list', tag) !== '',
     key: {
       id: ASC_KEY_ID,
       issuer: ASC_ISSUER_ID,
@@ -147,12 +145,10 @@ async function release() {
   rmSync(work, { recursive: true });
 
   if (dryRun) {
-    console.log('\nReady. Run `task release` to upload it.');
+    console.log('\nReady to upload. Set RELEASE_TAG and run it without --dry-run.');
     return;
   }
-  git('tag', tag, head);
-  git('push', '--quiet', 'origin', tag);
-  console.log(`\nUploaded and tagged as ${tag}. TestFlight shows it once Apple has processed it.`);
+  console.log(`\nUploaded ${RELEASE_TAG}. TestFlight shows it once Apple has processed it.`);
 }
 
 interface AppConfig {
@@ -182,7 +178,7 @@ async function buildAndUpload(work: string, expo: AppConfig, head: string, build
   const signIn = dryRun
     ? []
     : [
-        '-allowProvisioningUpdates',
+        // The certificate and profile are installed already, so Xcode needs no Admin access
         ...['-authenticationKeyPath', keyPath!],
         ...['-authenticationKeyID', ASC_KEY_ID!],
         ...['-authenticationKeyIssuerID', ASC_ISSUER_ID!],

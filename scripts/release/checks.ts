@@ -1,14 +1,15 @@
 /** The decisions behind `task release`, kept apart from running it so they can be tested. */
 
+import { parseTag } from './version';
+
 export interface ReleaseState {
   /** Build and check everything, but do not sign for the App Store or upload */
   dryRun: boolean;
-  branch: string;
   uncommitted: string[];
-  head: string;
-  remoteHead: string;
-  /** Whether this version and build number were released before */
-  tagExists: boolean;
+  /** The release being built, such as v1.0.0-beta.1. Its tag was made by the bump workflow. */
+  tag?: string;
+  /** The version in app.json */
+  appVersion: string;
   key: {
     id?: string;
     issuer?: string;
@@ -26,12 +27,13 @@ export function findProblems(state: ReleaseState): string[] {
   }
   if (state.dryRun) return problems;
 
-  if (state.branch !== 'main') problems.push(`Switch to main first. This is ${state.branch}.`);
-  if (state.head !== state.remoteHead) {
-    problems.push('main is not the same as on GitHub. Pull or push first.');
-  }
-  if (state.tagExists) {
-    problems.push('This commit was already released. Merge something new first.');
+  const parsed = state.tag === undefined ? undefined : parseTag(state.tag);
+  if (state.tag === undefined) {
+    problems.push('Set RELEASE_TAG to the release being built, such as v1.0.0.');
+  } else if (!parsed) {
+    problems.push(`${state.tag} is not a release tag, such as v1.0.0 or v1.0.0-beta.1.`);
+  } else if (parsed.version !== state.appVersion) {
+    problems.push(`The tag is ${parsed.version} but app.json says ${state.appVersion}.`);
   }
 
   const { id, issuer, path, exists, isInProject } = state.key;
