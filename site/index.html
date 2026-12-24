@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- part: head -->
+    <title>Alarming: Good morning. Prove it.</title>
+    <meta
+      name="description"
+      content="Alarming is an alarm clock that wants evidence. Solve a sum, match some pairs, or walk to the kettle and scan it. Then it lets you off. Now in beta for iPhone."
+    />
+    <meta property="og:title" content="Alarming: Good morning. Prove it." />
+    <meta
+      property="og:description"
+      content="Alarming is an alarm clock that wants evidence. Solve a sum, match some pairs, or walk to the kettle and scan it. Then it lets you off. Now in beta for iPhone."
+    />
+    <link rel="canonical" href="https://alarming.app/" />
+    <meta property="og:url" content="https://alarming.app/" />
+    <meta name="theme-color" content="#ffbe33" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#3d1022" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/src/home.css" />
+    <script type="module" src="/src/sums.ts"></script>
+  </head>
+  <body>
+    <div class="hero">
+      <!-- part: header -->
+      <div class="pair wrap">
+        <div>
+          <h1>Good morning. Prove it.</h1>
+          <p class="lead">
+            Alarming is an alarm clock that wants evidence. Solve a sum, match some pairs, or walk
+            to the kettle and scan it. Then it lets you off.
+          </p>
+          <!-- At launch: Apple's App Store badge, linked to /get -->
+          <a class="button" href="/beta">Join the beta</a>
+          <p class="needs">Free, for iOS 26.1 or later, with Apple’s TestFlight app</p>
+        </div>
+        <img
+          src="/src/images/clock.svg"
+          alt="A red alarm clock with bells, ringing"
+          width="620"
+          height="620"
+        />
+      </div>
+    </div>
+    <main>
+      <section class="band scan">
+        <div class="pair wrap">
+          <div>
+            <h2>The off switch is in the kitchen</h2>
+            <p>
+              Stick a code on the kettle, the bathroom mirror or the front door. When the alarm
+              goes, that’s where you’re going too.
+            </p>
+          </div>
+          <div class="phone" aria-hidden="true">
+            <div class="screen scan-screen">
+              <div class="status"><span>Last one</span><span>Rings in 0:41</span></div>
+              <p class="title">Go and find<br /><b>the kettle</b></p>
+              <img src="/src/images/kettle.svg" alt="" width="310" height="310" />
+              <p class="hint">Then point your phone at its code.</p>
+              <div class="actions">
+                <span class="pill">Turn on the light</span><span>Code missing?</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="band choices">
+        <div class="wrap">
+          <h2>Or pick another way up</h2>
+          <p>Do one, or line up three.</p>
+        </div>
+        <ul>
+          <li class="math">
+            <svg width="40" height="40" viewBox="0 0 28 28" aria-hidden="true">
+              <path d="M4 8h8M8 4v8M16 17h8M5 16l6 6M11 16l-6 6M17 8h7" />
+            </svg>
+            <div>
+              <h3>Math</h3>
+              <p>A few sums before coffee</p>
+            </div>
+          </li>
+          <li class="code">
+            <svg width="40" height="40" viewBox="0 0 28 28" aria-hidden="true">
+              <path d="M4 10V4h6M18 4h6v6M24 18v6h-6M10 24H4v-6M10 10h3v3h-3zM16 16h2v2h-2z" />
+            </svg>
+            <div>
+              <h3>Scan</h3>
+              <p>A code, far from your pillow</p>
+            </div>
+          </li>
+          <li class="memory">
+            <svg width="40" height="40" viewBox="0 0 28 28" aria-hidden="true">
+              <path
+                d="M6 4h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM18 16h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2zM17 5h6v6h-6zM5 17h6v6H5z"
+              />
+            </svg>
+            <div>
+              <h3>Memory</h3>
+              <p>Six pairs, one eye open</p>
+            </div>
+          </li>
+          <li class="tag">
+            <svg width="40" height="40" viewBox="0 0 28 28" aria-hidden="true">
+              <path d="M7 9q4 5 0 10M13 6q7 8 0 16M19 3q10 11 0 22" />
+            </svg>
+            <div>
+              <h3>Tap a tag</h3>
+              <p>A small sticker in another room</p>
+            </div>
+          </li>
+        </ul>
+      </section>
+      <section class="band focus">
+        <div class="pair wrap">
+          <div>
+            <h2>It starts out as blurry as you do</h2>
+            <p>
+              At first you see everything twice. Each right answer pulls the picture together, and
+              the screen cools from alarm yellow to morning blue.
+            </p>
+          </div>
+          <div class="phone">
+            <div
+              class="screen sums"
+              data-solved="0"
+              role="group"
+              aria-label="Try the math challenge"
+            >
+              <div class="status">
+                <span class="to-go">Three to go</span><span aria-hidden="true">Rings in 0:48</span>
+              </div>
+              <div class="sum" aria-live="polite">
+                <p class="question">17 + 8</p>
+                <p class="answer"></p>
+                <p class="hint">Every right answer makes the sums sharper.</p>
+              </div>
+              <div class="keys">
+                <button type="button" value="1">1</button>
+                <button type="button" value="2">2</button>
+                <button type="button" value="3">3</button>
+                <button type="button" value="4">4</button>
+                <button type="button" value="5">5</button>
+                <button type="button" value="6">6</button>
+                <button type="button" value="7">7</button>
+                <button type="button" value="8">8</button>
+                <button type="button" value="9">9</button>
+                <button type="button" value="delete" aria-label="Delete">⌫</button>
+                <button type="button" value="0">0</button>
+                <button type="button" value="check" aria-label="Check answer">OK</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="band check">
+        <div class="pair wrap">
+          <div>
+            <h2>Back in bed? Not for long.</h2>
+            <p>
+              Alarming can check on you a few minutes after you stop it. One tap says you’re up. Say
+              nothing, and it rings again.
+            </p>
+          </div>
+          <div class="phone" aria-hidden="true">
+            <div class="screen check-screen">
+              <p class="title">Still up?</p>
+              <p class="explanation">
+                It’s been 5 minutes. If you don’t answer, the alarm rings again in 52 seconds.
+              </p>
+              <img src="/src/images/clock-one-eye-open.svg" alt="" width="520" height="520" />
+              <span class="pill">I’m up</span>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div class="band extras">
+        <div class="wrap">
+          <section>
+            <h3>Quiet phone, loud alarm</h3>
+            <p>
+              Your alarms ring in silent mode and in a Focus, so the phone can stay quiet all night.
+            </p>
+          </section>
+          <section>
+            <h3>Gentle, then not</h3>
+            <p>Choose how loud each alarm gets, and let it build up slowly.</p>
+          </section>
+          <section>
+            <h3>Snooze runs out</h3>
+            <p>
+              You decide how long it lasts and how often you get it. After that, it’s time to get
+              up.
+            </p>
+          </section>
+        </div>
+      </div>
+      <section class="band private">
+        <div class="pair wrap">
+          <img src="/src/images/clock-asleep.svg" alt="" width="400" height="400" />
+          <div>
+            <h2 class="sharp">We don’t know how you sleep</h2>
+            <p>
+              There’s no account, no ads and no tracking. Your alarms and your history are stored on
+              your phone, and we never receive them.
+            </p>
+            <a href="/privacy">Read the privacy policy</a>
+          </div>
+        </div>
+      </section>
+      <section class="band end">
+        <div class="wrap">
+          <img src="/src/images/clock-one-eye-open.svg" alt="" width="240" height="240" />
+          <h2 class="sharp">See you in the morning</h2>
+          <!-- At launch: the App Store badge again, and a link to /donate -->
+          <a class="button" href="/beta">Join the beta</a>
+          <p>Alarming is free and open source.</p>
+        </div>
+      </section>
+    </main>
+    <!-- part: footer -->
+  </body>
+</html>
