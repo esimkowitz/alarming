@@ -7,11 +7,23 @@ import {
   type AudioPlayer,
 } from 'expo-audio';
 import { memo, useCallback, useEffect, useState } from 'react';
-import { FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  FlatList,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import Colors, { Brand } from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
+import { belowSideStatus } from '@/constants/Layout';
 import { testAlarm } from '@/lib/scheduling';
 import { SOUNDS, type SoundOption } from '@/lib/sounds';
 import { count } from '@/lib/utils/time';
@@ -72,8 +84,19 @@ export function SoundPicker({ soundId, volume, onChange }: SoundPickerProps) {
 
   const rowHeight = Math.round(60 * Math.min(window.fontScale, 1.6));
 
-  // With very large text, what is above the list would leave no room for it
-  const scrollsTogether = !isWide && window.fontScale > 1.6;
+  // How far the page scrolls before the play button leaves it
+  const [playerTop, setPlayerTop] = useState(Infinity);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const onScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) =>
+    setIsScrolled(nativeEvent.contentOffset.y > playerTop - paddingTop);
+
+  const playButton = (size: number) => (
+    <PlayButton
+      size={size}
+      isPlaying={isPlaying}
+      onPress={() => (isPlaying ? stop() : play(soundId))}
+    />
+  );
 
   const top = (
     <View style={[styles.chosen, { width, paddingTop }]}>
@@ -89,30 +112,18 @@ export function SoundPicker({ soundId, volume, onChange }: SoundPickerProps) {
       <Text style={[styles.length, { color: colors.text }]}>
         Lasts {count(sound.seconds, 'second')}, then repeats
       </Text>
-      <View style={styles.player}>
-        <Pressable
-          style={({ pressed }) => [styles.play, pressed && styles.pressed]}
-          onPress={() => (isPlaying ? stop() : play(soundId))}
-          accessibilityRole="button"
-          accessibilityLabel={isPlaying ? 'Stop' : 'Play'}
-        >
-          <Svg width={26} height={26} viewBox="0 0 26 26">
-            <Path
-              d={isPlaying ? 'M5 5h16v16H5z' : 'M8 3l15 10L8 23z'}
-              fill="#fff"
-              stroke="#fff"
-              strokeWidth={2}
-              strokeLinejoin="round"
-            />
-          </Svg>
-        </Pressable>
+      <View
+        style={styles.player}
+        onLayout={({ nativeEvent }) => setPlayerTop(nativeEvent.layout.y)}
+      >
+        {playButton(64)}
         <SoundShape shape={sound.shape} width={width - 130} height={64} color={colors.text} />
       </View>
       <VolumeRow volume={volume} onChange={(value) => onChange({ volume: value })} />
       {VOLUME_HINT && (
         <Text style={[styles.volumeHint, { color: colors.text }]}>{VOLUME_HINT}</Text>
       )}
-      {Platform.OS === 'ios' && <OutlineButton title="Ring a test" onPress={test} />}
+      {Platform.OS === 'ios' && <OutlineButton title="Test alarm" onPress={test} />}
     </View>
   );
 
@@ -123,12 +134,12 @@ export function SoundPicker({ soundId, volume, onChange }: SoundPickerProps) {
           {top}
         </ScrollView>
       )}
-      {!isWide && !scrollsTogether && top}
       <FlatList
         // It cannot change where it starts later
-        key={String(scrollsTogether)}
+        key={String(isWide)}
         style={styles.list}
-        ListHeaderComponent={scrollsTogether ? top : undefined}
+        ListHeaderComponent={isWide ? undefined : top}
+        onScroll={isWide ? undefined : onScroll}
         data={SOUNDS}
         keyExtractor={(item) => item.value}
         renderItem={({ item }) => (
@@ -140,7 +151,7 @@ export function SoundPicker({ soundId, volume, onChange }: SoundPickerProps) {
             onPress={pick}
           />
         )}
-        {...(!scrollsTogether && {
+        {...(isWide && {
           getItemLayout: (_: unknown, index: number) => ({
             length: rowHeight,
             offset: rowHeight * index,
@@ -152,6 +163,52 @@ export function SoundPicker({ soundId, volume, onChange }: SoundPickerProps) {
         contentInsetAdjustmentBehavior="never"
         contentContainerStyle={{ paddingBottom: insets.bottom + 12 }}
       />
+      {!isWide && (
+        <>
+          {/* Keeps the list clear of the back button and the status icons */}
+          <View
+            style={[styles.cover, { height: paddingTop, backgroundColor: colors.background }]}
+            pointerEvents="none"
+          />
+          {insets.right > 0 && (
+            <View
+              style={[
+                styles.sideCover,
+                {
+                  width: insets.right,
+                  height: belowSideStatus(false),
+                  backgroundColor: colors.background,
+                },
+              ]}
+              pointerEvents="none"
+            />
+          )}
+          {isScrolled && (
+            <Animated.View
+              style={[
+                styles.bar,
+                {
+                  top: paddingTop,
+                  right: insets.right,
+                  backgroundColor: colors.background,
+                  borderBottomColor: colors.separator,
+                },
+              ]}
+              entering={FadeIn.duration(150)}
+              exiting={FadeOut.duration(150)}
+            >
+              {playButton(44)}
+              <Text
+                style={[styles.barName, { color: colors.text }]}
+                maxFontSizeMultiplier={1.6}
+                numberOfLines={1}
+              >
+                {sound.label}
+              </Text>
+            </Animated.View>
+          )}
+        </>
+      )}
     </View>
   );
 }
@@ -203,6 +260,39 @@ function usePreview(volume: number) {
   };
 
   return { isPlaying, play, stop };
+}
+
+interface PlayButtonProps {
+  size: number;
+  isPlaying: boolean;
+  onPress: () => void;
+}
+
+function PlayButton({ size, isPlaying, onPress }: PlayButtonProps) {
+  const iconSize = Math.round(size * 0.4);
+
+  return (
+    <Pressable
+      style={({ pressed }) => [
+        styles.play,
+        { width: size, height: size, borderRadius: size / 2 },
+        pressed && styles.pressed,
+      ]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={isPlaying ? 'Stop' : 'Play'}
+    >
+      <Svg width={iconSize} height={iconSize} viewBox="0 0 26 26">
+        <Path
+          d={isPlaying ? 'M5 5h16v16H5z' : 'M8 3l15 10L8 23z'}
+          fill="#fff"
+          stroke="#fff"
+          strokeWidth={2}
+          strokeLinejoin="round"
+        />
+      </Svg>
+    </Pressable>
+  );
 }
 
 interface SoundRowProps {
@@ -287,12 +377,35 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   play: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Brand.red,
+  },
+  cover: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+  },
+  sideCover: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+  },
+  bar: {
+    position: 'absolute',
+    left: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 24,
+    paddingBottom: 8,
+    borderBottomWidth: 2,
+  },
+  barName: {
+    flex: 1,
+    fontFamily: Fonts.bold,
+    fontSize: 21,
   },
   pressed: {
     opacity: 0.6,
