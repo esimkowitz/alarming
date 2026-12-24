@@ -283,6 +283,9 @@ Available tasks from `Taskfile.yaml` are automatically indexed on session start 
 real app. Only `task release` builds the real one. Never run `task release` without being asked:
 it uploads to TestFlight. `task release -- --dry-run` is safe.
 
+Run only the checks for what changed, as CI does: `lint:swift` and `test:swift` for Swift, `lint:kotlin` for Kotlin,
+and `site:typecheck` and `site:test` for `site/`. The other checks always run.
+
 ### MCP Servers (IMPORTANT)
 
 Available MCP tools:

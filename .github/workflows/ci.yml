@@ -25,23 +25,54 @@ jobs:
       # actionlint 1.7.12 still has v2's inputs for this action, so skip it. v3 takes client-id.
       - run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color -ignore 'actions/create-github-app-token@v3'
 
+  # The Swift and Kotlin checks only run when something they read has changed. A release runs everything.
+  # deploy-site.yml does the same for the checks of the website.
+  choose:
+    name: choose checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tasks: ${{ steps.choose.outputs.tasks }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: choose
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # A pull request is checked out as a merge, whose first parent is the base branch
+          case "$EVENT" in
+            pull_request) base='HEAD^1' ;;
+            push) base="$BEFORE" ;;
+            *) base='' ;;
+          esac
+          # Without something to compare with, everything counts as changed
+          if [[ -n "$base" ]] && files=$(git diff --name-only --no-renames "$base" HEAD); then
+            changed() { grep -qE "^($1|Taskfile\.yaml$|\.github/workflows/ci\.yml$)" <<< "$files"; }
+          else
+            changed() { true; }
+          fi
+
+          tasks=(typecheck lint format:check test generate:check doctor)
+          if changed 'packages/expo-alarm/(ios/|Package\.swift$|\.swift-format$)'; then
+            tasks+=(lint:swift test:swift)
+          fi
+          if changed 'packages/expo-alarm/android/|\.editorconfig$'; then
+            tasks+=(lint:kotlin)
+          fi
+          echo "tasks=$(jq -cn '$ARGS.positional' --args "${tasks[@]}")" | tee -a "$GITHUB_OUTPUT"
+
   check:
     name: ${{ matrix.task }}
+    needs: choose
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        task:
-          - typecheck
-          - lint
-          - lint:swift
-          - lint:kotlin
-          - format:check
-          - test
-          - test:swift
-          - generate:check
-          - doctor
+        task: ${{ fromJSON(needs.choose.outputs.tasks) }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
