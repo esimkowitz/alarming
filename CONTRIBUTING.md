@@ -129,6 +129,10 @@ anything. Add `--write` to set it in `app.json`.
    base64 -i ~/.appstoreconnect/AuthKey_XXXXXXXXXX.p8 | gh secret set ASC_KEY_P8
    ```
 
+6. In the [developer portal](https://developer.apple.com/account/resources/identifiers/list), turn on
+   NFC Tag Reading for `app.alarming`. That makes its App Store profile invalid, so generate and
+   download it again before setting `IOS_PROFILE`. For `app.alarming.dev`, Xcode does this by itself.
+
 The key can publish the app, so treat it like a password. Keep the file outside this project.
 
 To upload from your own machine, which is only for emergencies, set `RELEASE_TAG` to a release

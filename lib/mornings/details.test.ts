@@ -238,6 +238,7 @@ describe('per challenge', () => {
     expect(isOften(scans(3, 1, 'codeMissing'), scans(7, 4))).toBe(true);
     expect(isOften(scans(3, 1, 'codeMissing'), scans(8, 4))).toBe(false);
     expect(isOften(scans(5, 1, 'cameraOff'))).toBe(false);
+    expect(isOften(scans(3, 1, 'tagMissing'))).toBe(true);
   });
 });
 

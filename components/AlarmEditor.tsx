@@ -4,11 +4,19 @@ import { Alert, Platform, ScrollView, StyleSheet, Text, TextInput, View } from '
 
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
+import { lacksCode } from '@/lib/challenges/scan';
 import { useAlarmsStore } from '@/lib/stores/alarms';
 import { useChallengeChoiceStore } from '@/lib/stores/challengeChoice';
 import { useSettingsStore } from '@/lib/stores/settings';
 import { useSoundChoiceStore } from '@/lib/stores/soundChoice';
-import { alarmDefaults, NEW_ALARM, type Alarm, type AlarmForm } from '@/lib/types';
+import { useTargetsStore } from '@/lib/stores/targets';
+import {
+  alarmDefaults,
+  NEW_ALARM,
+  type Alarm,
+  type AlarmForm,
+  type ChallengeType,
+} from '@/lib/types';
 import { describeDays } from '@/lib/utils/nextAlarm';
 import { MIN_VOLUME } from '@/lib/utils/volume';
 import { AlarmRows } from './AlarmRows';
@@ -93,10 +101,27 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
     router.back();
   };
 
+  const openChallenge = (type: ChallengeType) => {
+    useChallengeChoiceStore.getState().open({ challenges: form.challenges });
+    router.push({ pathname: '/alarm/challenge', params: { type } });
+  };
+
   const isSaving = useRef(false);
   const save = async () => {
     // It can wait for an answer about the camera
     if (isSaving.current) return;
+
+    const { targets } = useTargetsStore.getState();
+    const unfinished = form.challenges.find((challenge) => lacksCode(challenge, targets));
+    if (unfinished) {
+      const thing = unfinished.type === 'nfc' ? 'tag' : 'code';
+      Alert.alert(`This alarm has no ${thing}`, `Choose the ${thing} that stops it first.`, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: `Choose a ${thing}`, onPress: () => openChallenge(unfinished.type) },
+      ]);
+      return;
+    }
+
     isSaving.current = true;
     const needsCamera = form.challenges.some(({ type }) => type === 'qr');
     const goOn = !needsCamera || (await checkCamera());
@@ -152,10 +177,7 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
         </Text>
         <ChallengeTiles
           challenges={form.challenges}
-          onOpen={(type) => {
-            useChallengeChoiceStore.getState().open({ challenges: form.challenges });
-            router.push({ pathname: '/alarm/challenge', params: { type } });
-          }}
+          onOpen={openChallenge}
           onAdd={() => {
             useChallengeChoiceStore.getState().open({ challenges: form.challenges });
             router.push('/alarm/challenges');

@@ -83,6 +83,9 @@ importers:
       react-native:
         specifier: 0.88.2
         version: 0.88.2(@babel/core@7.28.6)(@react-native/metro-config@0.88.2(@babel/core@7.28.6))(@types/react@19.3.4)(react@19.3.0)
+      react-native-nfc-manager:
+        specifier: 4.3.1
+        version: 4.3.1(@expo/config-plugins@58.0.15(typescript@6.0.3))(react-native@0.88.2(@babel/core@7.28.6)(@react-native/metro-config@0.88.2(@babel/core@7.28.6))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
       react-native-reanimated:
         specifier: ~4.7.1
         version: 4.7.1(react-native-worklets@0.13.3(@babel/core@7.28.6)(@react-native/metro-config@0.88.2(@babel/core@7.28.6))(react-native@0.88.2(@babel/core@7.28.6)(@react-native/metro-config@0.88.2(@babel/core@7.28.6))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.28.6)(@react-native/metro-config@0.88.2(@babel/core@7.28.6))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
@@ -5387,6 +5390,16 @@ packages:
     peerDependencies:
       react: '*'
       react-native: '*'
+
+  react-native-nfc-manager@4.3.1:
+    resolution: {integrity: sha512-/aOmqEPZ/urMZe8eKvZRUOIYSKJxj4kzwNmNhTIvpV2I+qzxVvPHMmMUpRL5Va1Z3pnbPbVk2wa+GYjGRg7G5Q==}
+    peerDependencies:
+      '@expo/config-plugins': '*'
+      react: '>=18.2'
+      react-native: '>=0.76'
+    peerDependenciesMeta:
+      '@expo/config-plugins':
+        optional: true
 
   react-native-reanimated@4.7.1:
     resolution: {integrity: sha512-HviDFSZ6V4KTRsrLS6hRbBJ4j63l/L8a5az0EoWdJwaMLYnBNyYISTDxwXpEYkMbAbLzCMCviIdiOxXHYQWcNA==}
@@ -12391,6 +12404,13 @@ snapshots:
     dependencies:
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.28.6)(@react-native/metro-config@0.88.2(@babel/core@7.28.6))(@types/react@19.3.4)(react@19.3.0)
+
+  react-native-nfc-manager@4.3.1(@expo/config-plugins@58.0.15(typescript@6.0.3))(react-native@0.88.2(@babel/core@7.28.6)(@react-native/metro-config@0.88.2(@babel/core@7.28.6))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0):
+    dependencies:
+      react: 19.3.0
+      react-native: 0.88.2(@babel/core@7.28.6)(@react-native/metro-config@0.88.2(@babel/core@7.28.6))(@types/react@19.3.4)(react@19.3.0)
+    optionalDependencies:
+      '@expo/config-plugins': 58.0.15(typescript@6.0.3)
 
   react-native-reanimated@4.7.1(react-native-worklets@0.13.3(@babel/core@7.28.6)(@react-native/metro-config@0.88.2(@babel/core@7.28.6))(react-native@0.88.2(@babel/core@7.28.6)(@react-native/metro-config@0.88.2(@babel/core@7.28.6))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.28.6)(@react-native/metro-config@0.88.2(@babel/core@7.28.6))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0):
     dependencies:

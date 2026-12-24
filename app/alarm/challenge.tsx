@@ -5,11 +5,11 @@ import Svg, { Path } from 'react-native-svg';
 
 import { BigButton } from '@/components/BigButton';
 import { ChallengeIcon } from '@/components/ChallengeIcon';
-import { CHALLENGE_KINDS } from '@/components/challenges';
 import { DeleteRow } from '@/components/DeleteRow';
 import { OutlineButton } from '@/components/OutlineButton';
 import { SettingRow } from '@/components/SettingRow';
 import { Select } from '@/components/ui';
+import { useAddTag } from '@/components/useAddTag';
 import { useColorScheme } from '@/components/useColorScheme';
 import { usePageLayout } from '@/components/usePageLayout';
 import Colors from '@/constants/Colors';
@@ -17,8 +17,9 @@ import { displayText, Fonts } from '@/constants/Fonts';
 import { belowSideStatus } from '@/constants/Layout';
 import { PLACES, putChallenge, removeChallenge } from '@/lib/challenges/choose';
 import { CHALLENGE_INFO } from '@/lib/challenges/info';
-import { codesOf, scannable, withCode } from '@/lib/challenges/scan';
+import { codesFor, lacksCode, withCode } from '@/lib/challenges/scan';
 import { kindOf } from '@/lib/codes/describe';
+import { canReadTags } from '@/lib/codes/readTag';
 import { useTargetsStore } from '@/lib/stores';
 import { useChallengeChoiceStore } from '@/lib/stores/challengeChoice';
 import { useNewCodeStore } from '@/lib/stores/newCode';
@@ -58,13 +59,18 @@ export default function ChallengeSettingsScreen() {
   };
   const leave = () => (from === 'list' ? router.dismiss(2) : router.back());
 
-  const codes = type === 'qr' ? scannable(allCodes) : [];
-  const needsCode = type === 'qr' && codesOf(challenge, allCodes).length === 0;
+  const codes = codesFor(type, allCodes);
+  const needsCode = lacksCode(challenge, allCodes);
+  const isTag = type === 'nfc';
+  // Such as an iPad with the alarms of an iPhone
+  const canAdd = !isTag || canReadTags;
+  const addTag = useAddTag();
   const isAddingCode = useRef(false);
   const addCode = () => {
     isAddingCode.current = true;
     useNewCodeStore.setState({ addedId: null });
-    router.push('/code/new');
+    if (isTag) void addTag();
+    else router.push({ pathname: '/code/new', params: { purpose: 'scan' } });
   };
   // Coming back with a new code, which is the one that was wanted. One added in Settings is not.
   useFocusEffect(
@@ -136,11 +142,21 @@ export default function ChallengeSettingsScreen() {
       ))}
       {needsCode && (
         <Text style={[styles.needsCode, { color: colors.text, marginRight: insets.right + 24 }]}>
-          You need a code first. Use one that’s already on something at home, or print your own.
+          {!isTag
+            ? 'You need a code first. Use one that’s already on something at home, or print your own.'
+            : canAdd
+              ? 'You need a tag first. Stick it somewhere you have to stand up to reach, then add it.'
+              : 'This device can’t read tags. Remove this challenge to save the alarm.'}
         </Text>
       )}
       <View style={[styles.rows, { paddingRight: insets.right + 24 }]}>
-        {codes.length > 0 && <SettingRow label="Use a new code" opens="screen" onPress={addCode} />}
+        {codes.length > 0 && canAdd && (
+          <SettingRow
+            label={isTag ? 'Use a new tag' : 'Use a new code'}
+            opens="screen"
+            onPress={addCode}
+          />
+        )}
         {others > 0 && (
           <Select
             label="When you do it"
@@ -167,7 +183,7 @@ export default function ChallengeSettingsScreen() {
 
   const actions = (
     <View style={styles.actions}>
-      {CHALLENGE_KINDS[type].isBuilt && !needsCode && (
+      {!needsCode && (
         <OutlineButton
           title="Try it"
           onPress={() =>
@@ -179,7 +195,7 @@ export default function ChallengeSettingsScreen() {
         />
       )}
       {needsCode ? (
-        <BigButton title="Add a code" onPress={addCode} />
+        canAdd && <BigButton title={isTag ? 'Add a tag' : 'Add a code'} onPress={addCode} />
       ) : (
         <BigButton
           title={isNew ? 'Add to alarm' : 'Done'}

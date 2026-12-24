@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import { useNavigationState } from 'expo-router/react-navigation';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { CodeNameInput } from '@/components/CodeNameInput';
 import { HeaderButton } from '@/components/HeaderButton';
@@ -11,10 +12,17 @@ import { displayText, Fonts } from '@/constants/Fonts';
 import { useTargetsStore } from '@/lib/stores';
 import { useNewCodeStore } from '@/lib/stores/newCode';
 
+const HEADLINES = {
+  scan: 'What did you scan?',
+  print: 'Where will it go?',
+  tag: 'Where’s the tag?',
+};
+
 export default function NameCodeScreen() {
   const router = useRouter();
   const navigation = useNavigation();
-  const { from } = useLocalSearchParams<{ from: 'scan' | 'print' }>();
+  const { from } = useLocalSearchParams<{ from: 'scan' | 'print' | 'tag' }>();
+  const isFirst = useNavigationState((state) => state.index) === 0;
   const colors = Colors[useColorScheme()];
   const { insets, paddingTop } = usePageLayout();
   const [code] = useState(() => useNewCodeStore.getState().code);
@@ -37,6 +45,10 @@ export default function NameCodeScreen() {
 
   return (
     <>
+      {/* A tag for an alarm comes straight here, and then iOS shows no way back */}
+      {Platform.OS === 'ios' && isFirst && (
+        <HeaderButton title="Cancel" onPress={() => router.back()} />
+      )}
       <HeaderButton title="Save" onPress={save} disabled={!name.trim()} />
       <ScrollView
         style={{ backgroundColor: colors.background }}
@@ -54,7 +66,7 @@ export default function NameCodeScreen() {
           style={[styles.headline, { color: colors.text }]}
           maxFontSizeMultiplier={1.2}
         >
-          {from === 'print' ? 'Where will it go?' : 'What did you scan?'}
+          {HEADLINES[from]}
         </Text>
         <CodeNameInput autoFocus value={name} onChangeText={setName} onSubmitEditing={save} />
         <Text style={[styles.words, { color: colors.text }]}>
