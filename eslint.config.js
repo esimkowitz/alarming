@@ -12,6 +12,7 @@ module.exports = defineConfig([
       'dist/',
       '**/*.generated.ts',
       '**/build/',
+      '**/.cloudflare/',
     ],
   },
 ]);

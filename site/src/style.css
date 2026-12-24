@@ -1,0 +1,205 @@
+@font-face {
+  font-family: 'Bagel Fat One';
+  src: url('./fonts/BagelFatOne-Regular.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  src: url('./fonts/AtkinsonHyperlegibleNext-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  src: url('./fonts/AtkinsonHyperlegibleNext-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* The app's palette, from constants/Colors.ts */
+:root {
+  --background: #a6e6e0;
+  --text: #2e1d26;
+  --link: #a81e3c;
+  --line: #5fafae;
+  --button: #2e1d26;
+  --button-text: #fff;
+  --ghost-red: #ee4438;
+  --ghost-teal: #1e93a5;
+  --display: 'Bagel Fat One', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0b2a33;
+    --text: #e3f6f3;
+    --link: #ff9b8a;
+    --line: #2f6472;
+    --button: #ffbe33;
+    --button-text: #2e1d26;
+    --ghost-teal: #2fa5b8;
+  }
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  min-width: 320px;
+  background: var(--background);
+  color: var(--text);
+  font:
+    1.125rem/1.45 'Atkinson Hyperlegible Next',
+    system-ui,
+    sans-serif;
+}
+img,
+svg {
+  display: block;
+}
+a {
+  color: inherit;
+}
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+h1,
+h2,
+h3 {
+  font: 400 1em/1.04 var(--display);
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 73rem;
+  margin-inline: auto;
+  padding-inline: 1.5rem;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 4.5rem;
+  padding: 0.5rem 2.25rem;
+  border-radius: 2.25rem;
+  background: var(--button);
+  color: var(--button-text);
+  font: 1.5625rem/1.1 var(--display);
+  text-decoration: none;
+}
+
+/* Header and footer, the same on every page */
+.site-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding-top: 1.25rem;
+}
+.site-header a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 700;
+}
+.site-header .brand {
+  gap: 0.5rem;
+  font: 1.625rem/1 var(--display);
+  text-decoration: none;
+}
+.site-footer {
+  padding-block: 1.25rem 1.75rem;
+}
+.site-footer div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.75rem;
+  padding-top: 0.875rem;
+  border-top: 2px solid var(--line);
+}
+.site-footer :is(a, span) {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+/* Support, privacy and terms: questions on the left, answers on the right */
+.article {
+  padding-block: 3.25rem 2.5rem;
+}
+.article a {
+  color: var(--link);
+  font-weight: 700;
+}
+.article h1 {
+  font-size: clamp(2.875rem, 6.4vw, 5.25rem);
+}
+.article .intro {
+  max-width: 33em;
+  margin-block: 1.375rem 2.75rem;
+  font-size: 1.375rem;
+  line-height: 1.5;
+}
+.article section {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 0.5rem 3rem;
+  padding-block: 1.375rem 1.5rem;
+  border-top: 2px solid var(--line);
+}
+.article h2 {
+  font:
+    700 1.4375rem/1.3 'Atkinson Hyperlegible Next',
+    system-ui,
+    sans-serif;
+}
+.article section p {
+  font-size: 1.1875rem;
+  line-height: 1.55;
+}
+.article section p + p {
+  margin-top: 0.75rem;
+}
+
+/* Page not found: always night, as everyone is asleep */
+.night {
+  --background: #0b2a33;
+  --text: #e3f6f3;
+  --line: #2f6472;
+  --button: #ffbe33;
+  --button-text: #2e1d26;
+  color-scheme: dark;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+.night main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 3rem 4.5rem;
+  align-items: center;
+  padding-block: 2.5rem;
+}
+.night h1 {
+  font-size: clamp(3.5rem, 7.6vw, 6.25rem);
+}
+.night main p {
+  margin-block: 1.5rem 2rem;
+  font-size: 1.375rem;
+}
+.night main > img {
+  width: min(440px, 90%);
+  height: auto;
+  justify-self: center;
+}
