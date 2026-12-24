@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "singleQuote": true,
+  "trailingComma": "es5",
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "node_modules/",
+    ".expo/",
+    "android/",
+    "ios/",
+    "dist/",
+    "*.lock",
+    "*.log",
+    "lib/*.generated.ts",
+    "lib/db/*.generated.ts",
+    "lib/db/migrations/meta/",
+    "pnpm-lock.yaml",
+    "packages/expo-alarm/build/"
+  ]
+}

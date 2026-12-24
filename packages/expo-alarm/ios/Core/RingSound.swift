@@ -40,7 +40,8 @@ struct RingSound: Hashable, Sendable {
 extension AlarmPlan {
     /// For the alarm itself and after a snooze.
     var firstSound: RingSound {
-        RingSound(source: sound, volume: min(100, max(RingSound.quietest, volume)), fadeInSeconds: max(0, fadeInSeconds))
+        RingSound(
+            source: sound, volume: min(100, max(RingSound.quietest, volume)), fadeInSeconds: max(0, fadeInSeconds))
     }
 
     /// Without a fade, for when a challenge was ignored.

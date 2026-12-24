@@ -1,9 +1,9 @@
 package expo.modules.alarm
 
 import android.content.Context
+import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
-import expo.modules.kotlin.Promise
 
 class ExpoAlarmModule : Module() {
     private val context: Context

@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import ExpoAlarmCore
 
 private let day: TimeInterval = 86_400
@@ -12,12 +13,12 @@ private func plan(repeats: [Int] = [], challenges: Int = 0, check: Int = 0) -> A
 
 private let everyDay = [0, 1, 2, 3, 4, 5, 6]
 
-private extension [AlarmEffect] {
-    var log: [WakeEvent] {
+extension [AlarmEffect] {
+    fileprivate var log: [WakeEvent] {
         compactMap { if case .log(let event) = $0 { event } else { nil } }
     }
 
-    var kinds: [WakeEvent.Kind] { log.map(\.kind) }
+    fileprivate var kinds: [WakeEvent.Kind] { log.map(\.kind) }
 }
 
 @Suite struct WritingDownAMorning {
@@ -196,8 +197,9 @@ private extension [AlarmEffect] {
     }
 
     @Test func recordsSavedBeforeTheLogExisted() throws {
-        var saved = try JSONSerialization.jsonObject(
-            with: JSONEncoder().encode(made(plan(repeats: everyDay)))) as! [String: Any]
+        var saved =
+            try JSONSerialization.jsonObject(
+                with: JSONEncoder().encode(made(plan(repeats: everyDay)))) as! [String: Any]
         saved["morning"] = nil
         saved["loggedUntil"] = nil
         let old = try JSONDecoder().decode(AlarmRecord.self, from: JSONSerialization.data(withJSONObject: saved))
