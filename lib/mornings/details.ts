@@ -143,7 +143,7 @@ export interface ChallengeStats {
   mistakes: number | null;
   checks: { missed: number; of: number };
   fallbacks: number;
-  /** Reprinting or moving it would help */
+  /** Or the tag. Replacing or moving it would help. */
   codeIsOftenMissing: boolean;
 }
 
@@ -152,7 +152,9 @@ const LEVELS: (ChallengeLevel | null)[] = [null, 'easy', 'medium', 'hard'];
 
 /** Only looks back a little, so that it goes away once the code is found again. */
 const isOftenMissing = (solved: Solved[]) =>
-  solved.slice(-10).filter(({ fallback }) => fallback === 'codeMissing').length >= 3;
+  solved
+    .slice(-10)
+    .filter(({ fallback }) => fallback === 'codeMissing' || fallback === 'tagMissing').length >= 3;
 
 export function perChallenge(mornings: MorningDetails[]): ChallengeStats[] {
   return TYPES.flatMap((type) =>

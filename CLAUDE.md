@@ -214,6 +214,14 @@ page. It fails on a license it does not know. Native libraries that no npm packa
 const colors = Colors[useColorScheme()];
 ```
 
+### NFC Tags
+
+A tag is known by its factory number (`lib/codes/tags.ts`), so nothing is written to it. `readTag()` in
+`lib/codes/readTag.ts` opens Apple's sheet, for adding a tag and for the challenge. The sheet only makes the app
+inactive, not a background app, so the engine does not count it as leaving. iOS closes it after a minute, so a
+page below it always needs a way to open it again. `canReadTags` hides tags on iPad, and on Android until it has a
+screen of its own. The simulator cannot read tags and shows the way out instead.
+
 ## Adding New Features
 
 ### New Screen

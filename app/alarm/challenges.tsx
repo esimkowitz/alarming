@@ -6,10 +6,11 @@ import { useColorScheme } from '@/components/useColorScheme';
 import Colors from '@/constants/Colors';
 import { placeOf } from '@/lib/challenges/choose';
 import { CHALLENGE_INFO } from '@/lib/challenges/info';
+import { canReadTags } from '@/lib/codes/readTag';
 import { useChallengeChoiceStore } from '@/lib/stores/challengeChoice';
 import type { ChallengeType } from '@/lib/types';
 
-const TYPES: ChallengeType[] = ['math', 'qr', 'memory', 'nfc'];
+const TYPES: ChallengeType[] = ['math', 'qr', 'memory', ...(canReadTags ? ['nfc' as const] : [])];
 
 /** All challenges. Each one opens its own page, which adds it to the alarm. */
 export default function ChallengesScreen() {

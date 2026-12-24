@@ -116,6 +116,13 @@
           "recordAudioAndroid": false
         }
       ],
+      [
+        "react-native-nfc-manager",
+        {
+          "nfcPermission": "Alarming reads the tags that turn off your alarms.",
+          "includeNdefEntitlement": false
+        }
+      ],
       "expo-router",
       "expo-asset"
     ],

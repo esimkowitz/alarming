@@ -30,6 +30,7 @@ Under Settings, choose what you'll be sent to find:
 
 - Scan any barcode or QR code you have at home
 - Make a QR code to print and stick up
+- Add an NFC tag by holding your iPhone to it
 
 ### Snooze Control
 
