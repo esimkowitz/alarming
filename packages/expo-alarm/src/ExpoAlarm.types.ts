@@ -47,6 +47,16 @@ export interface AlarmSession {
 
 export type AuthorizationStatus = 'notDetermined' | 'authorized' | 'denied';
 
+/** `unavailable` if the phone cannot tell, or its owner may not decide this. */
+export type MotionStatus = AuthorizationStatus | 'unavailable';
+
+/** What the phone's motion says about a morning. Null is unknown, and never means "stayed in bed". */
+export interface MotionResult {
+  /** Milliseconds since 1970 */
+  firstStepsAt: number | null;
+  wentBackAt: number | null;
+}
+
 /** Sent when an alarm starts ringing (Android). */
 export interface AlarmFiredEvent {
   id: string;

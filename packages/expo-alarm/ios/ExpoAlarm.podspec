@@ -24,6 +24,5 @@ Pod::Spec.new do |s|
 
   s.source_files = "*.swift", "Core/*.swift"
 
-  # AlarmKit framework
-  s.frameworks = 'AlarmKit'
+  s.frameworks = 'AlarmKit', 'CoreMotion'
 end

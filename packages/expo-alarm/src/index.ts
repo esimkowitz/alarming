@@ -5,6 +5,8 @@ import type {
   AlarmSession,
   AuthorizationStatus,
   ChallengeStartedEvent,
+  MotionResult,
+  MotionStatus,
   WakeEvent,
 } from './ExpoAlarm.types';
 
@@ -34,6 +36,9 @@ interface ExpoAlarmModuleType {
   getSoundUri(soundId: string): string | null;
   getWakeLog(): Promise<WakeEvent[]>;
   removeFromWakeLog(ids: string[]): Promise<void>;
+  getMotionStatus(): Promise<MotionStatus>;
+  requestMotion(): Promise<MotionStatus>;
+  readMotion(rangAt: number, upAt: number): Promise<MotionResult>;
   // Android
   cancelAllAlarms(): Promise<void>;
   dismissAlarm(id: string): Promise<void>;
@@ -174,6 +179,28 @@ export function addSessionListener(
   callback: (session: AlarmSession | null) => void
 ): EventSubscription {
   return ExpoAlarmModule.addListener('onSessionChange', ({ session }) => callback(session));
+}
+
+// MARK: Motion
+
+/** Whether the app may read the phone's motion. Always `unavailable` on Android. */
+export async function getMotionStatus(): Promise<MotionStatus> {
+  return isIOS ? ExpoAlarmModule.getMotionStatus() : 'unavailable';
+}
+
+/** iOS shows a prompt the first time. After that, only its settings can change it. */
+export async function requestMotion(): Promise<MotionStatus> {
+  return isIOS ? ExpoAlarmModule.requestMotion() : 'unavailable';
+}
+
+/** How long after getting up `readMotion` can tell whether someone went back to bed */
+export const MOTION_WAIT_MS = 20 * 60_000;
+/** How long iOS keeps the phone's motion */
+export const MOTION_KEPT_MS = 7 * 24 * 60 * 60_000;
+
+/** When someone got out of bed after an alarm, and whether they went back (iOS). */
+export async function readMotion(rangAt: number, upAt: number): Promise<MotionResult> {
+  return ExpoAlarmModule.readMotion(rangAt, upAt);
 }
 
 // MARK: Android

@@ -127,6 +127,11 @@ On iOS the rules in `Core/` write it, as `.log` effects, because an alarm can ri
 is closed. `importLog` copies it into the database. iOS never says that nobody answered, so the rules find those
 rings later, from `loggedUntil`. Android does not record anything yet, and hides the Mornings tab.
 
+`morning_motion` holds what the phone's motion said about a morning, if the user allowed it (iOS). `MotionReader` reads it,
+`Core/MotionRules.swift` decides what it means, and only the result is saved. No steps is **unknown**, never
+"stayed in bed". iOS keeps motion for seven days, and `importMotion` looks at each morning once, 20 minutes after it.
+The simulator has no motion.
+
 Only the app knows how a challenge was solved. It gives that to `finishChallenge` as a `ChallengeResult`, and
 Swift passes it on without reading it. In the table, `challenge` is what the alarm asked for, `fallback` is what
 was solved in its place and why, and `mistakes` are those in what was solved.

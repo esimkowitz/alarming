@@ -126,11 +126,17 @@ export function OverallRows({ overall, weekdays }: OverallRowsProps) {
   return (
     <Section title="All mornings">
       {facts.map(([label, value]) => (
-        <View key={label} accessible accessibilityLabel={`${label}, ${value}`}>
-          <SettingRow label={label} value={value} />
-        </View>
+        <Fact key={label} label={label} value={value} />
       ))}
     </Section>
+  );
+}
+
+export function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <View accessible accessibilityLabel={`${label}, ${value}`}>
+      <SettingRow label={label} value={value} />
+    </View>
   );
 }
 
@@ -141,7 +147,7 @@ interface SectionProps {
   children: ReactNode;
 }
 
-function Section({ title, values, children }: SectionProps) {
+export function Section({ title, values, children }: SectionProps) {
   const colors = Colors[useColorScheme()];
   return (
     <View style={styles.section}>
