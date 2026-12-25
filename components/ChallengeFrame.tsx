@@ -23,6 +23,7 @@ import { describeToGo, shareDone } from '@/lib/utils/challengeProgress';
 import { LightStatusBar } from './LightStatusBar';
 import { useColorScheme } from './useColorScheme';
 import { useSecondsUntil } from './useSecondsUntil';
+import { useTopInset } from './useTopInset';
 
 interface FrameColors {
   background: string;
@@ -71,6 +72,7 @@ export function ChallengeFrame({
   children,
 }: ChallengeFrameProps) {
   const insets = useSafeAreaInsets();
+  const topInset = useTopInset();
   const { wake } = Colors[useColorScheme()];
   const [ownColors, setOwnColors] = useState<FrameColors | null>(null);
   const color = ownColors?.text ?? wake.text;
@@ -100,7 +102,7 @@ export function ChallengeFrame({
         styles.screen,
         background,
         {
-          paddingTop: belowTopEdge(insets.top),
+          paddingTop: belowTopEdge(topInset),
           paddingBottom: insets.bottom + 8,
           paddingRight: insets.right + 24,
         },

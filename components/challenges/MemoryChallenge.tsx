@@ -21,6 +21,8 @@ import type { ChallengeProps } from './types';
 /** How long two different cards can be seen */
 const LOOK_MS = 900;
 
+const GAP = 12;
+
 /** Find the pairs. The headline gets sharper with each one. */
 export function MemoryChallenge({ challenge, done, total, onStep, onMistake }: ChallengeProps) {
   const { wake } = Colors[useColorScheme()];
@@ -68,15 +70,18 @@ export function MemoryChallenge({ challenge, done, total, onStep, onMistake }: C
   const grid = GRIDS[challenge.level];
   const columns = isWide ? grid.rows : grid.columns;
   const rows = isWide ? grid.columns : grid.rows;
+  // Cards stay about square on a large screen
+  const cardSize = Math.min(window.width, window.height) >= 600 ? 168 : 124;
+  const maxWidth = columns * cardSize + (columns - 1) * GAP;
 
   return (
     <View style={styles.memory}>
       <DoubleVision size={isWide ? 34 : 44} blur={8 * (1 - done / total)} color={wake.text}>
         {done === total ? 'All found' : 'Find the pairs'}
       </DoubleVision>
-      <View style={styles.board}>
+      <View style={[styles.board, { maxWidth }]}>
         {Array.from({ length: rows }, (_, row) => (
-          <View key={row} style={styles.row}>
+          <View key={row} style={[styles.row, { maxHeight: cardSize }]}>
             {deck.slice(row * columns, (row + 1) * columns).map((picture, column) => {
               const card = row * columns + column;
               return (
@@ -152,14 +157,15 @@ const styles = StyleSheet.create({
   board: {
     flex: 1,
     justifyContent: 'center',
-    gap: 12,
+    width: '100%',
+    alignSelf: 'center',
+    gap: GAP,
     paddingTop: 16,
   },
   row: {
     flex: 1,
-    maxHeight: 124,
     flexDirection: 'row',
-    gap: 12,
+    gap: GAP,
   },
   card: {
     flex: 1,

@@ -26,6 +26,7 @@ import { isWideWindow } from '@/constants/Layout';
 import { Links } from '@/constants/Links';
 import { useMorningsStore, useSettingsStore, useTargetsStore } from '@/lib/stores';
 import { alarmDefaults, toSettings } from '@/lib/types';
+import { deviceName } from '@/lib/utils/device';
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -143,7 +144,7 @@ function screenValue(access: ScreenAccess | null): string {
 /** Blank until the first check, as with the camera */
 function nfcValue(state: NfcState | null): string {
   if (state === null) return '';
-  if (state === 'missing') return 'Not on this phone';
+  if (state === 'missing') return `Not on this ${deviceName}`;
   return state === 'on' ? 'On' : 'Off';
 }
 

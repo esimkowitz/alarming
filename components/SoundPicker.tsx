@@ -18,6 +18,7 @@ import { displayText, Fonts } from '@/constants/Fonts';
 import { belowSideStatus } from '@/constants/Layout';
 import { testAlarm } from '@/lib/scheduling';
 import { SOUNDS, type SoundOption } from '@/lib/sounds';
+import { deviceName } from '@/lib/utils/device';
 import { count } from '@/lib/utils/time';
 import { previewGain } from '@/lib/utils/volume';
 import { CollapsingHeader, HeaderSpace, useHeaderScroll, useHeaderSizes } from './CollapsingHeader';
@@ -36,7 +37,7 @@ interface SoundPickerProps {
 
 const VOLUME_HINT = Platform.select({
   ios:
-    '100% is your iPhone’s alarm volume. ' +
+    `100% is your ${deviceName}’s alarm volume. ` +
     (parseInt(String(Platform.Version), 10) >= 27
       ? 'To set it apart from your ringtone, turn off Match Ringtone Volume in Settings > Sounds & Haptics > Alarms and Timers.'
       : 'It follows your ringtone volume.') +
