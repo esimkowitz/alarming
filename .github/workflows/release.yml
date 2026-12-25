@@ -100,9 +100,11 @@ jobs:
           WIDGETS_PROFILE_NAME="$(security cms -D -i "$WIDGETS_PROFILE" | plutil -extract Name raw -)"
           IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" | grep -o '"\(iPhone\|Apple\) Distribution[^"]*"' | head -1 | tr -d '"')"
           [ -n "$PROFILE_NAME" ] && [ -n "$WIDGETS_PROFILE_NAME" ] && [ -n "$IDENTITY" ] || { echo "A profile or the distribution certificate is missing"; exit 1; }
-          echo "PROVISIONING_PROFILE_NAME=$PROFILE_NAME" >> "$GITHUB_ENV"
-          echo "WIDGETS_PROFILE_NAME=$WIDGETS_PROFILE_NAME" >> "$GITHUB_ENV"
-          echo "SIGNING_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+          {
+            echo "PROVISIONING_PROFILE_NAME=$PROFILE_NAME"
+            echo "WIDGETS_PROFILE_NAME=$WIDGETS_PROFILE_NAME"
+            echo "SIGNING_IDENTITY=$IDENTITY"
+          } >> "$GITHUB_ENV"
 
       - name: Build, check and upload
         run: task release
