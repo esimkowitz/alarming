@@ -34,7 +34,7 @@ export default function LicensesScreen() {
   const { insets, isWide, paddingTop } = usePageLayout();
   const headerHeight = useHeaderHeight();
   const sizes = useHeaderSizes({ headerHeight });
-  const { scrollY, onScroll } = useHeaderScroll();
+  const { scrollY, onScroll } = useHeaderScroll(isWide);
   const antics = useClockAntics(true);
 
   const list = (
