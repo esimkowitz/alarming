@@ -58,6 +58,18 @@ export const wakeLog = sqliteTable('wake_log', {
   forgetAt: integer('forget_at'), // When to erase the alarm's name, after it was deleted
 });
 
+/**
+ * What the phone's motion said about a morning (iOS). In its own table, because these are results and
+ * not events. The motion itself is never kept.
+ */
+export const morningMotion = sqliteTable('morning_motion', {
+  morningId: text('morning_id').primaryKey(),
+  /** Milliseconds since 1970. Null is unknown, not "stayed in bed". */
+  firstStepsAt: integer('first_steps_at'),
+  wentBackAt: integer('went_back_at'),
+  checkedAt: integer('checked_at').notNull(),
+});
+
 export const settings = sqliteTable('settings', {
   key: text('key').primaryKey(),
   value: text('value').notNull(), // JSON
@@ -66,3 +78,4 @@ export const settings = sqliteTable('settings', {
 export type Alarm = typeof alarms.$inferSelect;
 export type ScanTarget = typeof scanTargets.$inferSelect;
 export type WakeLogRow = typeof wakeLog.$inferSelect;
+export type MorningMotion = typeof morningMotion.$inferSelect;

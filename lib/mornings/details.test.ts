@@ -1,7 +1,8 @@
-import type { WakeLogRow } from '../db/schema';
+import type { MorningMotion, WakeLogRow } from '../db/schema';
 import type { ChallengeLevel, ChallengeType, FallbackReason } from '../types';
 import {
   comparisons,
+  outOfBed,
   overall,
   perAlarm,
   perChallenge,
@@ -426,5 +427,50 @@ describe('sentences', () => {
       weekdays: pair(1, 5),
     });
     expect(all).toHaveLength(3);
+  });
+});
+
+describe('out of bed', () => {
+  const log = [1, 2, 3].flatMap((day) => morning(day, ['7:00 rang', '7:04 up']));
+  const [first, second, third] = [0, 2, 4].map((index) => log[index]);
+
+  /** What the phone saw, in minutes after the ring */
+  const saw = (
+    rang: WakeLogRow,
+    steps: number | null,
+    back: number | null = null
+  ): MorningMotion => ({
+    morningId: rang.morningId,
+    firstStepsAt: steps === null ? null : rang.at + steps * MINUTE,
+    wentBackAt: back === null ? null : rang.at + back * MINUTE,
+    checkedAt: 0,
+  });
+
+  test('says nothing before any morning was checked', () => {
+    expect(outOfBed(toDetails(log))).toBeNull();
+  });
+
+  test('is the middle time from the first ring to the first steps', () => {
+    const motion = [saw(first, 2), saw(second, 30), saw(third, 6)];
+    expect(outOfBed(toDetails(log, motion))).toEqual({
+      known: 3,
+      time: 6 * MINUTE,
+      wentBack: 0,
+    });
+  });
+
+  test('counts going back to bed', () => {
+    const motion = [saw(first, 2, 4), saw(second, 3)];
+    expect(outOfBed(toDetails(log, motion))).toMatchObject({ known: 2, wentBack: 1 });
+  });
+
+  test('a morning without steps is unknown, and not one in bed', () => {
+    const motion = [saw(first, null), saw(second, 3)];
+    expect(outOfBed(toDetails(log, motion))).toEqual({ known: 1, time: 3 * MINUTE, wentBack: 0 });
+    expect(outOfBed(toDetails(log, [saw(first, null)]))).toEqual({
+      known: 0,
+      time: null,
+      wentBack: 0,
+    });
   });
 });

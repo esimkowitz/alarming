@@ -1,5 +1,13 @@
 import { asc, lt, sql } from 'drizzle-orm';
-import { getWakeLog, removeFromWakeLog, type WakeEvent } from 'expo-alarm';
+import {
+  getMotionStatus,
+  getWakeLog,
+  MOTION_KEPT_MS,
+  MOTION_WAIT_MS,
+  readMotion,
+  removeFromWakeLog,
+  type WakeEvent,
+} from 'expo-alarm';
 import { create } from 'zustand';
 
 import { challengesFor } from '../challenges/choose';
@@ -15,10 +23,12 @@ interface MorningsState {
   loadMornings: () => void;
   /** Copy what happened while the app may have been closed. */
   importLog: () => Promise<void>;
+  /** Look at the phone's motion after the last mornings, if the user allowed it (iOS). */
+  importMotion: () => Promise<void>;
   deleteHistory: () => Promise<void>;
 }
 
-const { wakeLog } = schema;
+const { morningMotion, wakeLog } = schema;
 
 /** Erases the names of alarms that were deleted long enough ago. Their mornings still count. */
 function forgetDeletedAlarms(): void {
@@ -58,23 +68,52 @@ export const useMorningsStore = create<MorningsState>((set, get) => ({
       .from(wakeLog)
       .orderBy(asc(wakeLog.at), sql`rowid`)
       .all();
-    set({ mornings: toDetails(log) });
+    set({ mornings: toDetails(log, db.select().from(morningMotion).all()) });
   },
 
   importLog: async () => {
     const events = await getWakeLog();
-    if (events.length === 0) return;
+    if (events.length > 0) {
+      for (const event of events) {
+        db.insert(wakeLog).values(toRow(event)).onConflictDoNothing().run();
+      }
+      get().loadMornings();
+      await removeFromWakeLog(events.map(({ id }) => id));
+    }
+    // Also for a morning copied before, when it was too early to tell
+    await get().importMotion();
+  },
 
-    for (const event of events) {
-      db.insert(wakeLog).values(toRow(event)).onConflictDoNothing().run();
+  importMotion: async () => {
+    if ((await getMotionStatus()) !== 'authorized') return;
+
+    const now = Date.now();
+    const due = get().mornings.filter(
+      ({ rangAt, upAt, motion }) =>
+        !motion && upAt !== null && rangAt >= now - MOTION_KEPT_MS && upAt <= now - MOTION_WAIT_MS
+    );
+    if (due.length === 0) return;
+
+    for (const { id, rangAt, upAt } of due) {
+      try {
+        const result = await readMotion(rangAt, upAt!);
+        // The history may have been deleted meanwhile
+        if (!get().mornings.some((morning) => morning.id === id)) continue;
+        db.insert(morningMotion)
+          .values({ morningId: id, ...result, checkedAt: now })
+          .onConflictDoNothing()
+          .run();
+      } catch (error) {
+        console.error(error); // Tried again next time
+      }
     }
     get().loadMornings();
-    await removeFromWakeLog(events.map(({ id }) => id));
   },
 
   deleteHistory: async () => {
     await removeFromWakeLog((await getWakeLog()).map(({ id }) => id));
     db.delete(wakeLog).run();
+    db.delete(morningMotion).run();
     set({ mornings: [] });
   },
 }));

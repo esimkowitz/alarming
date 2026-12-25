@@ -226,6 +226,8 @@ test('a new install and an upgraded one end up with the same tables', async () =
   expect(columnsOf(fresh, 'alarms')).toEqual(columnsOf(upgraded, 'alarms'));
   expect(columnsOf(fresh, 'wake_log')).toEqual(columnsOf(upgraded, 'wake_log'));
   expect(columnsOf(fresh, 'wake_log')).not.toEqual([]);
+  expect(columnsOf(fresh, 'morning_motion')).toEqual(columnsOf(upgraded, 'morning_motion'));
+  expect(columnsOf(fresh, 'morning_motion')).not.toEqual([]);
 });
 
 test('migrating again changes nothing', async () => {

@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MonthCalendar } from '@/components/MonthCalendar';
+import { OutOfBedRows } from '@/components/OutOfBedRows';
 import { AlarmStatRows, ChallengeStatRows, OverallRows } from '@/components/StatRows';
 import { useColorScheme } from '@/components/useColorScheme';
 import { useNow } from '@/components/useNow';
@@ -11,6 +12,7 @@ import { displayText, Fonts } from '@/constants/Fonts';
 import { belowTopEdge, isWideWindow } from '@/constants/Layout';
 import {
   comparisons,
+  outOfBed,
   overall,
   perAlarm,
   perChallenge,
@@ -62,6 +64,7 @@ export default function MorningsScreen() {
   const compared = useMemo(() => comparisons(mornings), [mornings]);
   const alarmStats = useMemo(() => perAlarm(mornings, alarms), [mornings, alarms]);
   const challengeStats = useMemo(() => perChallenge(mornings), [mornings]);
+  const bed = useMemo(() => outOfBed(mornings), [mornings]);
   const total = useMemo(() => overall(mornings), [mornings]);
 
   const hasMornings = mornings.some(({ outcome }) => outcome !== 'open');
@@ -105,6 +108,7 @@ export default function MorningsScreen() {
   const alarmRows = <AlarmStatRows stats={alarmStats} />;
   const challengeRows = <ChallengeStatRows stats={challengeStats} />;
   const overallRows = hasMornings && <OverallRows overall={total} weekdays={compared.weekdays} />;
+  const bedRows = hasMornings && <OutOfBedRows stats={bed} />;
 
   return (
     <ScrollView
@@ -130,6 +134,7 @@ export default function MorningsScreen() {
           <View style={column}>
             {calendar}
             {challengeRows}
+            {bedRows}
           </View>
         </>
       ) : (
@@ -139,6 +144,7 @@ export default function MorningsScreen() {
           {facts}
           {alarmRows}
           {challengeRows}
+          {bedRows}
           {overallRows}
         </View>
       )}
