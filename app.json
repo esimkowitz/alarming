@@ -81,9 +81,9 @@
             "./assets/sounds/world.wav"
           ],
           "soundAliases": {
-            "bugle.wav": "./assets/sounds/bell.wav",
-            "man_laughing.wav": "./assets/sounds/bell.wav",
-            "quest.wav": "./assets/sounds/bell.wav"
+            "bugle.wav": "./assets/sounds/argon.wav",
+            "man_laughing.wav": "./assets/sounds/argon.wav",
+            "quest.wav": "./assets/sounds/argon.wav"
           }
         }
       ],

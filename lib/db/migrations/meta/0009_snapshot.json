@@ -1,8 +1,8 @@
 {
-  "id": "0c9ac411-b867-495f-95be-96a1eb725c2f",
-  "prevId": "6aa56014-23d9-47ff-8da1-5844eba00899",
   "version": "6",
   "dialect": "sqlite",
+  "id": "58c64d0d-4e1e-48f9-b83d-5eb7c7ccd6cc",
+  "prevId": "6aa56014-23d9-47ff-8da1-5844eba00899",
   "tables": {
     "alarms": {
       "name": "alarms",
@@ -58,7 +58,7 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
-          "default": "'bell'"
+          "default": "'argon'"
         },
         "volume": {
           "name": "volume",
@@ -297,9 +297,9 @@
   "views": {},
   "enums": {},
   "_meta": {
-    "columns": {},
     "schemas": {},
-    "tables": {}
+    "tables": {},
+    "columns": {}
   },
   "internal": {
     "indexes": {}

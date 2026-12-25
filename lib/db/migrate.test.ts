@@ -173,9 +173,6 @@ test.each([
   'short_beep',
   'sony',
   'vintage',
-  'bugle',
-  'man_laughing',
-  'quest',
 ])('an alarm using the removed sound %s switches to Bell', async (soundId) => {
   const db = openExisting();
   insertOldAlarm(db, 'none', {}, soundId);
@@ -187,6 +184,35 @@ test.each([
   expect({ ...db.raw.prepare('SELECT * FROM settings').get() }).toEqual({
     key: 'defaultSoundId',
     value: '"bell"',
+  });
+});
+
+test.each(['bugle', 'man_laughing', 'quest'])(
+  'an alarm using the removed sound %s switches to Argon',
+  async (soundId) => {
+    const db = openExisting();
+    insertOldAlarm(db, 'none', {}, soundId);
+    db.raw
+      .prepare(`INSERT INTO settings VALUES ('defaultSoundId', ?)`)
+      .run(JSON.stringify(soundId));
+
+    await db.migrate();
+
+    expect(readAlarm(db).sound_id).toBe('argon');
+    expect({ ...db.raw.prepare('SELECT * FROM settings').get() }).toEqual({
+      key: 'defaultSoundId',
+      value: '"argon"',
+    });
+  }
+);
+
+test('a new alarm row gets the default sound', async () => {
+  const db = openEmpty();
+
+  await db.migrate();
+
+  expect(columnsOf(db, 'alarms').find((column) => column.name === 'sound_id')).toMatchObject({
+    dflt_value: "'argon'",
   });
 });
 

@@ -12,7 +12,7 @@ struct SoundLibrary: Sendable {
     var folder: URL
 
     /// Rings in place of a sound that is not there, such as one an app update removed.
-    static let fallback = "bell.wav"
+    static let fallback = "argon.wav"
 
     /// Makes sure a sound is ready to play. Can take a second or two for a fade.
     func prepare(_ sound: RingSound) throws {
@@ -33,7 +33,7 @@ struct SoundLibrary: Sendable {
 
     /// The name to give AlarmKit. Falls back to the original, so that a problem
     /// here makes an alarm too loud but never silent. Nil if there is no such sound
-    /// and no Bell either.
+    /// and no Argon either.
     func playableName(_ sound: RingSound) -> String? {
         if !sound.isOriginal, exists(sound) { return sound.fileName }
         return original(of: sound)

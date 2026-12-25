@@ -32,6 +32,10 @@ test('the default sound exists', () => {
   expect(existsSync(join(FOLDER, `${DEFAULT_SETTINGS.defaultSoundId}.wav`))).toBe(true);
 });
 
+test('Argon is the default sound', () => {
+  expect(DEFAULT_SETTINGS.defaultSoundId).toBe('argon');
+});
+
 test('every sound has a length and a shape to draw', () => {
   for (const { seconds, shape } of SOUNDS) {
     expect(seconds).toBeGreaterThan(0);
@@ -41,12 +45,12 @@ test('every sound has a length and a shape to draw', () => {
 
 // An alarm that was set before the update asks for the old file until the app is opened
 test.each(['bugle', 'man_laughing', 'quest'])(
-  'the removed sound %s is gone, and its file name plays Bell',
+  'the removed sound %s is gone, and its file name plays Argon',
   (id) => {
     expect(files).not.toContain(`${id}.wav`);
     expect(bundledSounds(plugin[1])).toContainEqual({
       name: `${id}.wav`,
-      source: './assets/sounds/bell.wav',
+      source: './assets/sounds/argon.wav',
     });
   }
 );

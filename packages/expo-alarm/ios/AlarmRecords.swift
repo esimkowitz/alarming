@@ -25,7 +25,7 @@ struct AlarmConfigRecord: Record {
     var plan: AlarmPlan {
         AlarmPlan(
             id: id, label: label ?? "Alarm", hour: schedule.hour, minute: schedule.minute,
-            repeatDays: schedule.repeatDays.sorted(), sound: "\(soundId ?? "bell").wav",
+            repeatDays: schedule.repeatDays.sorted(), sound: "\(soundId ?? "argon").wav",
             snoozeMinutes: snoozeDurationMinutes ?? 10, maxSnoozes: maxSnoozes ?? 3,
             challengeCount: challengeCount ?? 0,
             volume: Int(((volume ?? 1) * 100).rounded()), fadeInSeconds: fadeInSeconds ?? 0,
