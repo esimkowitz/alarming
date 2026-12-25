@@ -30,6 +30,9 @@ struct Clock: View {
   var body: some View {
     Image(renderingMode == .fullColor ? "clock" : "clockMono")
       .resizable()
+      // Where the Home Screen is clear or tinted, iOS otherwise keeps only the outline of a
+      // picture, which turns the clock into one white shape
+      .widgetAccentedRenderingMode(.desaturated)
       .scaledToFit()
       .frame(width: size, height: size)
       .accessibilityHidden(true)
