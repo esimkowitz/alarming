@@ -1,11 +1,11 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo } from 'react';
-import { FlatList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddButton } from '@/components/AddButton';
-import { AlarmBand } from '@/components/AlarmBand';
+import { AlarmList } from '@/components/AlarmList';
 import { CLOCK_EMPTY, ClockFace } from '@/components/ClockFace';
 import { useColorScheme } from '@/components/useColorScheme';
 import { useNow } from '@/components/useNow';
@@ -37,22 +37,15 @@ export default function AlarmsScreen() {
       {alarms.length === 0 ? (
         <NothingSet now={now} />
       ) : (
-        <FlatList
-          data={sortedAlarms}
-          keyExtractor={(alarm) => alarm.id}
-          renderItem={({ item }) => (
-            <AlarmBand
-              alarm={item}
-              now={now}
-              onToggle={toggleAlarm}
-              onPress={openAlarm}
-              onDelete={deleteAlarm}
-            />
-          )}
-          ListHeaderComponent={<NextAlarm alarms={alarms} now={now} />}
-          contentInsetAdjustmentBehavior="never"
+        <AlarmList
+          alarms={sortedAlarms}
+          now={now}
+          header={<NextAlarm alarms={alarms} now={now} />}
           // Lets the last bell scroll clear of the add button and the tab bar
-          contentContainerStyle={{ paddingBottom: insets.bottom + 90 }}
+          bottomPadding={insets.bottom + 90}
+          onToggle={toggleAlarm}
+          onPress={openAlarm}
+          onDelete={deleteAlarm}
         />
       )}
       <AddButton onPress={() => router.push('/alarm/new')} />
