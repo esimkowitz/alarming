@@ -15,6 +15,7 @@ export default {
       { idx: 7, when: 1798056670918, tag: '0007_drop_wake_events', breakpoints: true },
       { idx: 8, when: 1798058822382, tag: '0008_challenge_result', breakpoints: true },
       { idx: 9, when: 1798158779218, tag: '0009_remove_attribution_sounds', breakpoints: true },
+      { idx: 10, when: 1798159623095, tag: '0010_morning_motion', breakpoints: true },
     ],
   },
   migrations: {
@@ -28,5 +29,6 @@ export default {
     m0007: "DROP TABLE `wake_events`;",
     m0008: "ALTER TABLE `wake_log` ADD `fallback` text;--> statement-breakpoint\nALTER TABLE `wake_log` ADD `mistakes` integer;",
     m0009: "PRAGMA foreign_keys=OFF;--> statement-breakpoint\nCREATE TABLE `__new_alarms` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`label` text DEFAULT 'Alarm' NOT NULL,\n\t`hour` integer NOT NULL,\n\t`minute` integer NOT NULL,\n\t`enabled` integer DEFAULT true NOT NULL,\n\t`repeat_days` text DEFAULT '[]' NOT NULL,\n\t`sound_id` text DEFAULT 'argon' NOT NULL,\n\t`volume` real DEFAULT 1 NOT NULL,\n\t`fade_in_seconds` integer DEFAULT 0 NOT NULL,\n\t`snooze_duration_minutes` integer DEFAULT 10 NOT NULL,\n\t`max_snoozes` integer DEFAULT 3 NOT NULL,\n\t`challenges` text DEFAULT '[]' NOT NULL,\n\t`wake_check_minutes` integer DEFAULT 0 NOT NULL,\n\t`mute_while_solving` integer DEFAULT true NOT NULL,\n\t`created_at` text NOT NULL,\n\t`updated_at` text NOT NULL\n);\n--> statement-breakpoint\nINSERT INTO `__new_alarms`(\"id\", \"label\", \"hour\", \"minute\", \"enabled\", \"repeat_days\", \"sound_id\", \"volume\", \"fade_in_seconds\", \"snooze_duration_minutes\", \"max_snoozes\", \"challenges\", \"wake_check_minutes\", \"mute_while_solving\", \"created_at\", \"updated_at\") SELECT \"id\", \"label\", \"hour\", \"minute\", \"enabled\", \"repeat_days\", \"sound_id\", \"volume\", \"fade_in_seconds\", \"snooze_duration_minutes\", \"max_snoozes\", \"challenges\", \"wake_check_minutes\", \"mute_while_solving\", \"created_at\", \"updated_at\" FROM `alarms`;--> statement-breakpoint\nDROP TABLE `alarms`;--> statement-breakpoint\nALTER TABLE `__new_alarms` RENAME TO `alarms`;--> statement-breakpoint\nPRAGMA foreign_keys=ON;--> statement-breakpoint\n-- Hand-written: these sounds were removed from the app, so use the default instead.\nUPDATE `alarms`\nSET `sound_id` = 'argon'\nWHERE `sound_id` IN ('bugle', 'man_laughing', 'quest');\n--> statement-breakpoint\nUPDATE `settings`\nSET `value` = '\"argon\"'\nWHERE `key` = 'defaultSoundId' AND `value` IN ('\"bugle\"', '\"man_laughing\"', '\"quest\"');\n",
+    m0010: "CREATE TABLE `morning_motion` (\n\t`morning_id` text PRIMARY KEY NOT NULL,\n\t`first_steps_at` integer,\n\t`went_back_at` integer,\n\t`checked_at` integer NOT NULL\n);\n",
   },
 };

@@ -1,4 +1,10 @@
-import { getWakeLog, removeFromWakeLog, type WakeEvent } from 'expo-alarm';
+import {
+  getMotionStatus,
+  getWakeLog,
+  readMotion,
+  removeFromWakeLog,
+  type WakeEvent,
+} from 'expo-alarm';
 
 import { db, initializeDatabase, schema } from '../db';
 import { perAlarm, timeToGetUp } from '../mornings/details';
@@ -26,6 +32,7 @@ const event = (id: string, changes: Partial<WakeEvent>): WakeEvent => ({
 beforeAll(() => initializeDatabase());
 beforeEach(() => {
   db.delete(schema.wakeLog).run();
+  db.delete(schema.morningMotion).run();
   useAlarmsStore.getState().loadAlarms();
   useAlarmsStore.getState().alarms.forEach(({ id }) => useAlarmsStore.getState().deleteAlarm(id));
   jest.clearAllMocks();
@@ -148,4 +155,105 @@ test('a deleted alarm leaves its own stats at once, and still counts in the othe
   useAlarmsStore.getState().deleteAlarm(id);
   expect(used()).toEqual([]);
   expect(timeToGetUp(store().mornings)).toBe(4 * 60_000);
+});
+
+describe('motion', () => {
+  const MINUTE = 60_000;
+  const RANG = Date.UTC(2026, 11, 1, 7);
+  const UP = RANG + 4 * MINUTE;
+  const saved = () => db.select().from(schema.morningMotion).all();
+  const finished = [event('1', {}), event('2', { kind: 'up', at: UP })];
+
+  const importAt = async (now: number, events: WakeEvent[] = []) => {
+    jest.useFakeTimers({ now });
+    native.mockResolvedValueOnce(events);
+    await store().importLog();
+  };
+
+  beforeEach(() => {
+    jest.mocked(getMotionStatus).mockResolvedValue('authorized');
+    jest.mocked(readMotion).mockResolvedValue({
+      firstStepsAt: RANG + 2 * MINUTE,
+      wentBackAt: null,
+    });
+  });
+  afterEach(() => jest.mocked(getMotionStatus).mockResolvedValue('unavailable'));
+
+  test('is read once 20 minutes have passed, also when nothing new happened', async () => {
+    await importAt(UP + 19 * MINUTE, finished);
+    expect(readMotion).not.toHaveBeenCalled();
+
+    await importAt(UP + 20 * MINUTE);
+    expect(readMotion).toHaveBeenCalledWith(RANG, UP);
+    expect(saved()).toEqual([
+      {
+        morningId: 'm',
+        firstStepsAt: RANG + 2 * MINUTE,
+        wentBackAt: null,
+        checkedAt: UP + 20 * MINUTE,
+      },
+    ]);
+    expect(store().mornings).toMatchObject([{ motion: { outOfBed: 2 * MINUTE, wentBack: false } }]);
+  });
+
+  test('is still there after a restart, and not read again, even if it is unknown', async () => {
+    jest.mocked(readMotion).mockResolvedValue({ firstStepsAt: null, wentBackAt: null });
+    await importAt(UP + DAY, finished);
+    await importAt(UP + DAY);
+
+    expect(readMotion).toHaveBeenCalledTimes(1);
+    useMorningsStore.setState({ mornings: [] });
+    store().loadMornings();
+    expect(store().mornings).toMatchObject([{ motion: { outOfBed: null, wentBack: false } }]);
+  });
+
+  test('is not read for a morning older than what the phone keeps', async () => {
+    await importAt(RANG + 7 * DAY + 1, finished);
+    expect(readMotion).not.toHaveBeenCalled();
+  });
+
+  test('is not read for a morning on which nobody got up', async () => {
+    await importAt(UP + DAY, [event('1', {}), event('2', { kind: 'missed', at: UP })]);
+    expect(readMotion).not.toHaveBeenCalled();
+  });
+
+  test.each(['notDetermined', 'denied', 'unavailable'] as const)(
+    'is not read if it is %s',
+    async (status) => {
+      jest.mocked(getMotionStatus).mockResolvedValue(status);
+      await importAt(UP + DAY, finished);
+      expect(readMotion).not.toHaveBeenCalled();
+      expect(saved()).toEqual([]);
+    }
+  );
+
+  test('is tried again after an error, which does not stop the other mornings', async () => {
+    jest.spyOn(console, 'error').mockImplementationOnce(() => {});
+    jest.mocked(readMotion).mockRejectedValueOnce(new Error('busy'));
+    await importAt(UP + DAY, [
+      ...finished,
+      event('3', { morning: 'n', at: RANG + 60 * MINUTE }),
+      event('4', { morning: 'n', kind: 'up', at: UP + 60 * MINUTE }),
+    ]);
+    expect(saved()).toMatchObject([{ morningId: 'n' }]);
+
+    await importAt(UP + DAY);
+    expect(saved()).toHaveLength(2);
+  });
+
+  test('is deleted with the history', async () => {
+    await importAt(UP + DAY, finished);
+    await store().deleteHistory();
+    expect(saved()).toEqual([]);
+  });
+
+  test('is not saved if the history was deleted meanwhile', async () => {
+    jest.mocked(readMotion).mockImplementationOnce(async () => {
+      await store().deleteHistory();
+      return { firstStepsAt: RANG, wentBackAt: null };
+    });
+    await importAt(UP + DAY, finished);
+    expect(saved()).toEqual([]);
+    expect(store().mornings).toEqual([]);
+  });
 });

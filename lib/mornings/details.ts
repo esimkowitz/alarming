@@ -1,5 +1,5 @@
 import { CHALLENGE_INFO } from '../challenges/info';
-import type { WakeLogRow } from '../db/schema';
+import type { MorningMotion, WakeLogRow } from '../db/schema';
 import type { Challenge, ChallengeLevel, ChallengeResult, ChallengeType } from '../types';
 import { count } from '../utils/time';
 import { byMorning, localTime, median, toMorning, type DateKey, type Morning } from './stats';
@@ -26,6 +26,12 @@ export interface MorningDetails extends Morning {
   solved: Solved[];
   /** The wake-up check. Null if there was none, or it is not over. */
   check: 'answered' | 'missed' | null;
+  /** Null if the phone's motion was not looked at */
+  motion: {
+    /** From the first ring to the first steps. Null is unknown: the phone may have stayed behind. */
+    outOfBed: number | null;
+    wentBack: boolean;
+  } | null;
 }
 
 function solvedIn(rows: WakeLogRow[]): Solved[] {
@@ -58,9 +64,12 @@ function checkIn(rows: WakeLogRow[]): MorningDetails['check'] {
 }
 
 /** @param log - Oldest first */
-export const toDetails = (log: WakeLogRow[]): MorningDetails[] =>
-  byMorning(log).map((rows) => {
+export function toDetails(log: WakeLogRow[], motions: MorningMotion[] = []): MorningDetails[] {
+  const motionOf = new Map(motions.map((motion) => [motion.morningId, motion]));
+
+  return byMorning(log).map((rows) => {
     const morning = toMorning(rows);
+    const motion = motionOf.get(morning.id);
     const { outcome, upAt, rangAt } = morning;
     // The history may have been deleted while it rang
     const isWhole = rows[0].kind === 'rang';
@@ -79,8 +88,15 @@ export const toDetails = (log: WakeLogRow[]): MorningDetails[] =>
       ),
       solved: solvedIn(rows),
       check: checkIn(rows),
+      motion: motion
+        ? {
+            outOfBed: motion.firstStepsAt === null ? null : motion.firstStepsAt - rangAt,
+            wentBack: motion.wentBackAt !== null,
+          }
+        : null,
     };
   });
+}
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 const average = (values: number[]) => (values.length > 0 ? sum(values) / values.length : null);
@@ -216,6 +232,26 @@ export function overall(mornings: MorningDetails[]): Overall {
     snoozing: sum(mornings.map(({ snoozing }) => snoozing)),
     fastest,
     longestWithoutSnooze,
+  };
+}
+
+export interface OutOfBed {
+  /** Mornings with steps. The others say nothing, so they count for neither. */
+  known: number;
+  time: number | null;
+  wentBack: number;
+}
+
+/** Null if the phone's motion was never looked at. */
+export function outOfBed(mornings: MorningDetails[]): OutOfBed | null {
+  const checked = mornings.map(({ motion }) => motion).filter(present);
+  if (checked.length === 0) return null;
+
+  const times = checked.map(({ outOfBed }) => outOfBed).filter(present);
+  return {
+    known: times.length,
+    time: median(times),
+    wentBack: checked.filter(({ wentBack }) => wentBack).length,
   };
 }
 

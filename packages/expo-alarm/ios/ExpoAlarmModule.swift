@@ -79,6 +79,21 @@ public class ExpoAlarmModule: Module {
         AsyncFunction("removeFromWakeLog") { (ids: [String]) in
             await AlarmEngine.shared.removeFromLog(Set(ids))
         }
+
+        AsyncFunction("getMotionStatus") { () -> String in
+            MotionReader.authorization
+        }
+
+        AsyncFunction("requestMotion") { () -> String in
+            await MotionReader.requestAuthorization()
+        }
+
+        AsyncFunction("readMotion") { (rangAt: Double, upAt: Double) -> [String: Any] in
+            try await MotionReader.read(
+                rangAt: Date(timeIntervalSince1970: rangAt / 1000),
+                upAt: Date(timeIntervalSince1970: upAt / 1000)
+            ).dictionary
+        }
     }
 }
 
@@ -107,6 +122,15 @@ extension WakeEvent {
             "utcOffsetMinutes": utcOffsetMinutes,
             "number": number as Any,
             "details": details as Any,
+        ]
+    }
+}
+
+extension MotionResult {
+    var dictionary: [String: Any] {
+        [
+            "firstStepsAt": firstStepsAt.map { $0.timeIntervalSince1970 * 1000 } as Any,
+            "wentBackAt": wentBackAt.map { $0.timeIntervalSince1970 * 1000 } as Any,
         ]
     }
 }
