@@ -26,7 +26,7 @@ function headlineParts(wait: string | null): string[] {
 }
 
 /** The sizes of the header over the alarms */
-export const useNextAlarmHeader = () => useHeaderSizes({ isHome: true, hasIntro: true });
+export const useNextAlarmHeader = () => useHeaderSizes({ hasIntro: true });
 
 interface NextAlarmHeaderProps {
   sizes: HeaderSizes;

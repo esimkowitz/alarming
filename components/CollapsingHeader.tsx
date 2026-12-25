@@ -68,8 +68,6 @@ export interface HeaderShape {
   isBroad?: boolean;
   /** The page has a button at its top right */
   hasButton?: boolean;
-  /** The clock is as on the alarms: larger, and leaning out of the screen further */
-  isHome?: boolean;
 }
 
 /** The sizes of a header, which the page under it needs too */
@@ -79,7 +77,6 @@ export function useHeaderSizes({
   titleSize = 44,
   isBroad = false,
   hasButton = false,
-  isHome = false,
 }: HeaderShape) {
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
@@ -109,7 +106,7 @@ export function useHeaderSizes({
     ? paddingTop + Math.max(167, textHeight + PADDING_BOTTOM)
     : Math.max(HEADER_HEIGHT, paddingTop + textHeight + PADDING_BOTTOM);
 
-  const textTop = isPushed ? paddingTop + 18 : hasIntro || isHome ? paddingTop : paddingTop + 30;
+  const textTop = isPushed ? paddingTop + 18 : hasIntro ? paddingTop : paddingTop + 30;
   const smallTextTop = isBesideBack
     ? insets.top + (underHeader - insets.top - smallHeadline) / 2
     : paddingTop;
@@ -125,26 +122,23 @@ export function useHeaderSizes({
   const top = hasSideColumn ? 0 : insets.top;
   const edge = hasSideColumn ? 8 : PAGE_MARGIN;
   const besideText = width - PAGE_MARGIN - TEXT_SHARE * (width - 2 * PAGE_MARGIN) - edge;
-  const openSize = isHome ? 268 : 232;
+  const openSize = 232;
   const size = isWhole
     ? Math.min(openSize, HEADER_HEIGHT + 16 - top, besideText / (1 - 2 * CLOCK_EMPTY.side))
     : openSize;
-  const lean = isHome ? -74 : isBroad ? -8 : -38;
+  const lean = isBroad ? -8 : -38;
   // Below a button at the top right, so that his bell does not run into it
-  const themedTop = isPushed ? paddingTop - (hasButton ? 28 : 40) : insets.top - 8;
+  const openTop = isPushed ? paddingTop - (hasButton ? 28 : 40) : insets.top - 8;
 
-  const smallSize = isHome ? 140 : hasButton ? 104 : 132;
+  const smallSize = hasButton ? 104 : 132;
   const clock = {
     size,
-    top: isWhole ? (top + full - size) / 2 : isHome ? insets.top - 28 : themedTop,
+    top: isWhole ? (top + full - size) / 2 : openTop,
     right: isWhole ? insets.right + edge - size * CLOCK_EMPTY.side : lean,
     smallSize,
     smallTop: compact - PEEK_SHARE * smallSize,
     smallRight:
-      insets.right +
-      16 -
-      (isHome ? smallSize * CLOCK_EMPTY.side : isBroad ? -10 : 0) +
-      (hasButton && !hasSideColumn ? BUTTON_ROOM : 0),
+      insets.right + 16 + (isBroad ? 10 : 0) + (hasButton && !hasSideColumn ? BUTTON_ROOM : 0),
   };
 
   return {
