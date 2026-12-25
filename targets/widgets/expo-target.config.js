@@ -19,6 +19,8 @@ module.exports = (config) => {
     images: {
       clock: '../../assets/images/widget-clock.png',
       clockMono: '../../assets/images/widget-clock-mono.png',
+      // A custom SF Symbol, for where only a symbol is drawn
+      clockSymbol: '../../assets/images/widget-clock-symbol.svg',
     },
     colors: {
       $accent: { light: '#A81E3C', dark: '#FF9B8A' },

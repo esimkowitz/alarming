@@ -5,6 +5,8 @@ import { dirname, join, relative, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import sharp from 'sharp';
 
+import { clockSymbol } from './clock-symbol';
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const IMAGES_DIR = join(ROOT, 'assets', 'images');
 const SOURCE_DIR = join(IMAGES_DIR, 'icon-source');
@@ -54,6 +56,9 @@ function generateDevIcon() {
 
 async function generateIcons() {
   mkdirSync(LAYERS_DIR, { recursive: true });
+  const symbol = join(IMAGES_DIR, 'widget-clock-symbol.svg');
+  writeFileSync(symbol, clockSymbol());
+  console.log(`  ${relative(ROOT, symbol)}`);
 
   const outputs: [string, sharp.Sharp][] = [
     [join(LAYERS_DIR, 'clock.png'), render('clock')],

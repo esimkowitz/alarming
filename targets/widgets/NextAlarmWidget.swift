@@ -47,7 +47,7 @@ private struct NextAlarmView: View {
       Label {
         if let ring = entry.ring { Text("\(time(ring)) \(ring.title)") } else { Text("No alarm") }
       } icon: {
-        Image(systemName: "alarm")
+        Image("clockSymbol")
       }
     case .accessoryRectangular:
       VStack(alignment: .leading) {
