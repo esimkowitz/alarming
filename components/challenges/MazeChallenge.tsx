@@ -8,6 +8,7 @@ import {
   View,
   type GestureResponderEvent,
 } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import Colors, { Brand } from '@/constants/Colors';
@@ -16,9 +17,12 @@ import {
   createMaze,
   findPath,
   MAZE_SIZES,
-  moveTo,
   partsDone,
+  slide,
+  swipe,
   wallsPath,
+  type Point,
+  type Side,
 } from '@/lib/challenges/maze';
 import { CLOCK_EMPTY, ClockFace } from '../ClockFace';
 import { useColorScheme } from '../useColorScheme';
@@ -27,6 +31,8 @@ import { Detour } from './Detour';
 import type { ChallengeProps } from './types';
 
 const WALL = 6;
+/** How long the clock takes to slide to where a swipe sends it */
+const GLIDE_MS = 120;
 
 function useScreenReader(): boolean | null {
   const [isOn, setIsOn] = useState<boolean | null>(null);
@@ -40,7 +46,7 @@ function useScreenReader(): boolean | null {
   return isOn;
 }
 
-/** Drag the clock through the maze to the dot. Sums for anyone who can't. */
+/** Swipe the clock through the maze to the dot. Sums for anyone who can't. */
 export function MazeChallenge(props: ChallengeProps) {
   const isReading = useScreenReader();
 
@@ -77,16 +83,27 @@ function Board({ challenge, done, total, onStep, onFallback }: ChallengeProps) {
   const at = useRef(0);
   const reported = useRef(0);
 
-  const drag = ({ nativeEvent }: GestureResponderEvent) => {
-    if (at.current === goal) return;
-    const column = Math.floor(nativeEvent.locationX / size);
-    const row = Math.floor(nativeEvent.locationY / size);
-    if (column < 0 || column >= columns || row < 0 || row >= rows) return;
+  // In cells, not points, so that nothing glides when the board changes size
+  const column = useSharedValue(0);
+  const row = useSharedValue(0);
+  // The one finger that is followed
+  const touch = useRef<{
+    id: GestureResponderEvent['nativeEvent']['identifier'];
+    anchor: Point;
+    last: Side | null;
+  } | null>(null);
 
-    const next = moveTo(maze, at.current, row * columns + column);
-    if (next === at.current) return;
+  const move = (side: Side) => {
+    if (at.current === goal) return;
+    const next = slide(maze, at.current, side);
+    if (next === at.current) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid).catch(console.error);
+      return;
+    }
     at.current = next;
     setCell(next);
+    column.set(withTiming(next % columns, { duration: GLIDE_MS }));
+    row.set(withTiming(Math.floor(next / columns), { duration: GLIDE_MS }));
     Haptics.selectionAsync().catch(console.error);
 
     const parts = partsDone(solution, findPath(maze, 0, next));
@@ -94,6 +111,23 @@ function Board({ challenge, done, total, onStep, onFallback }: ChallengeProps) {
       reported.current += 1;
       onStep();
     }
+  };
+
+  const startSwipe = ({ nativeEvent }: GestureResponderEvent) => {
+    const { identifier, pageX, pageY } = nativeEvent;
+    touch.current = { id: identifier, anchor: { x: pageX, y: pageY }, last: null };
+  };
+
+  const followSwipe = ({ nativeEvent }: GestureResponderEvent) => {
+    const { identifier, pageX, pageY } = nativeEvent;
+    const finger = touch.current;
+    if (finger?.id !== identifier) return;
+
+    const { side, anchor } = swipe(finger.anchor, { x: pageX, y: pageY }, finger.last);
+    finger.anchor = anchor;
+    if (side === null) return;
+    finger.last = side;
+    move(side);
   };
 
   const center = (of: number) => ({
@@ -108,24 +142,25 @@ function Board({ challenge, done, total, onStep, onFallback }: ChallengeProps) {
     .join('');
   // As wide as the cell, without the empty space around the drawing
   const clock = size / (1 - 2 * CLOCK_EMPTY.side);
-  const here = center(cell);
+  const clockStyle = useAnimatedStyle(() => ({
+    left: (column.get() + 0.5) * size - clock / 2,
+    top: (row.get() + 0.5) * size - clock / 2,
+  }));
 
   return (
     <View style={styles.maze}>
-      <View style={styles.room} onLayout={({ nativeEvent }) => setRoom(nativeEvent.layout)}>
-        {size > 0 && (
-          <View
-            style={{ width, height }}
-            onStartShouldSetResponder={() => true}
-            onResponderGrant={drag}
-            onResponderMove={drag}
-            // Or the screen could take the drag for a swipe back
-            onResponderTerminationRequest={() => false}
-            accessible
-            accessibilityLabel="Maze"
-          >
-            {/* Touches go to the board, so that they are measured from its corner */}
-            <View pointerEvents="none">
+      {/* A swipe counts anywhere here, not only on the board */}
+      <View
+        style={styles.swipes}
+        onStartShouldSetResponder={() => true}
+        onResponderGrant={startSwipe}
+        onResponderMove={followSwipe}
+        // Or the screen could take the swipe for its own
+        onResponderTerminationRequest={() => false}
+      >
+        <View style={styles.room} onLayout={({ nativeEvent }) => setRoom(nativeEvent.layout)}>
+          {size > 0 && (
+            <View style={{ width, height }} accessible accessibilityLabel="Maze">
               <Svg
                 // Room for the outer half of the frame, which would otherwise be cut off
                 width={width + WALL}
@@ -156,28 +191,28 @@ function Board({ challenge, done, total, onStep, onFallback }: ChallengeProps) {
                   strokeLinecap="round"
                 />
               </Svg>
-              <View style={[styles.clock, { left: here.x - clock / 2, top: here.y - clock / 2 }]}>
+              <Animated.View style={[styles.clock, clockStyle]}>
                 <ClockFace
                   mood={done === total ? 'awake' : 'oneEyeOpen'}
                   hour={now.getHours()}
                   minute={now.getMinutes()}
                   size={clock}
                 />
-              </View>
+              </Animated.View>
             </View>
-          </View>
-        )}
+          )}
+        </View>
+        <Text style={[styles.hint, { color: wake.text }]} maxFontSizeMultiplier={1.4}>
+          Swipe to move the clock to the blue dot.
+        </Text>
       </View>
-      <Text style={[styles.hint, { color: wake.text }]} maxFontSizeMultiplier={1.4}>
-        Drag the clock to the blue dot.
-      </Text>
       <Pressable
         style={({ pressed }) => [styles.link, pressed && styles.pressed]}
         onPress={() => onFallback('cannotDrag')}
         accessibilityRole="button"
       >
         <Text style={[styles.linkText, { color: wake.text }]} maxFontSizeMultiplier={1.4}>
-          Can’t drag? Solve five sums instead
+          Can’t swipe? Solve five sums instead
         </Text>
       </Pressable>
     </View>
@@ -188,6 +223,9 @@ const styles = StyleSheet.create({
   maze: {
     flex: 1,
     paddingTop: 16,
+  },
+  swipes: {
+    flex: 1,
   },
   room: {
     flex: 1,
