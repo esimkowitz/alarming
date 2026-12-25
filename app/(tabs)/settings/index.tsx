@@ -1,3 +1,4 @@
+import type { PermissionStatus } from 'expo-camera';
 import { useRouter } from 'expo-router';
 import { Alert, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,7 +8,9 @@ import { AlarmRows } from '@/components/AlarmRows';
 import { DeleteRow } from '@/components/DeleteRow';
 import { SettingRow } from '@/components/SettingRow';
 import { useAlarmPermission } from '@/components/useAlarmPermission';
+import { useCameraPermission } from '@/components/useCameraPermission';
 import { useColorScheme } from '@/components/useColorScheme';
+import { type NfcState, useNfcStatus } from '@/components/useNfcStatus';
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
 import { belowTopEdge, isWideWindow } from '@/constants/Layout';
@@ -28,6 +31,8 @@ export default function SettingsScreen() {
   const codes = useTargetsStore((state) => state.targets.length);
   const hasHistory = useMorningsStore((state) => state.mornings.length > 0);
   const permission = useAlarmPermission();
+  const camera = useCameraPermission();
+  const nfc = useNfcStatus();
 
   const heading = (text: string) => (
     <Text accessibilityRole="header" style={[styles.section, { color: colors.text }]}>
@@ -75,6 +80,18 @@ export default function SettingsScreen() {
             opens="screen"
             onPress={permission.change}
           />
+          <SettingRow
+            label="Camera"
+            value={cameraValue(camera.status)}
+            opens="screen"
+            onPress={camera.change}
+          />
+          <SettingRow
+            label="NFC"
+            value={nfcValue(nfc.state)}
+            opens={nfc.fix && 'screen'}
+            onPress={nfc.fix}
+          />
           {heading('Your data')}
           <LinkRow label="Privacy" url={Links.privacy} />
           {hasHistory && <DeleteRow title="Delete history" onPress={confirmDeleteHistory} />}
@@ -84,6 +101,20 @@ export default function SettingsScreen() {
       </View>
     </ScrollView>
   );
+}
+
+/** Blank until the first check, so that the row never says "Not allowed" for a moment too early */
+function cameraValue(status: PermissionStatus | null): string {
+  if (status === null) return '';
+  if (status === 'granted') return 'Allowed';
+  return status === 'undetermined' ? 'Not asked yet' : 'Not allowed';
+}
+
+/** Blank until the first check, as with the camera */
+function nfcValue(state: NfcState | null): string {
+  if (state === null) return '';
+  if (state === 'missing') return 'Not on this phone';
+  return state === 'on' ? 'On' : 'Off';
 }
 
 function confirmDeleteHistory(): void {
