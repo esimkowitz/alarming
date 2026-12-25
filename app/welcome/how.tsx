@@ -9,13 +9,14 @@ import { pageAfter, useWelcomeSteps } from '@/components/useWelcomeSteps';
 import { WelcomePage } from '@/components/WelcomePage';
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
+import { deviceName } from '@/lib/utils/device';
 
 const STEPS = [
   {
     title: 'I ring',
     text:
       Platform.OS === 'ios'
-        ? 'Also when your phone is silent or in a Focus.'
+        ? `Also when your ${deviceName} is silent or in a Focus.`
         : 'Also when your phone is silent or on Do Not Disturb.',
     icon: 'M6 20c0-9 3-13 8-13s8 4 8 13zM14 7V4M11 23q3 3 6 0',
   },
