@@ -5,22 +5,28 @@
  * It talks to App Store Connect directly, with the same API key that uploads the build.
  * Not tested end to end yet: it needs the app's listing finished in App Store Connect.
  *
- * Needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (the key file, base64), VERSION and BUILD.
+ * Needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (the key file, base64) and VERSION.
  */
 
+import { execFileSync } from 'child_process';
 import { createPrivateKey, sign } from 'crypto';
 import { readFileSync } from 'fs';
 import { join } from 'path';
+
+import { openSubmission } from './submission';
+import { buildNumber } from './version';
 
 const env = process.env;
 const ASC_KEY_ID = env.ASC_KEY_ID;
 const ASC_ISSUER_ID = env.ASC_ISSUER_ID;
 const ASC_KEY_P8 = env.ASC_KEY_P8;
 const VERSION = env.VERSION;
-const BUILD = env.BUILD;
-if (!ASC_KEY_ID || !ASC_ISSUER_ID || !ASC_KEY_P8 || !VERSION || !BUILD) {
-  throw new Error('ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, VERSION and BUILD must be set');
+if (!ASC_KEY_ID || !ASC_ISSUER_ID || !ASC_KEY_P8 || !VERSION) {
+  throw new Error('ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 and VERSION must be set');
 }
+
+// The same as `task release` gave the build it made from this commit
+const BUILD = buildNumber(execFileSync('git', ['log', '-1', '--format=%ct'], { encoding: 'utf8' }));
 
 const { ios } = JSON.parse(readFileSync(join(process.cwd(), 'app.json'), 'utf8')).expo;
 const BUNDLE_ID: string = ios.bundleIdentifier;
@@ -105,26 +111,9 @@ async function main() {
     },
   });
 
-  const submission = (
-    await api('POST', '/v1/reviewSubmissions', {
-      data: {
-        type: 'reviewSubmissions',
-        attributes: { platform: 'IOS' },
-        relationships: { app: { data: { type: 'apps', id: app.id } } },
-      },
-    })
-  ).data;
-  await api('POST', '/v1/reviewSubmissionItems', {
-    data: {
-      type: 'reviewSubmissionItems',
-      relationships: {
-        reviewSubmission: { data: { type: 'reviewSubmissions', id: submission.id } },
-        appStoreVersion: { data: { type: 'appStoreVersions', id: version.id } },
-      },
-    },
-  });
-  await api('PATCH', `/v1/reviewSubmissions/${submission.id}`, {
-    data: { type: 'reviewSubmissions', id: submission.id, attributes: { submitted: true } },
+  const submissionId = await openSubmission(api, app.id, version.id);
+  await api('PATCH', `/v1/reviewSubmissions/${submissionId}`, {
+    data: { type: 'reviewSubmissions', id: submissionId, attributes: { submitted: true } },
   });
   console.log(`\nSubmitted ${VERSION} (${BUILD}) for App Store review.`);
 }

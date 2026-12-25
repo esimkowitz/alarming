@@ -1,4 +1,4 @@
-import { nextRelease, parseTag } from './version';
+import { buildNumber, nextRelease, parseTag } from './version';
 
 const base = { appVersion: '1.0.0', branch: 'main' };
 
@@ -74,4 +74,9 @@ test('tags say which version they stand for, and whether it is a prerelease', ()
   expect(parseTag('v1.0.0')).toEqual({ version: '1.0.0', prerelease: false });
   expect(parseTag('1.0.0')).toBeUndefined();
   expect(parseTag('v1.0.0-67')).toBeUndefined();
+});
+
+test('the build number is the date and time of the commit in UTC', () => {
+  expect(buildNumber(String(Date.UTC(2026, 11, 25, 23, 30, 59) / 1000))).toBe('202612252330');
+  expect(buildNumber(String(Date.UTC(2027, 0, 1, 0, 5) / 1000))).toBe('202701010005');
 });
