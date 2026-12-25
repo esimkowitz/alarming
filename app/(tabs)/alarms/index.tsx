@@ -1,18 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddButton } from '@/components/AddButton';
 import { AlarmList } from '@/components/AlarmList';
 import { ClockFace } from '@/components/ClockFace';
-import {
-  isClockAwake,
-  NextAlarmHeader,
-  NextAlarmSpace,
-  useNextAlarmHeader,
-} from '@/components/NextAlarmHeader';
+import { HeaderSpace, useHeaderScroll } from '@/components/CollapsingHeader';
+import { isClockAwake, NextAlarmHeader, useNextAlarmHeader } from '@/components/NextAlarmHeader';
 import { SnoozedBanner } from '@/components/SnoozedBanner';
 import { useClockAntics } from '@/components/useClockAntics';
 import { useColorScheme } from '@/components/useColorScheme';
@@ -43,8 +38,7 @@ export default function AlarmsScreen() {
   // A snoozed alarm still rings, so he stays awake for it
   const snoozes = useSnoozesStore((state) => state.snoozes);
   const antics = useClockAntics(isClockAwake(alarms, now, snoozes));
-  const scrollY = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((event) => scrollY.set(event.contentOffset.y));
+  const { scrollY, onScroll } = useHeaderScroll();
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -52,12 +46,19 @@ export default function AlarmsScreen() {
         <NothingSet now={now} />
       ) : (
         <>
+          <NextAlarmHeader
+            sizes={header}
+            alarms={alarms}
+            now={now}
+            scrollY={scrollY}
+            antics={antics}
+          />
           <AlarmList
             alarms={sortedAlarms}
             now={now}
             header={
               <>
-                <NextAlarmSpace onPoke={antics.poke} />
+                <HeaderSpace sizes={header} onPoke={antics.poke} />
                 <SnoozedBanner />
               </>
             }
@@ -69,8 +70,6 @@ export default function AlarmsScreen() {
             onPress={openAlarm}
             onDelete={deleteAlarm}
           />
-          {/* After the list, so that it is drawn over it */}
-          <NextAlarmHeader alarms={alarms} now={now} scrollY={scrollY} antics={antics} />
         </>
       )}
       <AddButton onPress={() => router.push('/alarm/new')} />

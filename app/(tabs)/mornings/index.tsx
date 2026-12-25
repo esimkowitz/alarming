@@ -1,15 +1,23 @@
 import { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import {
+  CollapsingHeader,
+  HeaderSpace,
+  useHeaderScroll,
+  useHeaderSizes,
+} from '@/components/CollapsingHeader';
 import { MonthCalendar } from '@/components/MonthCalendar';
 import { OutOfBedRows } from '@/components/OutOfBedRows';
 import { AlarmStatRows, ChallengeStatRows, OverallRows } from '@/components/StatRows';
+import { useClockAntics } from '@/components/useClockAntics';
 import { useColorScheme } from '@/components/useColorScheme';
 import { useNow } from '@/components/useNow';
 import Colors from '@/constants/Colors';
-import { displayText, Fonts } from '@/constants/Fonts';
-import { belowTopEdge, isWideWindow } from '@/constants/Layout';
+import { Fonts } from '@/constants/Fonts';
+import { isWideWindow } from '@/constants/Layout';
 import {
   comparisons,
   outOfBed,
@@ -24,6 +32,14 @@ import { useAlarmsStore, useMorningsStore } from '@/lib/stores';
 import { count, describeDuration, formatTime } from '@/lib/utils/time';
 
 const PAGE_MARGIN = 24;
+
+/** "1 hour" and "5 min" on two lines, and words with the last one on its own */
+function titleParts(headline: string): string[] {
+  const together = headline.replace(/(\d) /g, '$1\u00a0');
+  if (together !== headline) return together.split(' ');
+  const last = headline.lastIndexOf(' ');
+  return [headline.slice(0, last), headline.slice(last + 1)];
+}
 
 interface Heading {
   intro?: string;
@@ -74,29 +90,19 @@ export default function MorningsScreen() {
     hasMornings
   );
 
+  const sizes = useHeaderSizes({ hasIntro: intro !== undefined });
+  const { scrollY, onScroll } = useHeaderScroll();
+  const antics = useClockAntics(true);
+
   const isWide = isWideWindow(window);
   const width = (window.width - insets.right) / (isWide ? 2 : 1) - 2 * PAGE_MARGIN;
   const column = [styles.column, { width: width + 2 * PAGE_MARGIN }];
 
-  const heading = (
-    <>
-      <View accessible accessibilityRole="header">
-        {intro && (
-          <Text style={[styles.intro, { color: colors.text }]} maxFontSizeMultiplier={1.6}>
-            {intro}
-          </Text>
-        )}
-        <Text style={[styles.headline, { color: colors.text }]} maxFontSizeMultiplier={1.2}>
-          {headline}
-        </Text>
-      </View>
-      {texts.map((text) => (
-        <Text key={text} style={[styles.text, { color: colors.text }]}>
-          {text}
-        </Text>
-      ))}
-    </>
-  );
+  const heading = texts.map((text) => (
+    <Text key={text} style={[styles.text, { color: colors.text }]}>
+      {text}
+    </Text>
+  ));
   const calendar = <MonthCalendar days={days} today={now} width={width} />;
   const facts = usual !== null && (
     <View style={styles.facts}>
@@ -111,44 +117,55 @@ export default function MorningsScreen() {
   const bedRows = hasMornings && <OutOfBedRows stats={bed} />;
 
   return (
-    <ScrollView
-      style={{ backgroundColor: colors.background }}
-      contentContainerStyle={[
-        isWide && styles.wide,
-        {
-          paddingTop: belowTopEdge(insets.top),
-          paddingBottom: insets.bottom + 24,
-          paddingRight: insets.right,
-        },
-      ]}
-      contentInsetAdjustmentBehavior="never"
-    >
-      {isWide ? (
-        <>
-          <View style={column}>
-            {heading}
-            {facts}
-            {alarmRows}
-            {overallRows}
-          </View>
-          <View style={column}>
-            {calendar}
-            {challengeRows}
-            {bedRows}
-          </View>
-        </>
-      ) : (
-        <View style={column}>
-          {heading}
-          <View style={styles.below}>{calendar}</View>
-          {facts}
-          {alarmRows}
-          {challengeRows}
-          {bedRows}
-          {overallRows}
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <CollapsingHeader
+        sizes={sizes}
+        scrollY={scrollY}
+        antics={antics}
+        intro={intro}
+        title={titleParts(headline)}
+        accessory="shades"
+        hour={now.getHours()}
+        minute={now.getMinutes()}
+      />
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        snapToOffsets={[0, sizes.distance]}
+        snapToEnd={false}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        contentInsetAdjustmentBehavior="never"
+      >
+        <HeaderSpace sizes={sizes} onPoke={antics.poke} />
+        <View style={[{ paddingRight: insets.right }, isWide && styles.wide]}>
+          {isWide ? (
+            <>
+              <View style={column}>
+                {heading}
+                {facts}
+                {alarmRows}
+                {overallRows}
+              </View>
+              <View style={column}>
+                {calendar}
+                {challengeRows}
+                {bedRows}
+              </View>
+            </>
+          ) : (
+            <View style={column}>
+              {heading}
+              <View style={styles.below}>{calendar}</View>
+              {facts}
+              {alarmRows}
+              {challengeRows}
+              {bedRows}
+              {overallRows}
+            </View>
+          )}
         </View>
-      )}
-    </ScrollView>
+      </Animated.ScrollView>
+    </View>
   );
 }
 
@@ -163,6 +180,9 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
   wide: {
     flexDirection: 'row',
   },
@@ -171,13 +191,6 @@ const styles = StyleSheet.create({
   },
   below: {
     marginTop: 14,
-  },
-  intro: {
-    fontFamily: Fonts.semibold,
-    fontSize: 17,
-  },
-  headline: {
-    ...displayText(44),
   },
   text: {
     fontFamily: Fonts.regular,

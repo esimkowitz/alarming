@@ -7,19 +7,11 @@ import {
   type AudioPlayer,
 } from 'expo-audio';
 import { memo, useCallback, useEffect, useState } from 'react';
-import {
-  FlatList,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useHeaderHeight } from 'expo-router/react-navigation';
+import Animated, { FadeIn, FadeOut, useAnimatedReaction } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import Colors, { Brand } from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
@@ -28,8 +20,10 @@ import { testAlarm } from '@/lib/scheduling';
 import { SOUNDS, type SoundOption } from '@/lib/sounds';
 import { count } from '@/lib/utils/time';
 import { previewGain } from '@/lib/utils/volume';
+import { CollapsingHeader, HeaderSpace, useHeaderScroll, useHeaderSizes } from './CollapsingHeader';
 import { OutlineButton } from './OutlineButton';
 import { SoundShape } from './SoundShape';
+import { useClockAntics } from './useClockAntics';
 import { useColorScheme } from './useColorScheme';
 import { usePageLayout } from './usePageLayout';
 import { VolumeRow } from './VolumeRow';
@@ -88,8 +82,18 @@ export function SoundPicker({ soundId, volume, onChange }: SoundPickerProps) {
   // How far the page scrolls before the play button leaves it
   const [playerTop, setPlayerTop] = useState(Infinity);
   const [isScrolled, setIsScrolled] = useState(false);
-  const onScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) =>
-    setIsScrolled(nativeEvent.contentOffset.y > playerTop - paddingTop);
+  const headerHeight = useHeaderHeight();
+  const sizes = useHeaderSizes({ headerHeight, isBroad: true });
+  const { scrollY, onScroll } = useHeaderScroll();
+  const antics = useClockAntics(true);
+  // The player is below the room for the header, and leaves below the small one
+  const leavesAt = sizes.full + playerTop - sizes.compact;
+  useAnimatedReaction(
+    () => scrollY.get() > leavesAt,
+    (now, before) => {
+      if (now !== before) scheduleOnRN(setIsScrolled, now);
+    }
+  );
 
   const playButton = (size: number) => (
     <PlayButton
@@ -100,7 +104,7 @@ export function SoundPicker({ soundId, volume, onChange }: SoundPickerProps) {
   );
 
   const top = (
-    <View style={[styles.chosen, { width, paddingTop }]}>
+    <View style={[styles.chosen, { width, paddingTop: isWide ? paddingTop : 0 }]}>
       <Text
         accessibilityRole="header"
         style={[styles.name, { color: colors.text }]}
@@ -128,20 +132,43 @@ export function SoundPicker({ soundId, volume, onChange }: SoundPickerProps) {
 
   return (
     <View style={[styles.screen, isWide && styles.wide, { backgroundColor: colors.background }]}>
+      {!isWide && (
+        <CollapsingHeader
+          sizes={sizes}
+          scrollY={scrollY}
+          antics={antics}
+          title={['Sound']}
+          accessory="headphones"
+          hour={0}
+          minute={0}
+        />
+      )}
       {isWide && (
         <ScrollView style={styles.half} contentInsetAdjustmentBehavior="never">
           {top}
         </ScrollView>
       )}
-      <FlatList
+      <Animated.FlatList
         // It cannot change where it starts later
         key={String(isWide)}
         style={styles.list}
-        ListHeaderComponent={isWide ? undefined : top}
-        onScroll={isWide ? undefined : onScroll}
+        ListHeaderComponent={
+          isWide ? undefined : (
+            <>
+              <HeaderSpace sizes={sizes} onPoke={antics.poke} />
+              {top}
+            </>
+          )
+        }
+        {...(!isWide && {
+          onScroll,
+          scrollEventThrottle: 16,
+          snapToOffsets: [0, sizes.distance],
+          snapToEnd: false,
+        })}
         data={SOUNDS}
         keyExtractor={(item) => item.value}
-        renderItem={({ item }) => (
+        renderItem={({ item }: { item: SoundOption }) => (
           <SoundRow
             sound={item}
             isChosen={item.value === soundId}
@@ -164,11 +191,6 @@ export function SoundPicker({ soundId, volume, onChange }: SoundPickerProps) {
       />
       {!isWide && (
         <>
-          {/* Keeps the list clear of the back button and the status icons */}
-          <View
-            style={[styles.cover, { height: paddingTop, backgroundColor: colors.background }]}
-            pointerEvents="none"
-          />
           {insets.right > 0 && (
             <View
               style={[
@@ -187,7 +209,7 @@ export function SoundPicker({ soundId, volume, onChange }: SoundPickerProps) {
               style={[
                 styles.bar,
                 {
-                  top: paddingTop,
+                  top: sizes.compact,
                   right: insets.right,
                   backgroundColor: colors.background,
                   borderBottomColor: colors.separator,
@@ -379,12 +401,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Brand.red,
-  },
-  cover: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
   },
   sideCover: {
     position: 'absolute',

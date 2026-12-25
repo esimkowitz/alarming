@@ -1,28 +1,29 @@
 import type { ScreenAccess } from 'expo-alarm';
 import type { PermissionStatus } from 'expo-camera';
 import { useRouter } from 'expo-router';
-import {
-  Alert,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Alert, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AboutRows, LinkRow } from '@/components/AboutRows';
 import { AlarmRows } from '@/components/AlarmRows';
+import {
+  CollapsingHeader,
+  HeaderSpace,
+  useHeaderScroll,
+  useHeaderSizes,
+} from '@/components/CollapsingHeader';
 import { DeleteRow } from '@/components/DeleteRow';
 import { SettingRow } from '@/components/SettingRow';
 import { useAlarmPermission, useScreenAccess } from '@/components/useAlarmPermission';
 import { useCameraPermission } from '@/components/useCameraPermission';
+import { useClockAntics } from '@/components/useClockAntics';
 import { useColorScheme } from '@/components/useColorScheme';
 import { type NfcState, useNfcStatus } from '@/components/useNfcStatus';
+import { useNow } from '@/components/useNow';
 import Colors from '@/constants/Colors';
-import { displayText, Fonts } from '@/constants/Fonts';
-import { belowTopEdge, isWideWindow } from '@/constants/Layout';
+import { Fonts } from '@/constants/Fonts';
+import { isWideWindow } from '@/constants/Layout';
 import { Links } from '@/constants/Links';
 import { useMorningsStore, useSettingsStore, useTargetsStore } from '@/lib/stores';
 import { alarmDefaults, toSettings } from '@/lib/types';
@@ -43,6 +44,10 @@ export default function SettingsScreen() {
   const screen = useScreenAccess();
   const camera = useCameraPermission();
   const nfc = useNfcStatus();
+  const now = useNow();
+  const sizes = useHeaderSizes({});
+  const { scrollY, onScroll } = useHeaderScroll();
+  const antics = useClockAntics(true);
 
   const heading = (text: string) => (
     <Text accessibilityRole="header" style={[styles.section, { color: colors.text }]}>
@@ -51,73 +56,77 @@ export default function SettingsScreen() {
   );
 
   return (
-    <ScrollView
-      style={{ backgroundColor: colors.background }}
-      contentContainerStyle={{
-        paddingTop: belowTopEdge(insets.top),
-        paddingBottom: insets.bottom + 24,
-        paddingRight: insets.right,
-      }}
-      contentInsetAdjustmentBehavior="never"
-    >
-      <Text
-        accessibilityRole="header"
-        style={[styles.headline, { color: colors.text }]}
-        maxFontSizeMultiplier={1.2}
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <CollapsingHeader
+        sizes={sizes}
+        scrollY={scrollY}
+        antics={antics}
+        title={['Settings']}
+        accessory="hardHat"
+        hour={now.getHours()}
+        minute={now.getMinutes()}
+      />
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        snapToOffsets={[0, sizes.distance]}
+        snapToEnd={false}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        contentInsetAdjustmentBehavior="never"
       >
-        Settings
-      </Text>
-      <View style={isWide && styles.wide}>
-        <View style={[styles.half, { width }]}>
-          {heading('New alarms start with')}
-          <AlarmRows
-            values={defaults}
-            onChange={(changes) => updateSettings(toSettings(changes))}
-            onOpenSound={() => router.push('/settings/sound')}
-          />
-        </View>
-        <View style={[styles.half, { width }]}>
-          {heading('Your alarms')}
-          <SettingRow
-            label="Codes and tags"
-            value={codes === 0 ? 'None' : String(codes)}
-            opens="screen"
-            onPress={() => router.push('/settings/codes')}
-          />
-          <SettingRow
-            label="Permission to ring"
-            value={permission.status === 'authorized' ? 'Allowed' : 'Not allowed'}
-            opens="screen"
-            onPress={permission.change}
-          />
-          {Platform.OS === 'android' && (
-            <SettingRow
-              label="Show on the screen"
-              value={screenValue(screen.access)}
-              opens="screen"
-              onPress={screen.change}
+        <HeaderSpace sizes={sizes} onPoke={antics.poke} />
+        <View style={[{ paddingRight: insets.right }, isWide && styles.wide]}>
+          <View style={[styles.half, { width }]}>
+            {heading('New alarms start with')}
+            <AlarmRows
+              values={defaults}
+              onChange={(changes) => updateSettings(toSettings(changes))}
+              onOpenSound={() => router.push('/settings/sound')}
             />
-          )}
-          <SettingRow
-            label="Camera"
-            value={cameraValue(camera.status)}
-            opens="screen"
-            onPress={camera.change}
-          />
-          <SettingRow
-            label="NFC"
-            value={nfcValue(nfc.state)}
-            opens={nfc.fix && 'screen'}
-            onPress={nfc.fix}
-          />
-          {heading('Your data')}
-          <LinkRow label="Privacy" url={Links.privacy} />
-          {hasHistory && <DeleteRow title="Delete history" onPress={confirmDeleteHistory} />}
-          {heading('About')}
-          <AboutRows />
+          </View>
+          <View style={[styles.half, { width }]}>
+            {heading('Your alarms')}
+            <SettingRow
+              label="Codes and tags"
+              value={codes === 0 ? 'None' : String(codes)}
+              opens="screen"
+              onPress={() => router.push('/settings/codes')}
+            />
+            <SettingRow
+              label="Permission to ring"
+              value={permission.status === 'authorized' ? 'Allowed' : 'Not allowed'}
+              opens="screen"
+              onPress={permission.change}
+            />
+            {Platform.OS === 'android' && (
+              <SettingRow
+                label="Show on the screen"
+                value={screenValue(screen.access)}
+                opens="screen"
+                onPress={screen.change}
+              />
+            )}
+            <SettingRow
+              label="Camera"
+              value={cameraValue(camera.status)}
+              opens="screen"
+              onPress={camera.change}
+            />
+            <SettingRow
+              label="NFC"
+              value={nfcValue(nfc.state)}
+              opens={nfc.fix && 'screen'}
+              onPress={nfc.fix}
+            />
+            {heading('Your data')}
+            <LinkRow label="Privacy" url={Links.privacy} />
+            {hasHistory && <DeleteRow title="Delete history" onPress={confirmDeleteHistory} />}
+            {heading('About')}
+            <AboutRows />
+          </View>
         </View>
-      </View>
-    </ScrollView>
+      </Animated.ScrollView>
+    </View>
   );
 }
 
@@ -158,9 +167,8 @@ function confirmDeleteHistory(): void {
 }
 
 const styles = StyleSheet.create({
-  headline: {
-    ...displayText(44),
-    marginHorizontal: 24,
+  screen: {
+    flex: 1,
   },
   wide: {
     flexDirection: 'row',
