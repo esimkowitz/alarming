@@ -96,3 +96,33 @@ private func found(_ query: String) -> [String] {
         #expect(made(days: [5, 1, 5, 9]).plan.repeatDays == [1, 5])
     }
 }
+
+/// Which days an alarm repeats on, from how Siri's clock schema says it (iOS 27).
+@Suite struct ReadingARepeatRule {
+    @Test func dailyIsEveryDay() {
+        #expect(RepeatRule(every: .day, interval: 1, weekdays: []).days == [0, 1, 2, 3, 4, 5, 6])
+    }
+
+    @Test func weeklyIsItsDaysInOrder() {
+        #expect(RepeatRule(every: .week, interval: 1, weekdays: [5, 1]).days == [1, 5])
+    }
+
+    /// An alarm cannot do these, and setting something else would wake someone on the wrong day.
+    @Test func whatAnAlarmCannotDoIsRefused() {
+        #expect(RepeatRule(every: .other, interval: 1, weekdays: []).days == nil)
+        #expect(RepeatRule(every: .week, interval: 2, weekdays: [1]).days == nil)
+        #expect(RepeatRule(every: .week, interval: 1, weekdays: []).days == nil)
+    }
+}
+
+@Suite struct MakingAnAlarmWithoutSnooze {
+    private let template = AlarmPlan(
+        id: "template", label: "Alarm", hour: 7, minute: 0, repeatDays: [], sound: "bell.wav",
+        snoozeMinutes: 9, maxSnoozes: 2, challengeCount: 0)
+
+    @Test func hasNoSnoozes() {
+        let entry = template.newEntry(id: "new", hour: 6, minute: 0, repeatDays: [], name: nil, canSnooze: false)
+
+        #expect(entry.plan.maxSnoozes == 0)
+    }
+}

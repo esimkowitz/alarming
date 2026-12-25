@@ -57,6 +57,20 @@ public class ExpoAlarmModule: Module {
             await AlarmEngine.shared.createdSaved(ids)
         }
 
+        AsyncFunction("getOutsideChanges") { () -> [String: Any] in
+            let changes = await AlarmEngine.shared.outsideChanges
+            return [
+                "edited": changes.edited.map { edit in
+                    edit.entry.createdDictionary.merging(["revision": edit.revision]) { _, new in new }
+                },
+                "deleted": changes.deleted,
+            ]
+        }
+
+        AsyncFunction("outsideChangesSaved") { (edited: [String: Int], deleted: [String]) in
+            await AlarmEngine.shared.changesSaved(edited: edited, deleted: deleted)
+        }
+
         AsyncFunction("setStreak") { (streak: StreakRecord) in
             await AlarmEngine.shared.setStreak(streak.streak)
         }
@@ -143,6 +157,7 @@ extension BookEntry {
             "minute": plan.minute,
             "repeatDays": plan.repeatDays,
             "name": (plan.label == AlarmPlan.unnamed ? nil : plan.label) as Any,
+            "maxSnoozes": plan.maxSnoozes,
             "enabled": isOn,
         ]
     }

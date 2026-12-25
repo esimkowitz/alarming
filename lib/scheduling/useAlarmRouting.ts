@@ -42,6 +42,7 @@ export function useAlarmRouting(ready: boolean): void {
   // What Siri or Control Center did while the app was away, or does while it is open
   const importOutside = async () => {
     await useAlarmsStore.getState().importCreated();
+    await useAlarmsStore.getState().importChanges();
     await useAlarmsStore.getState().importSwitches();
   };
 

@@ -80,7 +80,14 @@ export interface CreatedAlarm {
   minute: number;
   repeatDays: number[];
   name: string | null;
+  maxSnoozes: number;
   enabled: boolean;
+}
+
+/** What Siri changed or deleted that the database has not saved (iOS). */
+export interface OutsideChanges {
+  edited: (CreatedAlarm & { revision: number })[];
+  deleted: string[];
 }
 
 /** One thing that happened to an alarm. `WakeEvent.swift` explains the kinds. */

@@ -26,6 +26,13 @@ struct AlarmSession: Equatable {
     var soundIsQuiet = false
 }
 
+/// What came of changing or deleting an alarm from outside the app.
+enum ChangeOutcome: Sendable {
+    case done(BookEntry)
+    case unknown
+    case refused(SwitchRefusal)
+}
+
 /// What came of switching an alarm from outside the app.
 enum SwitchOutcome: Equatable, Sendable {
     case done, unknown
@@ -200,11 +207,14 @@ final class AlarmEngine {
     /// Sets an alarm that the app's database gets later, with `created`.
     ///
     /// - Returns: Nil if the app has never said what a new alarm is like.
-    func create(hour: Int, minute: Int, repeatDays: [Int], name: String?) async throws -> BookEntry? {
+    func create(
+        hour: Int, minute: Int, repeatDays: [Int], name: String?, canSnooze: Bool = true
+    ) async throws -> BookEntry? {
         guard let template = store.template else { return nil }
         let entry = template.newEntry(
             // In lowercase, as the app writes its own
-            id: UUID().uuidString.lowercased(), hour: hour, minute: minute, repeatDays: repeatDays, name: name)
+            id: UUID().uuidString.lowercased(), hour: hour, minute: minute, repeatDays: repeatDays, name: name,
+            canSnooze: canSnooze)
         try await withSounds(for: [entry.plan]) {
             try await self.inOrder {
                 try await self.schedule(entry.plan)
@@ -218,15 +228,110 @@ final class AlarmEngine {
     /// Alarms made outside the app, until `createdSaved`.
     var created: [BookEntry] {
         let book = store.book
-        return book.entries.filter { book.created.contains($0.plan.id) }.map { entry in
-            var entry = entry
-            entry.isOn = entry.isOn && records.first { $0.plan.id == entry.plan.id }?.phase != .finished
-            return entry
-        }
+        return book.entries.filter { book.created.contains($0.plan.id) }.map(asItIs)
     }
 
     func createdSaved(_ ids: [String]) {
         store.book.createdSaved(ids)
+    }
+
+    // MARK: - Changes made outside the app
+
+    /// Changing anything, or switching off, is refused while the alarm's morning is under way.
+    func change(_ id: String, _ change: AlarmChange) async throws -> ChangeOutcome {
+        guard let entry = store.book[id] else { return .unknown }
+        let changed = entry.changed(change, snoozesIfAllowed: max(1, store.template?.maxSnoozes ?? 3))
+        // Only the switch: what the switch in Control Center does
+        if changed.plan == entry.plan {
+            guard let isOn = change.isOn else { return .done(entry) }
+            switch try await switchAlarm(id, on: isOn) {
+            case .done: return .done(changed)
+            case .unknown: return .unknown
+            case .refused(let refusal): return .refused(refusal)
+            }
+        }
+        return try await withSounds(for: changed.isOn ? [changed.plan] : []) {
+            try await self.inOrder {
+                if let refusal = self.refusalToChange(id) { return .refused(refusal) }
+                if changed.isOn {
+                    try await self.schedule(changed.plan)
+                } else {
+                    try await self.unschedule(id)
+                }
+                self.store.book.edit(changed)
+                self.onSwitch?()
+                return .done(changed)
+            }
+        }
+    }
+
+    /// Deletes all of them, or none if one of their mornings is under way.
+    func delete(_ ids: [String]) async throws -> SwitchRefusal? {
+        try await inOrder {
+            if let refusal = ids.lazy.compactMap({ self.refusalToChange($0) }).first { return refusal }
+            for id in ids {
+                try await self.unschedule(id)
+                self.store.book.deleteFromOutside(id)
+            }
+            self.onSwitch?()
+            return nil
+        }
+    }
+
+    private func refusalToChange(_ id: String) -> SwitchRefusal? {
+        records.first { $0.plan.id == id }.flatMap {
+            rules.switchOffRefusal($0, ringing: isRinging($0))
+        }
+    }
+
+    /// Siri's snooze: the button on the ringing alarm, with the alarm's own length and limit.
+    func snoozeFromOutside(_ id: String) async throws -> AnswerRefusal? {
+        guard let record = records.first(where: { $0.plan.id == id }) else { return .notRinging }
+        let ring = isRinging(record) ? currentRing(record) : nil
+        if let refusal = rules.snoozeRefusal(record, ringing: ring) { return refusal }
+        try await snooze(id, ring: ring)
+        return nil
+    }
+
+    /// Siri's dismiss: the same as Stop, so a challenge still has to be finished.
+    func dismissFromOutside(_ id: String) async throws -> AnswerRefusal? {
+        guard let record = records.first(where: { $0.plan.id == id }) else { return .notRinging }
+        if let refusal = rules.dismissRefusal(record, ringing: isRinging(record)) { return refusal }
+        try await stop(id)
+        return nil
+    }
+
+    func needsAnswer(_ id: String) -> Bool {
+        records.first { $0.plan.id == id }?.needsAnswer ?? false
+    }
+
+    /// Ringing or snoozed, for Siri to know which alarm "this one" is.
+    func trigger(_ id: String) -> (ringing: Bool, snoozed: Bool) {
+        guard let record = records.first(where: { $0.plan.id == id }) else { return (false, false) }
+        return (isRinging(record), record.phase == .snoozed)
+    }
+
+    /// What the database has as it was, until `changesSaved`.
+    var outsideChanges: (edited: [(entry: BookEntry, revision: Int)], deleted: [String]) {
+        let book = store.book
+        let edited = book.entries.compactMap { entry in
+            book.edited[entry.plan.id].map { (entry: asItIs(entry), revision: $0) }
+        }
+        return (edited, Array(book.deleted))
+    }
+
+    func changesSaved(edited: [String: Int], deleted: [String]) {
+        var book = store.book
+        book.editsSaved(edited)
+        book.deletionsSaved(deleted)
+        store.book = book
+    }
+
+    /// Off, if it was a one-time alarm that has rung.
+    private func asItIs(_ entry: BookEntry) -> BookEntry {
+        var entry = entry
+        entry.isOn = entry.isOn && records.first { $0.plan.id == entry.plan.id }?.phase != .finished
+        return entry
     }
 
     /// Switches made outside the app, until `switchesSaved`.
@@ -551,7 +656,7 @@ final class AlarmEngine {
         // Tells Siri which alarm this is. Xcode 26 cannot say it.
         #if compiler(>=6.4)
         if #available(iOS 27.0, *), test?.id != id {
-            let entity = EntityIdentifier(for: AlarmEntity.self, identifier: plan.id)
+            let entity = EntityIdentifier(for: ClockAlarmEntity.self, identifier: plan.id)
             switch time {
             case .at(let schedule):
                 configuration = .alarm(

@@ -6,6 +6,7 @@ import type {
   CreatedAlarm,
   MotionResult,
   MotionStatus,
+  OutsideChanges,
   ScreenAccess,
   StreakSnapshot,
   WakeEvent,
@@ -39,6 +40,8 @@ interface ExpoAlarmModuleType {
   setNewAlarmTemplate(config: AlarmConfig): Promise<void>;
   getCreatedAlarms(): Promise<CreatedAlarm[]>;
   createdAlarmsSaved(ids: string[]): Promise<void>;
+  getOutsideChanges(): Promise<OutsideChanges>;
+  outsideChangesSaved(edited: Record<string, number>, deleted: string[]): Promise<void>;
   startTestAlarm(config: Pick<AlarmConfig, 'label' | 'soundId' | 'volume'>): Promise<void>;
   stopTestAlarm(): Promise<void>;
   getSoundUri(soundId: string): string | null;
@@ -206,6 +209,19 @@ export async function getCreatedAlarms(): Promise<CreatedAlarm[]> {
 
 export async function createdAlarmsSaved(ids: string[]): Promise<void> {
   if (isIOS) await ExpoAlarmModule.createdAlarmsSaved(ids);
+}
+
+/** Alarms Siri changed or deleted, until `outsideChangesSaved`. */
+export async function getOutsideChanges(): Promise<OutsideChanges> {
+  return isIOS ? ExpoAlarmModule.getOutsideChanges() : { edited: [], deleted: [] };
+}
+
+/** @param edited - The revision saved of each, by ID */
+export async function outsideChangesSaved(
+  edited: Record<string, number>,
+  deleted: string[]
+): Promise<void> {
+  if (isIOS) await ExpoAlarmModule.outsideChangesSaved(edited, deleted);
 }
 
 /** An alarm was switched or made outside the app, while the app is open. Never happens on Android. */

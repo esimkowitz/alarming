@@ -8,18 +8,22 @@ import AppIntents
 
 /// What Siri says when it cannot do what was asked.
 enum SiriError: Error, CustomLocalizedStringResourceConvertible {
-    case notAllowed, notOpened, gone
+    case notAllowed, notOpened, gone, cannotRepeat
     case refused(SwitchRefusal)
+    case cannotAnswer(AnswerRefusal)
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
         case .notAllowed: "Alarms aren’t allowed. Open the app to allow them."
         case .notOpened: "Open the app once first."
+        case .cannotRepeat: "An alarm can only repeat on days of the week."
         case .gone: "That alarm no longer exists."
-        case .refused(.ringing): "That alarm is ringing, so it can’t be switched off."
+        case .refused(.ringing): "That alarm is ringing, so it can’t be changed."
         case .refused(.snoozed): "That alarm is snoozed. Finish it in the app first."
         case .refused(.challenge): "That alarm is waiting for its challenge. Finish it in the app first."
         case .refused(.wakeCheck): "That alarm still has to check that you’re up."
+        case .cannotAnswer(.notRinging): "That alarm isn’t ringing."
+        case .cannotAnswer(.cannotSnooze): "That alarm has no snooze left."
         }
     }
 }

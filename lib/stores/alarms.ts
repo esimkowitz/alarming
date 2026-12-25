@@ -1,4 +1,11 @@
-import { createdAlarmsSaved, getCreatedAlarms, getSwitches, switchesSaved } from 'expo-alarm';
+import {
+  createdAlarmsSaved,
+  getCreatedAlarms,
+  getOutsideChanges,
+  getSwitches,
+  outsideChangesSaved,
+  switchesSaved,
+} from 'expo-alarm';
 import { create } from 'zustand';
 import { eq, inArray } from 'drizzle-orm';
 import { randomUUID } from 'expo-crypto';
@@ -26,6 +33,17 @@ interface AlarmsState {
   importSwitches: () => Promise<void>;
   /** Save the alarms made with Siri or Shortcuts (iOS). The system has them already. */
   importCreated: () => Promise<void>;
+  /** Save what Siri changed or deleted (iOS). The system has done it already. */
+  importChanges: () => Promise<void>;
+}
+
+/** Take a deleted alarm out of the database. Its history stays for a while. */
+function erase(id: string): void {
+  db.delete(schema.alarms).where(eq(schema.alarms.id, id)).run();
+  db.update(schema.wakeLog)
+    .set({ forgetAt: forgetTime() })
+    .where(eq(schema.wakeLog.alarmId, id))
+    .run();
 }
 
 /** Pass an alarm on to the system. If that fails, show it as off, because it is. */
@@ -91,11 +109,7 @@ export const useAlarmsStore = create<AlarmsState>((set, get) => ({
   deleteAlarm: (id) => {
     cancelAlarm(id).catch(console.error);
 
-    db.delete(schema.alarms).where(eq(schema.alarms.id, id)).run();
-    db.update(schema.wakeLog)
-      .set({ forgetAt: forgetTime() })
-      .where(eq(schema.wakeLog.alarmId, id))
-      .run();
+    erase(id);
     set((state) => ({
       alarms: state.alarms.filter((a) => a.id !== id),
     }));
@@ -135,6 +149,33 @@ export const useAlarmsStore = create<AlarmsState>((set, get) => ({
     }
     get().loadAlarms();
     await createdAlarmsSaved(created.map(({ id }) => id));
+  },
+
+  importChanges: async () => {
+    const { edited, deleted } = await getOutsideChanges();
+    if (edited.length === 0 && deleted.length === 0) return;
+
+    const updatedAt = new Date().toISOString();
+    for (const { id, hour, minute, repeatDays, name, maxSnoozes, enabled } of edited) {
+      db.update(schema.alarms)
+        .set({
+          hour,
+          minute,
+          repeatDays: JSON.stringify(repeatDays),
+          label: name ?? NEW_ALARM.label,
+          maxSnoozes,
+          enabled,
+          updatedAt,
+        })
+        .where(eq(schema.alarms.id, id))
+        .run();
+    }
+    deleted.forEach(erase);
+    get().loadAlarms();
+    await outsideChangesSaved(
+      Object.fromEntries(edited.map(({ id, revision }) => [id, revision])),
+      deleted
+    );
   },
 
   importSwitches: async () => {
