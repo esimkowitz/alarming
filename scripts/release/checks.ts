@@ -57,6 +57,8 @@ export interface ArchiveInfo {
   build: string;
   appGroups: string[];
   sounds: number;
+  /** The widget extension, or null without one */
+  widgets: { bundleId: string; version: string; build: string; appGroups: string[] } | null;
 }
 
 type Plugin = string | unknown[];
@@ -78,8 +80,37 @@ export function findArchiveProblems(actual: ArchiveInfo, expected: ArchiveInfo):
     );
 }
 
-/** Tells xcodebuild to sign for the App Store and upload, with the profile and certificate given. */
-export function exportOptions(teamId: string, profile: string, identity: string): string {
+/**
+ * The build settings for signing by hand. A setting on the command line applies to every target,
+ * so the profile is looked up by the target's name.
+ */
+export function signingSettings(
+  teamId: string,
+  identity: string,
+  profiles: Record<string, string>
+): string[] {
+  return [
+    'CODE_SIGN_STYLE=Manual',
+    `DEVELOPMENT_TEAM=${teamId}`,
+    `CODE_SIGN_IDENTITY=${identity}`,
+    'PROVISIONING_PROFILE_SPECIFIER=$(PROFILE_$(TARGET_NAME))',
+    ...Object.entries(profiles).map(([target, profile]) => `PROFILE_${target}=${profile}`),
+  ];
+}
+
+/**
+ * Tells xcodebuild to sign for the App Store and upload.
+ *
+ * @param profiles By bundle identifier
+ */
+export function exportOptions(
+  teamId: string,
+  profiles: Record<string, string>,
+  identity: string
+): string {
+  const entries = Object.entries(profiles)
+    .map(([id, profile]) => `<key>${id}</key><string>${profile}</string>`)
+    .join('');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -90,7 +121,7 @@ export function exportOptions(teamId: string, profile: string, identity: string)
   <key>signingStyle</key><string>manual</string>
   <key>signingCertificate</key><string>${identity}</string>
   <key>provisioningProfiles</key>
-  <dict><key>app.alarming</key><string>${profile}</string></dict>
+  <dict>${entries}</dict>
   <key>manageAppVersionAndBuildNumber</key><false/>
   <key>uploadSymbols</key><true/>
 </dict>

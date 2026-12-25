@@ -3,7 +3,7 @@ version: '3'
 vars:
   SOUNDS_YAML: assets/sounds/sounds.yaml
   SOUNDS_GENERATED: lib/sounds.generated.ts
-  SWIFT_CODE: packages/expo-alarm/Package.swift packages/expo-alarm/ios
+  SWIFT_CODE: packages/expo-alarm/Package.swift packages/expo-alarm/ios targets
   KOTLIN_CODE: packages/expo-alarm/android/src/**/*.kt
   KTLINT_VERSION: 2.0.0
   KTLINT_SHA256: 863fb449dff3d682a28eef9d00efec86e7da80228a413a11d235eda7472478e5
@@ -48,12 +48,15 @@ tasks:
     sources:
       - assets/images/icon-source/*.svg
       - scripts/generate-icons.ts
+      - scripts/clock-symbol.ts
     generates:
       - assets/images/app-icon.icon/Assets/*.png
       - assets/images/app-icon-dev.icon/**/*
       - assets/images/icon.png
       - assets/images/adaptive-icon.png
       - assets/images/monochrome-icon.png
+      - assets/images/widget-clock*.png
+      - assets/images/widget-clock-symbol.svg
       - site/public/favicon.png
       - site/public/apple-touch-icon.png
     cmds:

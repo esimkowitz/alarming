@@ -18,3 +18,6 @@ export const MOTION_KEPT_MS = 7 * 24 * 60 * 60_000;
 export const getMotionStatus = jest.fn().mockResolvedValue('unavailable');
 export const requestMotion = jest.fn().mockResolvedValue('authorized');
 export const readMotion = jest.fn().mockResolvedValue({ firstStepsAt: null, wentBackAt: null });
+export const getSwitches = jest.fn().mockResolvedValue({});
+export const switchesSaved = jest.fn().mockResolvedValue(undefined);
+export const setStreak = jest.fn().mockResolvedValue(undefined);

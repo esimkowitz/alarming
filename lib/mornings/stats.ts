@@ -100,6 +100,15 @@ export function streaks(days: Map<DateKey, Day>): { current: number; longest: nu
   return { current, longest };
 }
 
+/** The streak as a widget gets it, which adds the mornings that the app has not seen yet. */
+export function widgetStreak(days: Map<DateKey, Day>) {
+  const day = [...days.keys()]
+    .sort()
+    .reverse()
+    .find((key) => days.get(key)!.outcome !== 'open');
+  return { ...streaks(days), day: day ?? null, dayUp: !!day && days.get(day)!.outcome === 'up' };
+}
+
 /** The middle one, or the lower of two. */
 export const median = (values: number[]): number | null =>
   [...values].sort((a, b) => a - b).at(Math.floor((values.length - 1) / 2)) ?? null;

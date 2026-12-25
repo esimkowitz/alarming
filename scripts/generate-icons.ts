@@ -5,6 +5,8 @@ import { dirname, join, relative, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import sharp from 'sharp';
 
+import { clockSymbol } from './clock-symbol';
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const IMAGES_DIR = join(ROOT, 'assets', 'images');
 const SOURCE_DIR = join(IMAGES_DIR, 'icon-source');
@@ -54,6 +56,9 @@ function generateDevIcon() {
 
 async function generateIcons() {
   mkdirSync(LAYERS_DIR, { recursive: true });
+  const symbol = join(IMAGES_DIR, 'widget-clock-symbol.svg');
+  writeFileSync(symbol, clockSymbol());
+  console.log(`  ${relative(ROOT, symbol)}`);
 
   const outputs: [string, sharp.Sharp][] = [
     [join(LAYERS_DIR, 'clock.png'), render('clock')],
@@ -61,6 +66,9 @@ async function generateIcons() {
     [join(IMAGES_DIR, 'icon.png'), render('clock')],
     [join(IMAGES_DIR, 'adaptive-icon.png'), await forAndroid('clock')],
     [join(IMAGES_DIR, 'monochrome-icon.png'), await forAndroid('clock-android-mono')],
+    // Small, as a widget does not draw a large image
+    [join(IMAGES_DIR, 'widget-clock.png'), render('clock').resize(240, 240)],
+    [join(IMAGES_DIR, 'widget-clock-mono.png'), render('clock-ios-mono').resize(180, 180)],
     [join(ROOT, 'site', 'public', 'favicon.png'), render('clock').resize(48, 48)],
     [join(ROOT, 'site', 'public', 'apple-touch-icon.png'), render('clock')],
   ];

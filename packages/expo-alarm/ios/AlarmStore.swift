@@ -1,10 +1,12 @@
 import Foundation
 
-/// Saves every alarm's record, and what happened until the app has copied it. Lives in the App Group so that a widget can read
-/// it too.
+/// Saves every alarm's record, what widgets need to know, and what happened until the app has copied
+/// it. Lives in the App Group so that the widget extension can read the snapshot.
 struct AlarmStore {
     private static let key = "alarmRecords"
     private static let logKey = "wakeLog"
+    private static let bookKey = "alarmBook"
+    private static let streakKey = "streak"
     private let defaults: UserDefaults
 
     init() {
@@ -19,6 +21,30 @@ struct AlarmStore {
 
     func save(_ records: [AlarmRecord]) {
         defaults.set(try? JSONEncoder().encode(records), forKey: Self.key)
+    }
+
+    var book: AlarmBook {
+        get { value(Self.bookKey) ?? AlarmBook() }
+        nonmutating set { set(newValue, Self.bookKey) }
+    }
+
+    /// As the app last counted it.
+    var streak: Streak {
+        get { value(Self.streakKey) ?? Streak() }
+        nonmutating set { set(newValue, Self.streakKey) }
+    }
+
+    var snapshot: WidgetSnapshot {
+        get { WidgetSnapshot.load(from: defaults) }
+        nonmutating set { set(newValue, WidgetSnapshot.key) }
+    }
+
+    private func value<T: Decodable>(_ key: String) -> T? {
+        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
+    }
+
+    private func set(_ value: some Encodable, _ key: String) {
+        defaults.set(try? JSONEncoder().encode(value), forKey: key)
     }
 
     var log: [WakeEvent] {

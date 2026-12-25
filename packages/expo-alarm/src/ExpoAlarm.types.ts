@@ -9,6 +9,10 @@ export interface AlarmSchedule {
 
 export interface AlarmConfig {
   id: string;
+  /** Whether it is switched on */
+  enabled: boolean;
+  /** iOS only. What widgets call it */
+  title: string;
   schedule: AlarmSchedule;
   label: string;
   /** Name of a bundled sound, without its extension */
@@ -43,6 +47,16 @@ export interface AlarmSession {
   deadline: number | null;
   /** The challenge's sound is playing, but the media volume is very low */
   soundIsQuiet: boolean;
+}
+
+/** The streak as the app counted it, for a widget (iOS). */
+export interface StreakSnapshot {
+  current: number;
+  longest: number;
+  /** The last day counted, such as '2026-12-22', or null */
+  day: string | null;
+  /** Whether the user got up that day */
+  dayUp: boolean;
 }
 
 export type AuthorizationStatus = 'notDetermined' | 'authorized' | 'denied';

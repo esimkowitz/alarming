@@ -58,3 +58,6 @@ yarn-error.*
 
 # Cloudflare build output
 .cloudflare/
+
+# Written into the widget extension by prebuild
+targets/*/Assets.xcassets/
