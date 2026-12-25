@@ -16,6 +16,7 @@ import { displayText, Fonts } from '@/constants/Fonts';
 import { isWideWindow } from '@/constants/Layout';
 import { codesOf, nameOf } from '@/lib/challenges/scan';
 import { useTargetsStore } from '@/lib/stores/targets';
+import { deviceName } from '@/lib/utils/device';
 import { useFrameColors } from '../ChallengeFrame';
 import { LightButton, ScanCamera } from '../ScanCamera';
 import { useCameraAccess } from '../useCameraAccess';
@@ -121,7 +122,7 @@ function Scanning({
     }
   };
   const notThisOne = `That’s a different code. Look for ${name}.`;
-  const hint = isFound ? 'That’s the one.' : 'Then point your phone at its code.';
+  const hint = isFound ? 'That’s the one.' : `Then point your ${deviceName} at its code.`;
 
   const space = window.width - insets.right - 48;
   const width = isWide ? (space - 24) / 2 : space;

@@ -12,6 +12,7 @@ import { SnoozedBanner } from '@/components/SnoozedBanner';
 import { useClockAntics } from '@/components/useClockAntics';
 import { useColorScheme } from '@/components/useColorScheme';
 import { useNow } from '@/components/useNow';
+import { useTopInset } from '@/components/useTopInset';
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
 import { belowTopEdge } from '@/constants/Layout';
@@ -79,6 +80,7 @@ export default function AlarmsScreen() {
 
 function NothingSet({ now }: { now: Date }) {
   const insets = useSafeAreaInsets();
+  const topInset = useTopInset();
   const colors = Colors[useColorScheme()];
   const width = useWindowDimensions().width - insets.right;
   const size = Math.min(width * 1.13, 520);
@@ -87,7 +89,7 @@ function NothingSet({ now }: { now: Date }) {
     <View
       style={[
         styles.nothingSet,
-        { paddingTop: belowTopEdge(insets.top), paddingRight: insets.right + 24 },
+        { paddingTop: belowTopEdge(topInset), paddingRight: insets.right + 24 },
       ]}
     >
       <Text accessibilityRole="header" style={[styles.headline, { color: colors.text }]}>

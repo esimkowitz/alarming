@@ -4,6 +4,7 @@ import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
 import { Links } from '@/constants/Links';
 import type { OutOfBed } from '@/lib/mornings/details';
+import { deviceName } from '@/lib/utils/device';
 import { count, describeDuration } from '@/lib/utils/time';
 import { LinkRow } from './AboutRows';
 import { OutlineButton } from './OutlineButton';
@@ -25,13 +26,12 @@ export function OutOfBedRows({ stats }: { stats: OutOfBed | null }) {
         </Words>
       )}
       {status === 'authorized' && stats?.known === 0 && (
-        <Words>Your iPhone counts steps only while you carry it.</Words>
+        <Words>{`Your ${deviceName} counts steps only while you carry it.`}</Words>
       )}
       {status === 'notDetermined' && (
         <>
           <Words>
-            Turning off an alarm isn’t the same as getting up. Your steps show when you got out of
-            bed, and whether you went back. They stay on your iPhone.
+            {`Turning off an alarm isn’t the same as getting up. Your steps show when you got out of bed, and whether you went back. They stay on your ${deviceName}.`}
           </Words>
           <View style={styles.button}>
             <OutlineButton title="Use my steps" onPress={ask} />

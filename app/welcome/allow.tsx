@@ -6,6 +6,7 @@ import { Platform } from 'react-native';
 import { pageAfter, useWelcomeSteps } from '@/components/useWelcomeSteps';
 import { WelcomePage } from '@/components/WelcomePage';
 import { askForScreen } from '@/lib/scheduling';
+import { deviceName } from '@/lib/utils/device';
 
 /**
  * Says why, before the system asks. The button is only "Continue": the choice is the system's to
@@ -34,7 +35,7 @@ export default function AllowScreen() {
       title="Can I wake you?"
       text={
         Platform.OS === 'ios'
-          ? 'Your iPhone will ask if I can set alarms. That’s what lets me ring when it’s silent or in a Focus.'
+          ? `Your ${deviceName} will ask if I can set alarms. That’s what lets me ring when it’s silent or in a Focus.`
           : 'Your phone will ask if I can send notifications. That’s how I show up on your screen when I ring.'
       }
       mood="asleep"

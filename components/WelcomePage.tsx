@@ -10,6 +10,7 @@ import { HeaderButton } from './HeaderButton';
 import { useColorScheme } from './useColorScheme';
 import { useNow } from './useNow';
 import { usePageLayout } from './usePageLayout';
+import { useTopInset } from './useTopInset';
 
 interface Action {
   title: string;
@@ -45,11 +46,12 @@ export function WelcomePage(props: WelcomePageProps) {
   const colors = Colors[useColorScheme()];
   const { insets, isWide, width, paddingTop: belowHeader } = usePageLayout();
   const now = useNow();
+  const topInset = useTopInset();
   const [place, setPlace] = useState({ width: 0, height: 0 });
 
   const background = isAlarmed ? colors.wake.steps[0] : colors.background;
   const color = isAlarmed ? colors.wake.text : colors.text;
-  const paddingTop = onClose ? belowHeader + 8 : belowTopEdge(insets.top) + 12;
+  const paddingTop = onClose ? belowHeader + 8 : belowTopEdge(topInset) + 12;
   // The status icons of an iPhone Duo need the page behind them, not a colored row
   const rowsTop = insets.right > 0 ? belowSideStatus(isWide) : 0;
   const clockSize = Math.min(place.width * 1.05, place.height * CLOCK_OVERLAP, 520);

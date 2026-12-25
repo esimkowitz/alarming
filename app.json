@@ -15,7 +15,7 @@
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
-        "NSMotionUsageDescription": "Alarming looks at your steps after an alarm, to show when you got out of bed and whether you went back. This stays on your iPhone.",
+        "NSMotionUsageDescription": "Alarming looks at your steps after an alarm, to show when you got out of bed and whether you went back. This stays on your device.",
         "NSPhotoLibraryAddUsageDescription": "Alarming saves the codes you make as pictures, so that you can print them later."
       },
       "icon": "./assets/images/app-icon.icon"

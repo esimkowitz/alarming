@@ -21,6 +21,7 @@ import type { Accessory } from './ClockGear';
 import type { ClockAntics } from './useClockAntics';
 import { useColorScheme } from './useColorScheme';
 import { useNow } from './useNow';
+import { useTopInset, useWindowControlsWidth } from './useTopInset';
 
 const PAGE_MARGIN = 24;
 const HEADER_HEIGHT = 252;
@@ -80,6 +81,8 @@ export function useHeaderSizes({
 }: HeaderShape) {
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
+  const topInset = useTopInset();
+  const controlsWidth = useWindowControlsWidth();
   const introScale = Math.min(window.fontScale, INTRO_MAX_SCALE);
   const headlineScale = Math.min(window.fontScale, HEADLINE_MAX_SCALE);
   const headline = displayText(titleSize);
@@ -97,8 +100,8 @@ export function useHeaderSizes({
   const underHeader = Platform.OS === 'ios' && !hasSideColumn ? (headerHeight ?? 0) : 0;
 
   const paddingTop = isPushed
-    ? Math.max(underHeader, Platform.OS === 'ios' ? belowTopEdge(insets.top) : 8)
-    : belowTopEdge(insets.top);
+    ? Math.max(underHeader, Platform.OS === 'ios' ? belowTopEdge(topInset) : 8)
+    : belowTopEdge(topInset);
 
   // Room for one line of intro and two of headline, however many there are now
   const textHeight = introHeight + 2 + 2 * headline.lineHeight * headlineScale;
@@ -147,7 +150,7 @@ export function useHeaderSizes({
     distance: full - compact,
     textTop,
     smallTextTop,
-    smallTextLeft: isBesideBack ? BESIDE_BACK : 0,
+    smallTextLeft: isBesideBack ? BESIDE_BACK + controlsWidth : 0,
     introScale,
     headlineScale,
     titleSize,
