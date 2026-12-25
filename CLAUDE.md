@@ -126,7 +126,14 @@ Android (9 or later) works the same way, in `packages/expo-alarm/android/src/mai
 The rules differ from iOS in a few places. Android says when an alarm rings (`due`), so nothing has to find missed
 rings later. A ring that nobody answers ends after 15 minutes, and its backup checks every minute that it still
 sounds. Leaving the app while it rings changes nothing, since the sound goes on. `restore` sets everything again
-after a restart.
+after a restart, an app update, and a change of the clock or time zone.
+
+After a restart, alarms ring before the phone is unlocked for the first time, but the app and its database cannot be
+opened yet. So the receiver, the service and `AlarmActivity` are `directBootAware`, and may only use `AlarmStore`.
+The app shows over the lock screen while an alarm needs the user, and never otherwise (`LockScreen`).
+
+Android shows a ringing alarm through its notification, so that needs a permission of its own (`ScreenAccess`). It is
+asked for when an alarm is set. The notification stays silent while the app is visible.
 
 A new field in `AlarmPlan` or `AlarmRecord` needs a default in `AlarmJson.kt`, for alarms that are already saved.
 

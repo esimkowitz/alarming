@@ -5,6 +5,7 @@ import type {
   AuthorizationStatus,
   MotionResult,
   MotionStatus,
+  ScreenAccess,
   WakeEvent,
 } from './ExpoAlarm.types';
 
@@ -38,6 +39,9 @@ interface ExpoAlarmModuleType {
   // Android
   isAlarmVolumeVeryLow(): Promise<boolean>;
   raiseAlarmVolume(): Promise<void>;
+  getScreenAccess(): Promise<ScreenAccess>;
+  requestScreenAccess(): Promise<ScreenAccess>;
+  openScreenSettings(): Promise<void>;
   addListener<K extends keyof ExpoAlarmEvents>(
     eventName: K,
     listener: ExpoAlarmEvents[K]
@@ -195,4 +199,19 @@ export async function isAlarmVolumeVeryLow(): Promise<boolean> {
 /** Turn it up to half. */
 export async function raiseAlarmVolume(): Promise<void> {
   return ExpoAlarmModule.raiseAlarmVolume();
+}
+
+/** Whether a ringing alarm can show itself. On iOS that comes with the permission to ring. */
+export async function getScreenAccess(): Promise<ScreenAccess> {
+  return isIOS ? 'authorized' : ExpoAlarmModule.getScreenAccess();
+}
+
+/** Asks if the system still may, and returns what is allowed then. */
+export async function requestScreenAccess(): Promise<ScreenAccess> {
+  return isIOS ? 'authorized' : ExpoAlarmModule.requestScreenAccess();
+}
+
+/** Opens the page of the system's settings where the missing one can be allowed. */
+export async function openScreenSettings(): Promise<void> {
+  return ExpoAlarmModule.openScreenSettings();
 }

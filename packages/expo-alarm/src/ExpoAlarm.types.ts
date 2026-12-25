@@ -56,6 +56,9 @@ export interface MotionResult {
   wentBackAt: number | null;
 }
 
+/** With `notificationOnly`, a locked phone may stay dark while the alarm rings (Android). */
+export type ScreenAccess = AuthorizationStatus | 'notificationOnly';
+
 /** One thing that happened to an alarm. `WakeEvent.swift` explains the kinds. */
 export interface WakeEvent {
   id: string;

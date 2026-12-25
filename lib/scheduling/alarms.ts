@@ -34,13 +34,46 @@ export async function applyAlarm(alarm: Alarm): Promise<boolean> {
     await (alarm.enabled
       ? ExpoAlarm.scheduleAlarm(toConfig(alarm))
       : ExpoAlarm.cancelAlarm(alarm.id));
-    if (alarm.enabled) warnIfQuiet().catch(console.error);
+    if (alarm.enabled) warnIfWeak().catch(console.error);
     return true;
   } catch (error) {
     console.error('Could not set alarm', error);
     void explainFailure();
     return false;
   }
+}
+
+/** The alarm is set, but may not wake anyone. One warning at a time, the worst first. */
+async function warnIfWeak(): Promise<void> {
+  const access = await askForScreen();
+  if (access === 'authorized') await warnIfQuiet();
+  else explainScreenAccess(access);
+}
+
+/** Asks only if the system still may. */
+export async function askForScreen(): Promise<ExpoAlarm.ScreenAccess> {
+  const access = await ExpoAlarm.getScreenAccess();
+  return access === 'notDetermined' ? ExpoAlarm.requestScreenAccess() : access;
+}
+
+function explainScreenAccess(access: ExpoAlarm.ScreenAccess): void {
+  const [title, text] =
+    access === 'notificationOnly'
+      ? [
+          'The screen may stay dark',
+          'Your alarms will ring, but can’t open on a locked phone. Allow full screen notifications in Settings.',
+        ]
+      : [
+          'Your alarms can’t be seen',
+          'They will ring, but to stop one you’d have to open Alarming first. Allow notifications in Settings.',
+        ];
+  Alert.alert(title, text, [
+    { text: 'Not now', style: 'cancel' },
+    {
+      text: 'Open Settings',
+      onPress: () => void ExpoAlarm.openScreenSettings().catch(console.error),
+    },
+  ]);
 }
 
 /** Every alarm follows the phone's alarm volume, and Android may not let us raise it at night. */

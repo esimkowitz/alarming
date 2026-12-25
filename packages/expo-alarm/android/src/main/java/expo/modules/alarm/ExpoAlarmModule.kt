@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Bundle
 import android.util.Log
 import expo.modules.alarm.core.AlarmSession
+import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
@@ -16,6 +17,8 @@ class ExpoAlarmModule : Module() {
 
     private val engine by lazy { AlarmEngine.get(context) }
     private val volume by lazy { PhoneVolume(context) }
+
+    private val screenAccess by lazy { ScreenAccess(context, appContext.permissions) }
 
     private val application get() = context.applicationContext as Application
     private val visibility by lazy { Visibility(engine) }
@@ -31,12 +34,13 @@ class ExpoAlarmModule : Module() {
             }
             application.registerActivityLifecycleCallbacks(visibility)
             // The app was just opened
-            visibility.tell { returnToApp() }
+            visibility.change(isVisible = true)
         }
 
         OnDestroy {
             engine.onSessionChange = null
             application.unregisterActivityLifecycleCallbacks(visibility)
+            AlarmService.setAppVisible(false)
         }
 
         // Android gives this permission itself, or takes it back in Settings. There is nothing to ask.
@@ -72,6 +76,12 @@ class ExpoAlarmModule : Module() {
         AsyncFunction("isAlarmVolumeVeryLow") { volume.isVeryLow }
 
         AsyncFunction("raiseAlarmVolume") { volume.raiseToHalf() }
+
+        AsyncFunction("getScreenAccess") { promise: Promise -> screenAccess.get(promise::resolve) }
+
+        AsyncFunction("requestScreenAccess") { promise: Promise -> screenAccess.request(promise::resolve) }
+
+        AsyncFunction("openScreenSettings") { screenAccess.openSettings() }
     }
 
     private val authorization get() = if (engine.isAllowed) "authorized" else "denied"
@@ -92,20 +102,21 @@ private fun AlarmSession.toMap() = mapOf(
  * permission in the middle of a challenge does not count.
  */
 private class Visibility(private val engine: AlarmEngine) : Application.ActivityLifecycleCallbacks {
-    fun tell(what: AlarmEngine.() -> Unit) {
+    fun change(isVisible: Boolean) {
+        AlarmService.setAppVisible(isVisible)
         try {
-            engine.what()
+            if (isVisible) engine.returnToApp() else engine.leaveApp()
         } catch (e: Exception) {
             Log.e("ExpoAlarm", "Could not follow the app", e)
         }
     }
 
     override fun onActivityStarted(activity: Activity) {
-        if (activity !is AlarmActivity) tell { returnToApp() }
+        if (activity !is AlarmActivity) change(isVisible = true)
     }
 
     override fun onActivityStopped(activity: Activity) {
-        if (activity !is AlarmActivity && !activity.isChangingConfigurations) tell { leaveApp() }
+        if (activity !is AlarmActivity && !activity.isChangingConfigurations) change(isVisible = false)
     }
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit

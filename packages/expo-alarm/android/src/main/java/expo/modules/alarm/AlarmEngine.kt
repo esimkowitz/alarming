@@ -42,6 +42,10 @@ class AlarmEngine private constructor(private val context: Context) {
     @Volatile
     var onSessionChange: ((AlarmSession?) -> Unit)? = null
 
+    /** Follows `needsUser`, for the app's window. */
+    @Volatile
+    var onNeedsUserChange: ((Boolean) -> Unit)? = null
+
     private val alarmManager = context.getSystemService(AlarmManager::class.java)
     private val store = AlarmStore(context)
     private var records = store.loadAlarms()
@@ -52,6 +56,10 @@ class AlarmEngine private constructor(private val context: Context) {
 
     val session: AlarmSession?
         @Synchronized get() = sessionOf(records)
+
+    /** Whether there is something to answer or solve now. */
+    val needsUser: Boolean
+        get() = session.needsUser
 
     // MARK: - Alarms
 
@@ -155,8 +163,10 @@ class AlarmEngine private constructor(private val context: Context) {
 
         val session = sessionOf(changed)
         if (session != lastSession) {
+            val neededUser = lastSession.needsUser
             lastSession = session
             onSessionChange?.invoke(session)
+            if (session.needsUser != neededUser) onNeedsUserChange?.invoke(session.needsUser)
         }
     }
 
@@ -191,6 +201,8 @@ class AlarmEngine private constructor(private val context: Context) {
 
     private fun intent(id: String, slot: Slot) = AlarmReceiver.intent(context, slot.name, id)
 }
+
+private val AlarmSession?.needsUser get() = this != null && phase != AlarmSession.Phase.WAITING
 
 /** For an alarm in an intent. Android tells pending intents apart by this and the action, not by extras. */
 internal fun alarmUri(id: String): Uri = Uri.fromParts("alarm", id, null)

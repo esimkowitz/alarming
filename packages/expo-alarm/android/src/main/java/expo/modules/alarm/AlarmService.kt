@@ -18,7 +18,7 @@ import expo.modules.alarm.core.AlarmSound
 /** Lets an alarm be heard and shows its notification while the app is closed. Decides nothing. */
 class AlarmService : Service() {
     companion object {
-        private const val CHANNEL_ID = "alarm_channel"
+        const val CHANNEL_ID = "alarm_channel"
         private const val NOTIFICATION_ID = 1001
 
         private val mainThread = Handler(Looper.getMainLooper())
@@ -27,6 +27,7 @@ class AlarmService : Service() {
         private var running: AlarmService? = null
         private var wanted: AlarmSound? = null
         private var fadesIn = false
+        private var isAppVisible = false
 
         /** @param sound - Null for silence. Changes nothing if this is what it does already. */
         fun show(context: Context, sound: AlarmSound?, fadesIn: Boolean) {
@@ -47,6 +48,17 @@ class AlarmService : Service() {
                     Log.e("AlarmService", "Could not start", e)
                 }
             }
+        }
+
+        /** The app says it all itself, so there the notification only takes up room. */
+        fun setAppVisible(isVisible: Boolean) {
+            if (Looper.myLooper() != mainThread.looper) {
+                mainThread.post { setAppVisible(isVisible) }
+                return
+            }
+            if (isAppVisible == isVisible) return
+            isAppVisible = isVisible
+            running?.apply { shown?.let { startForeground(NOTIFICATION_ID, notification(it)) } }
         }
     }
 
@@ -108,7 +120,6 @@ class AlarmService : Service() {
         if (sound == null) return builder.build()
 
         val id = sound.plan.id
-        val open = openApp(id, stops = false)
         builder
             .setContentTitle(if (sound.isChecking) "Still up?" else sound.plan.label)
             .setContentText(
@@ -118,17 +129,18 @@ class AlarmService : Service() {
                     else -> "Finish the challenge to stop it"
                 }
             )
-            .setContentIntent(open)
-        // It must not slide over the challenge
-        if (!sound.isRinging) return builder.setSilent(true).build()
+            .setContentIntent(openApp(id, AlarmActivity.Reason.OPEN))
+        // It must not slide over the ringing screen or the challenge
+        if (!sound.isRinging || isAppVisible) builder.setSilent(true)
+        if (!sound.isRinging) return builder.build()
 
-        builder.setFullScreenIntent(open, true)
+        if (!isAppVisible) builder.setFullScreenIntent(openApp(id, AlarmActivity.Reason.RING), true)
         if (sound.canSnooze) {
             builder.addAction(0, "Snooze", broadcast(AlarmReceiver.ACTION_SNOOZE, id))
         }
         when {
-            sound.isChecking -> builder.addAction(0, "Answer", openApp(id, stops = true))
-            sound.needsApp -> builder.addAction(0, "Start challenge", openApp(id, stops = true))
+            sound.isChecking -> builder.addAction(0, "Answer", openApp(id, AlarmActivity.Reason.STOP))
+            sound.needsApp -> builder.addAction(0, "Start challenge", openApp(id, AlarmActivity.Reason.STOP))
             else -> builder.addAction(0, "Stop", broadcast(AlarmReceiver.ACTION_STOP, id))
         }
         return builder.build()
@@ -141,10 +153,10 @@ class AlarmService : Service() {
         PendingIntent.FLAG_IMMUTABLE
     )
 
-    private fun openApp(id: String, stops: Boolean) = PendingIntent.getActivity(
+    private fun openApp(id: String, reason: AlarmActivity.Reason) = PendingIntent.getActivity(
         this,
         0,
-        AlarmActivity.intent(this, id, stops),
+        AlarmActivity.intent(this, id, reason),
         PendingIntent.FLAG_IMMUTABLE
     )
 

@@ -51,20 +51,19 @@ export const withAlarmAndroid: ConfigPlugin<ExpoAlarmPluginProps> = (config, pro
           'android:enabled': 'true',
           // Android itself can still call it
           'android:exported': 'false',
+          'android:directBootAware': 'true',
         },
+        // Whenever Android has dropped the alarms, or their times may be wrong
         'intent-filter': [
           {
-            action: [{ $: { 'android:name': 'android.intent.action.BOOT_COMPLETED' } }],
-          },
-          {
             action: [
-              {
-                $: {
-                  'android:name':
-                    'android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED',
-                },
-              },
-            ],
+              'android.intent.action.LOCKED_BOOT_COMPLETED',
+              'android.intent.action.BOOT_COMPLETED',
+              'android.intent.action.MY_PACKAGE_REPLACED',
+              'android.intent.action.TIME_SET',
+              'android.intent.action.TIMEZONE_CHANGED',
+              'android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED',
+            ].map((name) => ({ $: { 'android:name': name } })),
           },
         ],
       } as any);
@@ -83,9 +82,10 @@ export const withAlarmAndroid: ConfigPlugin<ExpoAlarmPluginProps> = (config, pro
         $: {
           'android:name': 'expo.modules.alarm.AlarmService',
           'android:foregroundServiceType': 'systemExempted',
+          'android:directBootAware': 'true',
           'android:exported': 'false',
         },
-      });
+      } as any);
     }
 
     if (!mainApplication.activity) {
@@ -101,6 +101,7 @@ export const withAlarmAndroid: ConfigPlugin<ExpoAlarmPluginProps> = (config, pro
         $: {
           'android:name': 'expo.modules.alarm.AlarmActivity',
           'android:exported': 'false',
+          'android:directBootAware': 'true',
           'android:showWhenLocked': 'true',
           'android:turnScreenOn': 'true',
           'android:excludeFromRecents': 'true',

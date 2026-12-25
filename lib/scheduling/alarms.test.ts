@@ -1,7 +1,10 @@
 import {
+  getScreenAccess,
   isAlarmVolumeVeryLow,
+  openScreenSettings,
   raiseAlarmVolume,
   requestAuthorization,
+  requestScreenAccess,
   startTestAlarm,
   syncAlarms as syncNative,
 } from 'expo-alarm';
@@ -83,7 +86,7 @@ test('a very low alarm volume is pointed out when an alarm is set, and can be ra
   expect(alert).not.toHaveBeenCalled();
 
   expect(await applyAlarm(on)).toBe(true);
-  await Promise.resolve();
+  await new Promise(process.nextTick);
   expect(alert).toHaveBeenCalledWith(
     'Your alarm volume is very low',
     expect.any(String),
@@ -91,6 +94,45 @@ test('a very low alarm volume is pointed out when an alarm is set, and can be ra
   );
   alert.mock.calls[0][2]?.find(({ text }) => text === 'Turn it up')?.onPress?.();
   expect(raiseAlarmVolume).toHaveBeenCalled();
+});
+
+describe('showing an alarm on the screen', () => {
+  const titles = () => alert.mock.calls.map(([title]) => title);
+  const set = async () => {
+    expect(await applyAlarm(on)).toBe(true);
+    await new Promise(process.nextTick);
+  };
+
+  test('is asked for when an alarm is set', async () => {
+    jest.mocked(getScreenAccess).mockResolvedValueOnce('notDetermined');
+    await set();
+    expect(requestScreenAccess).toHaveBeenCalledTimes(1);
+    expect(titles()).not.toContain('Your alarms can’t be seen');
+  });
+
+  test('is not asked for when an alarm is switched off', async () => {
+    await applyAlarm(off);
+    await new Promise(process.nextTick);
+    expect(getScreenAccess).not.toHaveBeenCalled();
+  });
+
+  test('is explained after a no, and the alarm is still set', async () => {
+    jest.mocked(isAlarmVolumeVeryLow).mockResolvedValue(true);
+    jest.mocked(getScreenAccess).mockResolvedValueOnce('notDetermined');
+    jest.mocked(requestScreenAccess).mockResolvedValueOnce('denied');
+    await set();
+    // Not also the volume
+    expect(titles()).toEqual(['Your alarms can’t be seen']);
+    alert.mock.calls[0][2]?.find(({ text }) => text === 'Open Settings')?.onPress?.();
+    expect(openScreenSettings).toHaveBeenCalled();
+  });
+
+  test('may be missing only on a locked phone', async () => {
+    jest.mocked(getScreenAccess).mockResolvedValueOnce('notificationOnly');
+    await set();
+    expect(requestScreenAccess).not.toHaveBeenCalled();
+    expect(titles()).toEqual(['The screen may stay dark']);
+  });
 });
 
 test('a test rings with the chosen sound and volume', async () => {
