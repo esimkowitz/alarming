@@ -20,7 +20,12 @@ export function OutOfBedRows({ stats }: { stats: OutOfBed | null }) {
     <Section title="Out of bed">
       {stats && <Facts stats={stats} />}
       {status === 'authorized' && !stats && (
-        <Words>You’ll see this about 20 minutes after your next alarm.</Words>
+        <Words>
+          About 20 minutes after your next alarm, you’ll see here when you got out of bed.
+        </Words>
+      )}
+      {status === 'authorized' && stats?.known === 0 && (
+        <Words>Your iPhone counts steps only while you carry it.</Words>
       )}
       {status === 'notDetermined' && (
         <>
@@ -60,7 +65,6 @@ function Facts({ stats: { known, time, wentBack } }: { stats: OutOfBed }) {
         label="Went back to bed"
         value={known === 0 ? 'Unknown' : `${wentBack} of ${count(known, 'morning')}`}
       />
-      {known === 0 && <Words>Your iPhone counts steps only while you carry it.</Words>}
     </>
   );
 }
