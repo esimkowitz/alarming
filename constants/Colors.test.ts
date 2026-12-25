@@ -94,7 +94,8 @@ test('text and the light button are readable while scanning', () => {
 });
 
 test('the gold ringer of a bell that is on can be seen on every dark band', () => {
-  for (const { background } of Object.values(Colors.dark.bands)) {
+  const dark = [...Object.values(Colors.dark.bands), Colors.light.bands.dawn];
+  for (const { background } of dark) {
     expect(contrast(Brand.gold, background)).toBeGreaterThanOrEqual(3);
   }
 });

@@ -218,6 +218,9 @@ every text and background pair is readable, so add new pairs there.
 
 - `ClockFace` is the clock from the icon, with four moods. Decoration only: say the same in text.
 - `DoubleVision` is text seen double, and gets sharper as a challenge is solved.
+- `NextAlarmHeader` stays over the alarms and gets smaller as they scroll: the clock sinks behind them.
+  It lies over the list, so the list's own header only makes its room (`NextAlarmSpace`).
+- `useClockAntics` lets the clock look around, wink and answer a tap. Still decoration only.
 - `BellSwitch` turns an alarm on and off, and is a switch for VoiceOver.
 - `WakeLayout` places the text, clock and buttons of a screen that wakes someone up.
 - `useFrameColors` gives a challenge its own dark background, and `ScanCamera` is the round camera.

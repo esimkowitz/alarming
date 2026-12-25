@@ -3,7 +3,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 
-import { Brand } from '@/constants/Colors';
+import Colors, { Brand } from '@/constants/Colors';
 import { useColorScheme } from './useColorScheme';
 
 const TIPPED_OVER = 38;
@@ -11,7 +11,7 @@ const TIPPED_OVER = 38;
 interface BellSwitchProps {
   value: boolean;
   onValueChange: (value: boolean) => void;
-  /** One that is readable on the background: the whole outline while off, and the clapper except in dark mode when on */
+  /** One that is readable on the background: the whole outline while off, and the clapper, except on a dark band when on */
   color: string;
   accessibilityLabel: string;
 }
@@ -20,6 +20,8 @@ interface BellSwitchProps {
 export function BellSwitch({ value, onValueChange, color, accessibilityLabel }: BellSwitchProps) {
   const angle = useSharedValue(value ? 0 : TIPPED_OVER);
   const isDark = useColorScheme() === 'dark';
+  // In light mode only the band with white text is dark
+  const isDarkBand = isDark || color === Colors.light.bands.dawn.text;
 
   useEffect(() => {
     angle.set(withSpring(value ? 0 : TIPPED_OVER, { damping: 9, stiffness: 180 }));
@@ -48,7 +50,11 @@ export function BellSwitch({ value, onValueChange, color, accessibilityLabel }: 
             {/* Its edge only touches the dome, so that the dome's line does not cross its inside */}
             <Circle cx={28} cy={5} r={4} />
             {/* It has no gold behind it, so ink would disappear on a dark band */}
-            <Path d="M22 43q6 6 12 0" fill="none" stroke={value && isDark ? Brand.gold : color} />
+            <Path
+              d="M22 43q6 6 12 0"
+              fill="none"
+              stroke={value && isDarkBand ? Brand.gold : color}
+            />
           </G>
         </Svg>
       </Animated.View>
