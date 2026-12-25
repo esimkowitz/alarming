@@ -77,12 +77,31 @@ struct WidgetSnapshot: Codable, Equatable, Sendable {
     struct Ring: Codable, Equatable, Sendable {
         var title: String
         var at: Date
+        /// Set for a time of day, not for a snooze that counts down.
+        var followsClock: Bool?
     }
 
     var alarms: [Alarm] = []
     /// Soonest first.
     var rings: [Ring] = []
     var streak = Streak()
+    /// The time zone the rings were worked out in.
+    var zone: String?
+
+    /// The same clock times where the phone is now.
+    func moved(to calendar: Calendar) -> WidgetSnapshot {
+        guard let zone, let old = TimeZone(identifier: zone), old != calendar.timeZone else { return self }
+        var from = calendar
+        from.timeZone = old
+        var moved = self
+        moved.zone = calendar.timeZone.identifier
+        moved.rings = rings.map { ring in
+            guard ring.followsClock == true else { return ring }
+            let time = from.dateComponents([.year, .month, .day, .hour, .minute], from: ring.at)
+            return Ring(title: ring.title, at: calendar.date(from: time) ?? ring.at, followsClock: true)
+        }.sorted { $0.at < $1.at }
+        return moved
+    }
 
     /// The first ring still to come.
     func nextRing(after date: Date) -> Ring? {

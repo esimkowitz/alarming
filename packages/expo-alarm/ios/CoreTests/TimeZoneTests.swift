@@ -52,4 +52,15 @@ private func live(_ record: AlarmRecord) -> Set<UUID> {
         #expect(kinds.filter { $0 == .rang }.count == 1)
         #expect(!kinds.contains(.missed))
     }
+
+    @Test func aSnapshotKeepsClockTimesAndLeavesTimersAlone() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Etc/GMT-1")!
+        let snapshot = WidgetSnapshot(
+            rings: [
+                .init(title: "Snoozed", at: sevenAM - 2 * hour),
+                .init(title: "Work", at: sevenAM, followsClock: true),
+            ], zone: "GMT")
+        #expect(snapshot.moved(to: calendar).rings.map(\.at) == [sevenAM - 2 * hour, sevenAM - hour])
+    }
 }

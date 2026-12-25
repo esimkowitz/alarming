@@ -5,7 +5,7 @@ extension WidgetSnapshot {
   /// with, so that the dev app and the real one each read their own.
   static var current: WidgetSnapshot {
     let app = Bundle.main.bundleIdentifier?.replacingOccurrences(of: ".widget", with: "") ?? ""
-    return load(from: UserDefaults(suiteName: "group.\(app)"))
+    return load(from: UserDefaults(suiteName: "group.\(app)")).moved(to: .current)
   }
 
   /// When a widget has to draw again: now, and as each alarm rings.

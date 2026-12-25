@@ -351,6 +351,7 @@ final class AlarmEngine {
         let book = store.book
         let now = Date.now
         var snapshot = WidgetSnapshot(streak: store.streak.adding(store.log))
+        snapshot.zone = TimeZone.current.identifier
         for entry in book.entries {
             let record = records.first { $0.plan.id == entry.plan.id }
             snapshot.alarms.append(
@@ -359,7 +360,7 @@ final class AlarmEngine {
                     isOn: entry.isOn && record?.phase != .finished))
             guard entry.isOn, let record else { continue }
             snapshot.rings += AlarmRules(now: now).upcomingRings(record, limit: 30).map {
-                .init(title: entry.title, at: $0)
+                .init(title: entry.title, at: $0, followsClock: $0 != record.followUp?.at)
             }
         }
         snapshot.rings = Array(snapshot.rings.sorted { $0.at < $1.at }.prefix(60))
