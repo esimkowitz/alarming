@@ -112,6 +112,14 @@
       ],
       "./plugins/withAndroidStyles",
       [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 28
+          }
+        }
+      ],
+      [
         "expo-camera",
         {
           "cameraPermission": "Alarming uses the camera to scan the codes that turn off your alarms.",

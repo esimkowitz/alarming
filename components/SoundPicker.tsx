@@ -40,7 +40,6 @@ interface SoundPickerProps {
   onChange: (changes: { soundId?: string; volume?: number }) => void;
 }
 
-/** On Android the level does not change the alarm yet, so there is nothing to explain. */
 const VOLUME_HINT = Platform.select({
   ios:
     '100% is your iPhone’s alarm volume. ' +
@@ -48,6 +47,7 @@ const VOLUME_HINT = Platform.select({
       ? 'To set it apart from your ringtone, turn off Match Ringtone Volume in Settings > Sounds & Haptics > Alarms and Timers.'
       : 'It follows your ringtone volume.') +
     ' Playing a sound here uses the media volume. A test rings as loud as the alarm.',
+  default: '100% is your phone’s alarm volume. Playing a sound here uses the media volume.',
 });
 
 /** The page to choose a sound on, which plays it. */
@@ -120,9 +120,7 @@ export function SoundPicker({ soundId, volume, onChange }: SoundPickerProps) {
         <SoundShape shape={sound.shape} width={width - 130} height={64} color={colors.text} />
       </View>
       <VolumeRow volume={volume} onChange={(value) => onChange({ volume: value })} />
-      {VOLUME_HINT && (
-        <Text style={[styles.volumeHint, { color: colors.text }]}>{VOLUME_HINT}</Text>
-      )}
+      <Text style={[styles.volumeHint, { color: colors.text }]}>{VOLUME_HINT}</Text>
       {Platform.OS === 'ios' && <OutlineButton title="Test alarm" onPress={test} />}
     </View>
   );
@@ -228,7 +226,7 @@ function usePreview(volume: number) {
   }, []);
 
   useEffect(() => {
-    setVolume(player, Platform.OS === 'ios' ? previewGain(volume) : volume);
+    setVolume(player, previewGain(volume));
   }, [player, volume]);
 
   useEffect(() => {

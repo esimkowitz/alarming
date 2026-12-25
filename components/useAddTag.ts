@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import { Alert } from 'react-native';
 
 import { readTag } from '@/lib/codes/readTag';
+import { problemWithNewTag } from '@/lib/codes/tags';
 import { useTargetsStore } from '@/lib/stores';
 import { useNewCodeStore } from '@/lib/stores/newCode';
 
@@ -18,13 +19,7 @@ export function useAddTag() {
     const result = await readTag({
       message: 'Hold the top of your iPhone to the tag.',
       foundMessage: 'Got it. Now give it a name.',
-      check: (value) => {
-        if (!value) return 'This can’t be used, as its number changes every time. Try a sticker.';
-        const same = useTargetsStore
-          .getState()
-          .targets.find((code) => code.type === 'nfc' && code.value === value);
-        return same ? `You have this one already. It’s called ${same.name}.` : null;
-      },
+      check: (value) => problemWithNewTag(value, useTargetsStore.getState().targets),
     });
     isReading.current = false;
 

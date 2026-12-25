@@ -16,7 +16,7 @@ import { count } from '@/lib/utils/time';
 /**
  * The wake-up check, a few minutes after the alarm is over. Only the button ends
  * it. The native engine rings again if nobody answers, and useAlarmRouting leaves
- * this screen once it is over. iOS only.
+ * this screen once it is over.
  */
 export default function AwakeScreen() {
   const { alarmId } = useLocalSearchParams<{ alarmId: string }>();

@@ -1,13 +1,22 @@
+import type { ScreenAccess } from 'expo-alarm';
 import type { PermissionStatus } from 'expo-camera';
 import { useRouter } from 'expo-router';
-import { Alert, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import {
+  Alert,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AboutRows, LinkRow } from '@/components/AboutRows';
 import { AlarmRows } from '@/components/AlarmRows';
 import { DeleteRow } from '@/components/DeleteRow';
 import { SettingRow } from '@/components/SettingRow';
-import { useAlarmPermission } from '@/components/useAlarmPermission';
+import { useAlarmPermission, useScreenAccess } from '@/components/useAlarmPermission';
 import { useCameraPermission } from '@/components/useCameraPermission';
 import { useColorScheme } from '@/components/useColorScheme';
 import { type NfcState, useNfcStatus } from '@/components/useNfcStatus';
@@ -31,6 +40,7 @@ export default function SettingsScreen() {
   const codes = useTargetsStore((state) => state.targets.length);
   const hasHistory = useMorningsStore((state) => state.mornings.length > 0);
   const permission = useAlarmPermission();
+  const screen = useScreenAccess();
   const camera = useCameraPermission();
   const nfc = useNfcStatus();
 
@@ -80,6 +90,14 @@ export default function SettingsScreen() {
             opens="screen"
             onPress={permission.change}
           />
+          {Platform.OS === 'android' && (
+            <SettingRow
+              label="Show on the screen"
+              value={screenValue(screen.access)}
+              opens="screen"
+              onPress={screen.change}
+            />
+          )}
           <SettingRow
             label="Camera"
             value={cameraValue(camera.status)}
@@ -108,6 +126,13 @@ function cameraValue(status: PermissionStatus | null): string {
   if (status === null) return '';
   if (status === 'granted') return 'Allowed';
   return status === 'undetermined' ? 'Not asked yet' : 'Not allowed';
+}
+
+/** Blank until the first check. Android may still ask after one no, so that is not told apart. */
+function screenValue(access: ScreenAccess | null): string {
+  if (access === null) return '';
+  if (access === 'authorized') return 'Allowed';
+  return access === 'notificationOnly' ? 'Only when unlocked' : 'Not allowed';
 }
 
 /** Blank until the first check, as with the camera */
