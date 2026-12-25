@@ -9,14 +9,21 @@ describe('the order', () => {
 });
 
 describe('the words', () => {
-  const iPhone = { isIos: true, hasTags: true };
-  const android = { isIos: false, hasTags: false };
+  const iPhone = { isIos: true, hasTags: true, canSnooze: true };
+  const android = { isIos: false, hasTags: false, canSnooze: true };
 
   test('only offer what the phone has', () => {
     expect(tipWords('stop', iPhone).text).toContain('Tap a tag');
     expect(tipWords('stop', android).text).not.toContain('tag');
     expect(tipWords('volume', iPhone).text).toContain('test');
     expect(tipWords('volume', android).text).not.toContain('test');
+  });
+
+  test('say that a volume button snoozes, if it does', () => {
+    expect(tipWords('volume', iPhone).text).toContain('a volume button snoozes it');
+    expect(tipWords('volume', { ...iPhone, canSnooze: false }).text).not.toContain('snooze');
+    // Not tried on Android
+    expect(tipWords('volume', android).text).not.toContain('snooze');
   });
 
   test('name the controls of each system', () => {

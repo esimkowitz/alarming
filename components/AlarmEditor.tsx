@@ -52,11 +52,11 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
   const router = useRouter();
   const colors = Colors[useColorScheme()];
   const { insets, window, isWide, width, paddingTop } = usePageLayout();
-  const tips = useEditorTips(!alarmId);
 
   const { alarms, createAlarm, updateAlarm, deleteAlarm } = useAlarmsStore.getState();
   const [form, setForm] = useState(() => initialForm(alarms.find((a) => a.id === alarmId)));
   const [savedForm] = useState(form);
+  const tips = useEditorTips(!alarmId, form.maxSnoozes > 0);
   const update = useCallback(
     (changes: Partial<AlarmForm>) => setForm((current) => ({ ...current, ...changes })),
     []

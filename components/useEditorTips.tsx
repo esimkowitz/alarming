@@ -34,7 +34,7 @@ const MARGIN = 16;
  * The tips for a first alarm, one at a time over the editor. They move nothing, and go once they are
  * finished, skipped or saved past.
  */
-export function useEditorTips(isNewAlarm: boolean) {
+export function useEditorTips(isNewAlarm: boolean, canSnooze: boolean) {
   const { insets, window, isWide, width, paddingTop } = usePageLayout();
   const isMotionReduced = useReducedMotion();
   const [tip, setTip] = useState<Tip | null>(() =>
@@ -98,6 +98,7 @@ export function useEditorTips(isNewAlarm: boolean) {
       <EditorTip
         key={tip}
         tip={tip}
+        canSnooze={canSnooze}
         place={place}
         titleRef={title}
         onLayout={({ nativeEvent }) => setDrawn({ tip, height: nativeEvent.layout.height })}
