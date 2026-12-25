@@ -1,5 +1,5 @@
-import { useFocusEffect, usePreventRemove, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect, useIsFocused, usePreventRemove, useRouter } from 'expo-router';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import Colors from '@/constants/Colors';
@@ -83,8 +83,10 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
   // Android: confirm before discarding changes. iOS closes with an explicit button instead.
   const hasUnsavedChanges = !alarmId || JSON.stringify(form) !== JSON.stringify(savedForm);
   const [isLeaving, setIsLeaving] = useState(false);
+  /** Saved or deleted */
+  const [isDone, setIsDone] = useState(false);
   const allowLeaving = usePreventRemove(
-    Platform.OS === 'android' && hasUnsavedChanges && !isLeaving,
+    Platform.OS === 'android' && hasUnsavedChanges && !isLeaving && !isDone,
     ({ repeat }) => {
       Alert.alert('Discard changes?', 'Your changes to this alarm will be lost.', [
         { text: 'Cancel', style: 'cancel' },
@@ -100,11 +102,16 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
     }
   );
 
-  const leave = () => {
-    setIsLeaving(true);
+  // Another alarm can ring while a question is open, and going back would then close its screen. So
+  // this waits until the editor is in front.
+  const leave = useEffectEvent(() => {
     allowLeaving();
     router.back();
-  };
+  });
+  const isFocused = useIsFocused();
+  useEffect(() => {
+    if (isDone && isFocused) leave();
+  }, [isDone, isFocused]);
 
   const openChallenge = (type: ChallengeType) => {
     useChallengeChoiceStore.getState().open({ challenges: form.challenges });
@@ -140,7 +147,7 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
       createAlarm(alarmData);
       tips.finish();
     }
-    leave();
+    setIsDone(true);
   };
 
   const confirmDelete = (id: string) => {
@@ -151,7 +158,7 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
         style: 'destructive',
         onPress: () => {
           deleteAlarm(id);
-          leave();
+          setIsDone(true);
         },
       },
     ]);

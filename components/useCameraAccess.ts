@@ -33,15 +33,21 @@ export function useCameraAccess() {
  * the worst moment to be asked. False if the user went to Settings instead.
  */
 export async function checkCamera(): Promise<boolean> {
-  let permission = await Camera.getCameraPermissionsAsync();
-  if (permission.status === 'undetermined') {
-    permission = await Camera.requestCameraPermissionsAsync();
+  let title = 'The camera is off';
+  try {
+    let permission = await Camera.getCameraPermissionsAsync();
+    if (permission.status === 'undetermined') {
+      permission = await Camera.requestCameraPermissionsAsync();
+    }
+    if (permission.granted) return true;
+  } catch (error) {
+    console.error(error);
+    title = 'Could not check the camera';
   }
-  if (permission.granted) return true;
 
   return new Promise((resolve) =>
     Alert.alert(
-      'The camera is off',
+      title,
       'Without it you can’t scan your code. You’d have to solve five sums instead.',
       [
         {

@@ -85,7 +85,7 @@ export function SoundPicker({ soundId, volume, onChange }: SoundPickerProps) {
   const [isScrolled, setIsScrolled] = useState(false);
   const headerHeight = useHeaderHeight();
   const sizes = useHeaderSizes({ headerHeight, isBroad: true });
-  const { scrollY, onScroll } = useHeaderScroll();
+  const { scrollY, onScroll } = useHeaderScroll(isWide);
   const antics = useClockAntics(true);
   // The player is below the room for the header, and leaves below the small one
   const leavesAt = sizes.full + playerTop - sizes.compact;
