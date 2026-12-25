@@ -59,6 +59,15 @@ export interface ArchiveInfo {
   sounds: number;
 }
 
+type Plugin = string | unknown[];
+
+/** The sound files, and the old names of removed ones, which the app bundles as copies. */
+export function countBundledSounds(files: number, plugins: Plugin[]): number {
+  const alarm = plugins.find((plugin) => Array.isArray(plugin) && plugin[0] === 'expo-alarm');
+  const { soundAliases = {} } = (alarm as [string, { soundAliases?: object }])[1];
+  return files + Object.keys(soundAliases).length;
+}
+
 /** What is wrong with a finished build. The last chance to notice before Apple has it. */
 export function findArchiveProblems(actual: ArchiveInfo, expected: ArchiveInfo): string[] {
   return (Object.keys(expected) as (keyof ArchiveInfo)[])

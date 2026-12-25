@@ -24,7 +24,13 @@ import { homedir, tmpdir } from 'os';
 import { basename, dirname, join, resolve, sep } from 'path';
 import { fileURLToPath } from 'url';
 
-import { exportOptions, findArchiveProblems, findProblems, type ArchiveInfo } from './checks';
+import {
+  countBundledSounds,
+  exportOptions,
+  findArchiveProblems,
+  findProblems,
+  type ArchiveInfo,
+} from './checks';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CHECKS = ['typecheck', 'lint', 'format:check', 'test', 'test:swift', 'doctor'];
@@ -155,6 +161,7 @@ interface AppConfig {
   name: string;
   version: string;
   ios: { bundleIdentifier: string; appleTeamId: string };
+  plugins: (string | unknown[])[];
 }
 
 async function buildAndUpload(work: string, expo: AppConfig, head: string, build: string) {
@@ -216,7 +223,10 @@ async function buildAndUpload(work: string, expo: AppConfig, head: string, build
     version: expo.version,
     build,
     appGroups: [`group.${expo.ios.bundleIdentifier}`],
-    sounds: globSync(join(copy, 'assets', 'sounds', '*.wav')).length,
+    sounds: countBundledSounds(
+      globSync(join(copy, 'assets', 'sounds', '*.wav')).length,
+      expo.plugins
+    ),
   });
   if (mistakes.length > 0) throw new Stopped(list('The wrong app was built:', mistakes));
   console.log('  ✓ It is the right app');

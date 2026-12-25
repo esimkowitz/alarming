@@ -1,4 +1,10 @@
-import { exportOptions, findArchiveProblems, findProblems, type ReleaseState } from './checks';
+import {
+  countBundledSounds,
+  exportOptions,
+  findArchiveProblems,
+  findProblems,
+  type ReleaseState,
+} from './checks';
 
 const ready: ReleaseState = {
   dryRun: false,
@@ -51,6 +57,13 @@ test('the archive must be the app that was asked for', () => {
     'bundleId is "app.alarming.dev" instead of "app.alarming"',
   ]);
   expect(findArchiveProblems({ ...archive, appGroups: [], sounds: 0 }, archive)).toHaveLength(2);
+});
+
+test('the app holds every sound file, and a copy for each old name of a removed one', () => {
+  const aliases = { 'bugle.wav': 'a.wav', 'man_laughing.wav': 'a.wav', 'quest.wav': 'a.wav' };
+
+  expect(countBundledSounds(45, ['other', ['expo-alarm', { soundAliases: aliases }]])).toBe(48);
+  expect(countBundledSounds(45, [['expo-alarm', {}]])).toBe(45);
 });
 
 test('the export uploads to App Store Connect and leaves the build number alone', () => {
