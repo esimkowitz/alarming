@@ -20,7 +20,6 @@ export function AboutRows() {
         onPress={() => router.push('/welcome')}
       />
       <LinkRow label="Help and contact" url={Links.support} />
-      <LinkRow label="Privacy" url={Links.privacy} />
       <LinkRow label="Terms" url={Links.terms} />
       <LinkRow label="Read the source code" url={Links.source} />
       <SettingRow
