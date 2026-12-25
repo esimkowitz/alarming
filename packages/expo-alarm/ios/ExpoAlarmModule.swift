@@ -71,6 +71,16 @@ public class ExpoAlarmModule: Module {
             await AlarmEngine.shared.changesSaved(edited: edited, deleted: deleted)
         }
 
+        AsyncFunction("getSnoozes") { () -> [[String: Any]] in
+            await AlarmEngine.shared.snoozes.map { snooze in
+                ["alarmId": snooze.alarmId, "until": snooze.until.timeIntervalSince1970 * 1000]
+            }
+        }
+
+        AsyncFunction("dismissEarly") { (id: String) in
+            try await AlarmEngine.shared.dismissEarly(id)
+        }
+
         AsyncFunction("setStreak") { (streak: StreakRecord) in
             await AlarmEngine.shared.setStreak(streak.streak)
         }

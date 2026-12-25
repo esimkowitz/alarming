@@ -1,4 +1,5 @@
 import AlarmKit
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -15,20 +16,27 @@ struct CountdownActivity: Widget {
         Spacer()
         TimeLeft(state: context.state)
           .font(.display(34, relativeTo: .largeTitle).monospacedDigit())
+        DismissButton(details: context.attributes.metadata)
       }
       .padding()
     } dynamicIsland: { context in
       DynamicIsland {
-        DynamicIslandExpandedRegion(.leading) {
-          Clock(size: 40)
-        }
-        DynamicIslandExpandedRegion(.trailing) {
-          TimeLeft(state: context.state)
-            .font(.display(28).monospacedDigit())
-        }
+        // One row below the camera: its sides are too narrow for the time and a button
         DynamicIslandExpandedRegion(.bottom) {
-          Text(title(context))
-            .font(.words(17, .bold, relativeTo: .headline))
+          HStack(spacing: 12) {
+            Clock(size: 40)
+            Text(title(context))
+              .font(.words(17, .bold, relativeTo: .headline))
+              .lineLimit(2)
+            Spacer(minLength: 0)
+            // A timer takes all the width it is offered
+            TimeLeft(state: context.state)
+              .font(.display(28).monospacedDigit())
+              .lineLimit(1)
+              .minimumScaleFactor(0.6)
+              .frame(maxWidth: 90)
+            DismissButton(details: context.attributes.metadata)
+          }
         }
       } compactLeading: {
         Clock(size: 22)
@@ -46,6 +54,22 @@ struct CountdownActivity: Widget {
     -> LocalizedStringResource
   {
     context.attributes.presentation.countdown?.title ?? context.attributes.presentation.alert.title
+  }
+}
+
+private struct DismissButton: View {
+  let details: AlarmDetails?
+
+  var body: some View {
+    if let details, details.canDismiss == true {
+      Button(intent: DismissEarlyIntent(alarmId: details.alarmId)) {
+        Image(systemName: "xmark")
+          .font(.headline)
+      }
+      .buttonStyle(.bordered)
+      .buttonBorderShape(.circle)
+      .accessibilityLabel("Dismiss")
+    }
   }
 }
 
