@@ -76,16 +76,7 @@ test('tags say which version they stand for, and whether it is a prerelease', ()
   expect(parseTag('v1.0.0-67')).toBeUndefined();
 });
 
-test('a later commit has a higher build number, however many commits came before it', () => {
-  const onBranch = buildNumber('1798241400');
-  const squashedIntoMain = buildNumber('1798241460');
-
-  expect(onBranch).toBe('29970690');
-  expect(Number(squashedIntoMain)).toBeGreaterThan(Number(onBranch));
-});
-
-test('Android takes the build number too', () => {
-  const in2100 = String(Date.UTC(2100, 0) / 1000);
-
-  expect(Number(buildNumber(in2100))).toBeLessThan(2_100_000_000);
+test('the build number is the date and time of the commit in UTC', () => {
+  expect(buildNumber(String(Date.UTC(2026, 11, 25, 23, 30, 59) / 1000))).toBe('202612252330');
+  expect(buildNumber(String(Date.UTC(2027, 0, 1, 0, 5) / 1000))).toBe('202701010005');
 });

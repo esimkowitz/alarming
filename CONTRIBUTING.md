@@ -105,7 +105,8 @@ Releases are made by two workflows. Nobody uploads from their own machine.
    `production` environment and submits the build for App Store review.
 
 The version is the same in the tag, the GitHub release title and `app.json`. The build number is the
-time of the commit, in minutes since 1970, so it goes up by itself, also for a beta from a branch.
+date and time of the commit in UTC, such as `202612252330`, so it goes up by itself, also for a beta
+from a branch. Android will need another one, as it allows no number that large.
 TestFlight and the App Store only ever see the version and build, so the `-beta.N` part only shows in
 GitHub and in TestFlight's notes.
 
