@@ -1,4 +1,4 @@
-import { keepBranch, keepWorktree, parseWorktrees, type Worktree } from './stale';
+import { keepBranch, keepWorktree, parseStatus, parseWorktrees, type Worktree } from './stale';
 
 const done: Worktree = {
   path: '/repo/.claude/worktrees/done',
@@ -7,6 +7,7 @@ const done: Worktree = {
   main: false,
   locked: false,
   changed: false,
+  ignored: [],
   inUse: false,
 };
 
@@ -25,6 +26,41 @@ test.each<[string, Partial<Worktree>]>([
   ['no merged pull request', { head: 'bbb' }],
 ])('keeps a worktree: %s', (reason, difference) => {
   expect(keepWorktree({ ...done, ...difference }, merged)).toBe(reason);
+});
+
+test('keeps a worktree with ignored files that only exist there', () => {
+  const ignored = ['node_modules/', '.aicontext/', '.env.local'];
+
+  expect(keepWorktree({ ...done, ignored }, merged)).toBe(
+    'files that git ignores: .aicontext/, .env.local'
+  );
+});
+
+test('removes a worktree whose ignored files can all be made again', () => {
+  const ignored = [
+    'node_modules/',
+    'site/node_modules/',
+    'ios/',
+    'android/',
+    '.expo/',
+    '.task/',
+    'expo-env.d.ts',
+    'packages/expo-alarm/.build/',
+    'packages/expo-alarm/android/build/',
+    'targets/widgets/Assets.xcassets/',
+    'assets/.DS_Store',
+  ];
+
+  expect(keepWorktree({ ...done, ignored }, merged)).toBeUndefined();
+});
+
+test('tells changes from ignored files, also with a space in the name', () => {
+  expect(parseStatus('!! node_modules/\0!! my plan.md\0')).toEqual({
+    changed: false,
+    ignored: ['node_modules/', 'my plan.md'],
+  });
+  expect(parseStatus(' M app.json\0?? new.ts\0')).toEqual({ changed: true, ignored: [] });
+  expect(parseStatus('')).toEqual({ changed: false, ignored: [] });
 });
 
 test('removes a merged branch that no worktree has checked out', () => {

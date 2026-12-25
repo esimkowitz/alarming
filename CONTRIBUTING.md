@@ -105,8 +105,9 @@ Releases are made by two workflows. Nobody uploads from their own machine.
    `production` environment and submits the build for App Store review.
 
 The version is the same in the tag, the GitHub release title and `app.json`. The build number is the
-number of commits, so it goes up by itself. TestFlight and the App Store only ever see the version
-and build, so the `-beta.N` part only shows in GitHub and in TestFlight's notes.
+time of the commit, in minutes since 1970, so it goes up by itself, also for a beta from a branch.
+TestFlight and the App Store only ever see the version and build, so the `-beta.N` part only shows in
+GitHub and in TestFlight's notes.
 
 `task version:next -- --level minor --prerelease true` shows the next version without changing
 anything. Add `--write` to set it in `app.json`.

@@ -1,4 +1,4 @@
-import { nextRelease, parseTag } from './version';
+import { buildNumber, nextRelease, parseTag } from './version';
 
 const base = { appVersion: '1.0.0', branch: 'main' };
 
@@ -74,4 +74,18 @@ test('tags say which version they stand for, and whether it is a prerelease', ()
   expect(parseTag('v1.0.0')).toEqual({ version: '1.0.0', prerelease: false });
   expect(parseTag('1.0.0')).toBeUndefined();
   expect(parseTag('v1.0.0-67')).toBeUndefined();
+});
+
+test('a later commit has a higher build number, however many commits came before it', () => {
+  const onBranch = buildNumber('1798241400');
+  const squashedIntoMain = buildNumber('1798241460');
+
+  expect(onBranch).toBe('29970690');
+  expect(Number(squashedIntoMain)).toBeGreaterThan(Number(onBranch));
+});
+
+test('Android takes the build number too', () => {
+  const in2100 = String(Date.UTC(2100, 0) / 1000);
+
+  expect(Number(buildNumber(in2100))).toBeLessThan(2_100_000_000);
 });

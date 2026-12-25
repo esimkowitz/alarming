@@ -75,8 +75,8 @@ jobs:
               '{base_tree: $base, tree: [{path: "app.json", mode: "100644", type: "blob", content: $app}]}' \
               | gh api "$api/trees" --input - --jq .sha)
           fi
-          # Always a commit, even when app.json does not change: the build number is the commit
-          # count, and App Store Connect takes each one only once
+          # Always a commit, even when app.json does not change: the build number is the time
+          # of the commit, and App Store Connect takes each one only once
           commit=$(gh api "$api/commits" -f message="Version ${TAG#v}" -f tree="$tree" \
             -f "parents[]=$parent" --jq .sha)
           # Fails if the branch has moved since the checkout
