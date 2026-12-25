@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 interface PageLayerProps {
   /** The first part of its routes */
-  name: '(tabs)' | 'alarm' | 'code';
+  name: '(tabs)' | 'alarm' | 'code' | 'welcome';
   children: ReactNode;
 }
 

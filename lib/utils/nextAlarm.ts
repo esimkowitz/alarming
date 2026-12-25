@@ -81,3 +81,15 @@ export function describeDays(alarm: Schedule, now: Date): string {
   if (days.length === 1) return FULL_DAYS[days[0]];
   return joinNames(days.map((day) => DAYS[day]));
 }
+
+/** The day of a ring within a week, to say goodbye with: "tomorrow", "Monday". */
+export function describeDay(at: Date, now: Date): string {
+  // Counted at noon, as a day can have 23 or 25 hours
+  const noon = (date: Date) =>
+    new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12).getTime();
+  const days = Math.round((noon(at) - noon(now)) / (24 * 60 * MINUTE));
+  if (days === 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  const name = FULL_DAYS[at.getDay()].slice(0, -1);
+  return days < 7 ? name : `next ${name}`;
+}
