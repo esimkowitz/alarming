@@ -54,7 +54,7 @@ export function ChoiceList({
 }: ChoiceListProps) {
   const colors = Colors[useColorScheme()];
   const { insets, window, isWide, width, paddingTop } = usePageLayout();
-  const { scrollY, onScroll } = useHeaderScroll();
+  const { scrollY, onScroll } = useHeaderScroll(isWide);
   const antics = useClockAntics(true);
   const header = isWide ? undefined : collapsing;
 

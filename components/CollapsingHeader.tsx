@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   FadeIn,
@@ -161,9 +161,14 @@ export function useHeaderSizes({
 
 export type HeaderSizes = ReturnType<typeof useHeaderSizes>;
 
-/** What a scrolling page hands to its header */
-export function useHeaderScroll() {
+/**
+ * What a scrolling page hands to its header.
+ *
+ * @param isWide - For a page that starts at its top again when it goes side by side or back
+ */
+export function useHeaderScroll(isWide = false) {
   const scrollY = useSharedValue(0);
+  useEffect(() => scrollY.set(0), [isWide, scrollY]);
   const onScroll = useAnimatedScrollHandler((event) => scrollY.set(event.contentOffset.y));
   return { scrollY, onScroll };
 }
