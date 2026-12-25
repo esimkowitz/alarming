@@ -1,0 +1,109 @@
+version: 2
+updates:
+  # The app, site/ and packages/*. They are one pnpm workspace with one lockfile.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: friday
+      time: '09:00'
+      timezone: America/Los_Angeles
+    # One for each group. The default of 5 would hold one back.
+    open-pull-requests-limit: 6
+    groups:
+      production-major:
+        dependency-type: production
+        update-types: [major]
+      production-minor:
+        dependency-type: production
+        update-types: [minor]
+      production-patch:
+        dependency-type: production
+        update-types: [patch]
+      development-major:
+        dependency-type: development
+        update-types: [major]
+      development-minor:
+        dependency-type: development
+        update-types: [minor]
+      development-patch:
+        dependency-type: development
+        update-types: [patch]
+    # The Expo SDK decides these versions, so they move with it (`pnpm expo install --fix`).
+    # `update-types` leaves security updates on.
+    ignore:
+      # Pinned exactly by the SDK: no updates at all.
+      - dependency-name: react
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+      - dependency-name: react-native
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+      - dependency-name: react-native-reanimated
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+      - dependency-name: react-native-svg
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+      - dependency-name: react-native-worklets
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+      # Held to a range by the SDK: patches only.
+      - dependency-name: expo
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: expo-*
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: '@expo/*'
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: jest-expo
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: '@types/react'
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: react-native-gesture-handler
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: react-native-safe-area-context
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: react-native-screens
+        update-types: [version-update:semver-major, version-update:semver-minor]
+
+  # Dependabot can't group Actions by production and development, only by version level.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: friday
+      time: '09:00'
+      timezone: America/Los_Angeles
+    groups:
+      actions-major:
+        update-types: [major]
+      actions-minor:
+        update-types: [minor]
+      actions-patch:
+        update-types: [patch]
+
+  # The Android side of the alarm module. No production and development groups for Gradle either.
+  - package-ecosystem: gradle
+    directory: /packages/expo-alarm/android
+    schedule:
+      interval: weekly
+      day: friday
+      time: '09:00'
+      timezone: America/Los_Angeles
+    groups:
+      gradle-major:
+        update-types: [major]
+      gradle-minor:
+        update-types: [minor]
+      gradle-patch:
+        update-types: [patch]
