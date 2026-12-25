@@ -26,6 +26,12 @@ struct AlarmSession: Equatable {
     var soundIsQuiet = false
 }
 
+/// What came of switching an alarm from outside the app.
+enum SwitchOutcome: Equatable, Sendable {
+    case done, unknown
+    case refused(SwitchRefusal)
+}
+
 /// Carries out the decisions made by `AlarmRules` in AlarmKit, and remembers
 /// where each alarm is.
 ///
@@ -129,6 +135,7 @@ final class AlarmEngine {
                     ringing: Set(alarms.filter { $0.state == .alerting }.map(\.id)))
                 self.records = result.records
                 try await self.run(result.effects)
+                self.store.book.finished(result.finished)
                 return result.finished
             }
         }
@@ -158,26 +165,68 @@ final class AlarmEngine {
 
     /// The switch in Control Center. Switching off is refused while the alarm's morning is under
     /// way, and the control then shows it as still on.
-    func switchAlarm(_ id: String, on: Bool) async throws {
-        guard let plan = store.book[id]?.plan else { return }
-        try await withSounds(for: on ? [plan] : []) {
+    @discardableResult
+    func switchAlarm(_ id: String, on: Bool) async throws -> SwitchOutcome {
+        guard let plan = store.book[id]?.plan else { return .unknown }
+        return try await withSounds(for: on ? [plan] : []) {
             try await self.inOrder {
                 let record = self.records.first { $0.plan.id == id }
                 if on {
                     // Setting it again would forget a snooze or a challenge
                     if record == nil || record?.phase == .finished { try await self.schedule(plan) }
                 } else {
-                    if let record, !self.rules.canSwitchOff(record, ringing: self.isRinging(record)) {
+                    if let record,
+                        let refusal = self.rules.switchOffRefusal(record, ringing: self.isRinging(record))
+                    {
                         // The control shows what was pressed until it is told otherwise
                         ControlCenter.shared.reloadAllControls()
-                        return
+                        return .refused(refusal)
                     }
                     try await self.unschedule(id)
                 }
                 self.store.book.switchFromOutside(id, on: on)
                 self.onSwitch?()
+                return .done
             }
         }
+    }
+
+    // MARK: - Alarms made outside the app
+
+    func setTemplate(_ plan: AlarmPlan) {
+        store.template = plan
+    }
+
+    /// Sets an alarm that the app's database gets later, with `created`.
+    ///
+    /// - Returns: Nil if the app has never said what a new alarm is like.
+    func create(hour: Int, minute: Int, repeatDays: [Int], name: String?) async throws -> BookEntry? {
+        guard let template = store.template else { return nil }
+        let entry = template.newEntry(
+            // In lowercase, as the app writes its own
+            id: UUID().uuidString.lowercased(), hour: hour, minute: minute, repeatDays: repeatDays, name: name)
+        try await withSounds(for: [entry.plan]) {
+            try await self.inOrder {
+                try await self.schedule(entry.plan)
+                self.store.book.create(entry)
+                self.onSwitch?()
+            }
+        }
+        return entry
+    }
+
+    /// Alarms made outside the app, until `createdSaved`.
+    var created: [BookEntry] {
+        let book = store.book
+        return book.entries.filter { book.created.contains($0.plan.id) }.map { entry in
+            var entry = entry
+            entry.isOn = entry.isOn && records.first { $0.plan.id == entry.plan.id }?.phase != .finished
+            return entry
+        }
+    }
+
+    func createdSaved(_ ids: [String]) {
+        store.book.createdSaved(ids)
     }
 
     /// Switches made outside the app, until `switchesSaved`.
@@ -210,8 +259,10 @@ final class AlarmEngine {
         }
         snapshot.rings = Array(snapshot.rings.sorted { $0.at < $1.at }.prefix(60))
 
-        guard snapshot != store.snapshot else { return }
+        let old = store.snapshot
+        guard snapshot != old else { return }
         store.snapshot = snapshot
+        if snapshot.alarms != old.alarms { AlarmShortcutsHook.alarmsChanged() }
         WidgetCenter.shared.reloadAllTimelines()
         ControlCenter.shared.reloadAllControls()
     }
@@ -486,7 +537,7 @@ final class AlarmEngine {
             tintColor: Self.red)
         let alertSound: AlertConfiguration.AlertSound = sounds.playableName(sound).map { .named($0) } ?? .default
 
-        let configuration: AlarmManager.AlarmConfiguration<AlarmDetails>
+        var configuration: AlarmManager.AlarmConfiguration<AlarmDetails>
         switch time {
         case .at(let schedule):
             configuration = .alarm(
@@ -497,6 +548,22 @@ final class AlarmEngine {
                 duration: max(1, date.timeIntervalSinceNow), attributes: attributes, stopIntent: stop,
                 secondaryIntent: secondIntent, sound: alertSound)
         }
+        // Tells Siri which alarm this is. Xcode 26 cannot say it.
+        #if compiler(>=6.4)
+        if #available(iOS 27.0, *), test?.id != id {
+            let entity = EntityIdentifier(for: AlarmEntity.self, identifier: plan.id)
+            switch time {
+            case .at(let schedule):
+                configuration = .alarm(
+                    schedule: schedule, attributes: attributes, appEntityIdentifier: entity, stopIntent: stop,
+                    secondaryIntent: secondIntent, sound: alertSound)
+            case .countdown(let date):
+                configuration = .timer(
+                    duration: max(1, date.timeIntervalSinceNow), attributes: attributes,
+                    appEntityIdentifier: entity, stopIntent: stop, secondaryIntent: secondIntent, sound: alertSound)
+            }
+        }
+        #endif
         _ = try await manager.schedule(id: id, configuration: configuration)
     }
 

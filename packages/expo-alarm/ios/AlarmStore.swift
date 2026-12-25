@@ -7,6 +7,7 @@ struct AlarmStore {
     private static let logKey = "wakeLog"
     private static let bookKey = "alarmBook"
     private static let streakKey = "streak"
+    private static let templateKey = "newAlarmTemplate"
     private let defaults: UserDefaults
 
     init() {
@@ -26,6 +27,12 @@ struct AlarmStore {
     var book: AlarmBook {
         get { value(Self.bookKey) ?? AlarmBook() }
         nonmutating set { set(newValue, Self.bookKey) }
+    }
+
+    /// An alarm with the app's settings for a new one, for Siri to make one while the app is closed.
+    var template: AlarmPlan? {
+        get { value(Self.templateKey) }
+        nonmutating set { set(newValue, Self.templateKey) }
     }
 
     /// As the app last counted it.

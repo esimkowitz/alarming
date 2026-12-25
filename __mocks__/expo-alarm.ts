@@ -27,3 +27,6 @@ export const readMotion = jest.fn().mockResolvedValue({ firstStepsAt: null, went
 export const getSwitches = jest.fn().mockResolvedValue({});
 export const switchesSaved = jest.fn().mockResolvedValue(undefined);
 export const setStreak = jest.fn().mockResolvedValue(undefined);
+export const getCreatedAlarms = jest.fn().mockResolvedValue([]);
+export const createdAlarmsSaved = jest.fn().mockResolvedValue(undefined);
+export const setNewAlarmTemplate = jest.fn().mockResolvedValue(undefined);

@@ -1,5 +1,10 @@
 import Foundation
 
+/// Why an alarm cannot be switched off right now.
+enum SwitchRefusal: Equatable, Sendable {
+    case ringing, snoozed, challenge, wakeCheck
+}
+
 /// Decides what happens to an alarm. Contains no AlarmKit calls, so every rule
 /// can be tested: see CoreTests.
 struct AlarmRules {
@@ -129,7 +134,18 @@ struct AlarmRules {
     /// A switch outside the app must never be a way out of a morning: not while the alarm rings, is
     /// snoozed, waits for its challenge or has yet to ask whether the user is awake.
     func canSwitchOff(_ record: AlarmRecord, ringing: Bool) -> Bool {
-        !ringing && (record.phase == .idle || record.phase == .finished)
+        switchOffRefusal(record, ringing: ringing) == nil
+    }
+
+    /// What about its morning stands in the way of switching it off. Nil if nothing does.
+    func switchOffRefusal(_ record: AlarmRecord, ringing: Bool) -> SwitchRefusal? {
+        if ringing { return .ringing }
+        switch record.phase {
+        case .idle, .finished: return nil
+        case .snoozed: return .snoozed
+        case .challenge: return .challenge
+        case .check, .asking: return .wakeCheck
+        }
     }
 
     /// When the alarm rings from now on, soonest first, for a widget to count down to.

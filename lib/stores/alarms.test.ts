@@ -1,7 +1,16 @@
-import { cancelAlarm, getSwitches, scheduleAlarm, switchesSaved } from 'expo-alarm';
+import {
+  cancelAlarm,
+  createdAlarmsSaved,
+  getCreatedAlarms,
+  getSwitches,
+  scheduleAlarm,
+  switchesSaved,
+} from 'expo-alarm';
 import { Alert } from 'react-native';
 import { initializeDatabase } from '../db';
+import { DEFAULT_SETTINGS } from '../types';
 import { useAlarmsStore } from './alarms';
+import { useSettingsStore } from './settings';
 
 const store = () => useAlarmsStore.getState();
 
@@ -174,4 +183,51 @@ test('the wake-up check is off for new alarms, and saved when chosen', () => {
   expect(reloaded(plain.id)?.wakeCheckMinutes).toBe(0);
   expect(reloaded(checked.id)?.wakeCheckMinutes).toBe(10);
   expect(scheduleAlarm).toHaveBeenLastCalledWith(expect.objectContaining({ wakeCheckMinutes: 10 }));
+});
+
+describe('alarms made with Siri or Shortcuts', () => {
+  const made = { id: 'siri', hour: 6, minute: 45, repeatDays: [1, 5], name: 'Work', enabled: true };
+
+  beforeEach(() => {
+    useSettingsStore.setState({
+      settings: { ...DEFAULT_SETTINGS, defaultSnoozeDurationMinutes: 9 },
+    });
+    jest.mocked(getCreatedAlarms).mockResolvedValue([made]);
+  });
+
+  test('are saved with the settings for new alarms', async () => {
+    await store().importCreated();
+
+    expect(reloaded('siri')).toMatchObject({
+      label: 'Work',
+      hour: 6,
+      minute: 45,
+      repeatDays: [1, 5],
+      enabled: true,
+      challenges: [],
+      snoozeDurationMinutes: 9,
+    });
+    expect(createdAlarmsSaved).toHaveBeenCalledWith(['siri']);
+  });
+
+  test('are not set again, which would forget a snooze', async () => {
+    await store().importCreated();
+
+    expect(scheduleAlarm).not.toHaveBeenCalled();
+  });
+
+  test('are saved only once', async () => {
+    await store().importCreated();
+    await store().importCreated();
+
+    expect(store().alarms.filter((alarm) => alarm.id === 'siri')).toHaveLength(1);
+  });
+
+  test('can have no name and be off', async () => {
+    jest.mocked(getCreatedAlarms).mockResolvedValue([{ ...made, name: null, enabled: false }]);
+
+    await store().importCreated();
+
+    expect(reloaded('siri')).toMatchObject({ label: 'Alarm', enabled: false });
+  });
 });

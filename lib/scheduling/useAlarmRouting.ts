@@ -6,8 +6,9 @@ import { AppState } from 'react-native';
 import { useActiveAlarmStore } from '../stores/activeAlarm';
 import { useAlarmsStore } from '../stores/alarms';
 import { useMorningsStore } from '../stores/mornings';
+import { useSettingsStore } from '../stores/settings';
 import { followTimeZone } from '../utils/timeZone';
-import { syncAlarms } from './alarms';
+import { sendNewAlarmTemplate, syncAlarms } from './alarms';
 
 /**
  * Keeps the system's alarms in line with the saved ones, and shows the screen that an alarm needs.
@@ -38,8 +39,14 @@ export function useAlarmRouting(ready: boolean): void {
     }
   });
 
-  const refresh = useEffectEvent(async () => {
+  // What Siri or Control Center did while the app was away, or does while it is open
+  const importOutside = async () => {
+    await useAlarmsStore.getState().importCreated();
     await useAlarmsStore.getState().importSwitches();
+  };
+
+  const refresh = useEffectEvent(async () => {
+    await importOutside();
     const { alarms, switchOff } = useAlarmsStore.getState();
     switchOff(await syncAlarms(alarms));
     show(await getSession());
@@ -55,6 +62,10 @@ export function useAlarmRouting(ready: boolean): void {
     if (!ready) return;
 
     refresh().catch(console.error);
+    const template = () =>
+      sendNewAlarmTemplate(useSettingsStore.getState().settings).catch(console.error);
+    void template();
+    const settings = useSettingsStore.subscribe(() => void template());
     const session = addSessionListener((next) => {
       const before = useActiveAlarmStore.getState().activeAlarm?.alarmId;
       show(next);
@@ -63,12 +74,13 @@ export function useAlarmRouting(ready: boolean): void {
       else useMorningsStore.getState().importLog().catch(console.error);
     });
     const switched = addSwitchListener(() => {
-      useAlarmsStore.getState().importSwitches().catch(console.error);
+      importOutside().catch(console.error);
     });
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'active') comeBack().catch(console.error);
     });
     return () => {
+      settings();
       session.remove();
       switched.remove();
       appState.remove();

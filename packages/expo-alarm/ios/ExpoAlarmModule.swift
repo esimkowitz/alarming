@@ -45,6 +45,18 @@ public class ExpoAlarmModule: Module {
             await AlarmEngine.shared.switchesSaved(switches)
         }
 
+        AsyncFunction("setNewAlarmTemplate") { (config: AlarmConfigRecord) in
+            await AlarmEngine.shared.setTemplate(config.plan)
+        }
+
+        AsyncFunction("getCreatedAlarms") { () -> [[String: Any]] in
+            await AlarmEngine.shared.created.map(\.createdDictionary)
+        }
+
+        AsyncFunction("createdAlarmsSaved") { (ids: [String]) in
+            await AlarmEngine.shared.createdSaved(ids)
+        }
+
         AsyncFunction("setStreak") { (streak: StreakRecord) in
             await AlarmEngine.shared.setStreak(streak.streak)
         }
@@ -119,6 +131,19 @@ extension AlarmSession {
             "challengesDone": challengesDone,
             "deadline": deadline.map { $0.timeIntervalSince1970 * 1000 } as Any,
             "soundIsQuiet": soundIsQuiet,
+        ]
+    }
+}
+
+extension BookEntry {
+    var createdDictionary: [String: Any] {
+        [
+            "id": plan.id,
+            "hour": plan.hour,
+            "minute": plan.minute,
+            "repeatDays": plan.repeatDays,
+            "name": (plan.label == AlarmPlan.unnamed ? nil : plan.label) as Any,
+            "enabled": isOn,
         ]
     }
 }

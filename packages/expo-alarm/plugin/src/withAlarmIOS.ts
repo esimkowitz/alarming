@@ -9,6 +9,7 @@ import {
 import * as fs from 'fs';
 import * as path from 'path';
 import { bundledSounds } from './sounds';
+import { withAlarmShortcuts } from './withAlarmShortcuts';
 import { ExpoAlarmPluginProps } from './withExpoAlarm';
 
 export const withAlarmIOS: ConfigPlugin<ExpoAlarmPluginProps> = (config, props) => {
@@ -86,5 +87,5 @@ export const withAlarmIOS: ConfigPlugin<ExpoAlarmPluginProps> = (config, props) 
     return config;
   });
 
-  return config;
+  return withAlarmShortcuts(config);
 };
