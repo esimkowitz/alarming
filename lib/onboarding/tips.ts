@@ -11,13 +11,16 @@ interface TipWords {
   text: string;
 }
 
-export function tipWords(tip: Tip, phone: { isIos: boolean; hasTags: boolean }): TipWords {
+export function tipWords(
+  tip: Tip,
+  { isIos, hasTags, canSnooze }: { isIos: boolean; hasTags: boolean; canSnooze: boolean }
+): TipWords {
   switch (tip) {
     case 'time':
       return {
         about: 'Time',
         title: 'When do you need to be up?',
-        text: phone.isIos ? 'Turn the wheel to set the time.' : 'Tap the time to change it.',
+        text: isIos ? 'Turn the wheel to set the time.' : 'Tap the time to change it.',
       };
     case 'days':
       return {
@@ -31,7 +34,7 @@ export function tipWords(tip: Tip, phone: { isIos: boolean; hasTags: boolean }):
         title: 'What gets you up?',
         text:
           'Pick something to do before it stops. You can try Math and Memory right away. ' +
-          (phone.hasTags
+          (hasTags
             ? 'Scan and Tap a tag need a code or tag at home.'
             : 'Scan needs a code at home.'),
       };
@@ -39,15 +42,16 @@ export function tipWords(tip: Tip, phone: { isIos: boolean; hasTags: boolean }):
       return {
         about: 'Volume',
         title: 'How loud?',
-        text: phone.isIos
-          ? '100% is your iPhone’s alarm volume. Open Sound to listen, and to test how loud it rings.'
+        text: isIos
+          ? '100% is your iPhone’s alarm volume. Open Sound to listen, and to test how loud it rings.' +
+            (canSnooze ? ' While it rings, a volume button snoozes it.' : '')
           : '100% is your phone’s alarm volume. Open Sound to listen.',
       };
     case 'save':
       return {
         about: 'Save',
         title: 'Happy with it?',
-        text: `${phone.isIos ? 'The check' : 'Save'} saves your alarm. You can always change it later.`,
+        text: `${isIos ? 'The check' : 'Save'} saves your alarm. You can always change it later.`,
       };
   }
 }

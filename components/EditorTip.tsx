@@ -15,6 +15,8 @@ const LARGEST_TEXT = 1.6;
 
 interface EditorTipProps {
   tip: Tip;
+  /** Whether the alarm that is being made has snooze on */
+  canSnooze: boolean;
   place: TipPlace;
   /** Its title, which VoiceOver goes to */
   titleRef: Ref<ComponentRef<typeof Text>>;
@@ -27,11 +29,12 @@ interface EditorTipProps {
 
 /** A few words that point at one part of the editor. Everything around it stays usable. */
 export function EditorTip(props: EditorTipProps) {
-  const { tip, place, titleRef, onLayout, isHidden, onNext, onSkip } = props;
+  const { tip, canSnooze, place, titleRef, onLayout, isHidden, onNext, onSkip } = props;
   const colors = Colors[useColorScheme()].tip;
   const { about, title, text } = tipWords(tip, {
     isIos: Platform.OS === 'ios',
     hasTags: canReadTags,
+    canSnooze,
   });
   const count = `${TIPS.indexOf(tip) + 1} of ${TIPS.length}`;
   const isLast = nextTip(tip) === null;

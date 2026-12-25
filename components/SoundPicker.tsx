@@ -46,6 +46,7 @@ const VOLUME_HINT = Platform.select({
     (parseInt(String(Platform.Version), 10) >= 27
       ? 'To set it apart from your ringtone, turn off Match Ringtone Volume in Settings > Sounds & Haptics > Alarms and Timers.'
       : 'It follows your ringtone volume.') +
+    ' While an alarm rings, the volume buttons snooze it, if snooze is on.' +
     ' Playing a sound here uses the media volume. A test rings as loud as the alarm.',
   default: '100% is your phone’s alarm volume. Playing a sound here uses the media volume.',
 });
