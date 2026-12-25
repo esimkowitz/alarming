@@ -1,0 +1,480 @@
+import { useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  FadeIn,
+  FadeOut,
+  LayoutAnimationConfig,
+  type SharedValue,
+  useAnimatedReaction,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
+
+import Colors from '@/constants/Colors';
+import { displayText, Fonts } from '@/constants/Fonts';
+import { belowTopEdge } from '@/constants/Layout';
+import { CLOCK_EMPTY, ClockFace, type Mood } from './ClockFace';
+import type { Accessory } from './ClockGear';
+import type { ClockAntics } from './useClockAntics';
+import { useColorScheme } from './useColorScheme';
+import { useNow } from './useNow';
+
+const PAGE_MARGIN = 24;
+const HEADER_HEIGHT = 252;
+const PADDING_BOTTOM = 20;
+/** Of the width between the margins */
+const TEXT_SHARE = 0.56;
+const INTRO_LINE_HEIGHT = 22;
+/** How far each follows the text size set on the phone */
+const INTRO_MAX_SCALE = 1.6;
+const HEADLINE_MAX_SCALE = 1.2;
+
+const SMALL_INTRO = 14 / 17;
+const SMALL_HEADLINE = 28 / 44;
+/** Between the two parts of the headline once they share a line, of its size */
+const WORD_SPACE = 0.23;
+const COMPACT_PADDING_BOTTOM = 8;
+/** The least a small header takes below where text can start */
+const COMPACT_HEIGHT = 52;
+
+/** Of the small clock, how much stays above the page: its bells and eyes */
+const PEEK_SHARE = 0.57;
+/** How far a small title moves to the right of the back button */
+const BESIDE_BACK = 48;
+/** The room a button at the top right of the screen takes from the small clock */
+const BUTTON_ROOM = 60;
+
+const mix = (from: number, to: number, share: number) => {
+  'worklet';
+  return from + (to - from) * share;
+};
+
+/** How far along the way from one point to another, from 0 to 1, starting and ending gently */
+const ease = (value: number, start: number, end: number) => {
+  'worklet';
+  const share = Math.min(1, Math.max(0, (value - start) / (end - start)));
+  return share * share * (3 - 2 * share);
+};
+
+export interface HeaderShape {
+  /** The page has the stack's header over it, with its back button */
+  headerHeight?: number;
+  hasIntro?: boolean;
+  titleSize?: number;
+  /** The clock wears headphones, which need more room beside him */
+  isBroad?: boolean;
+  /** The page has a button at its top right */
+  hasButton?: boolean;
+}
+
+/** The sizes of a header, which the page under it needs too */
+export function useHeaderSizes({
+  headerHeight,
+  hasIntro = false,
+  titleSize = 44,
+  isBroad = false,
+  hasButton = false,
+}: HeaderShape) {
+  const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
+  const introScale = Math.min(window.fontScale, INTRO_MAX_SCALE);
+  const headlineScale = Math.min(window.fontScale, HEADLINE_MAX_SCALE);
+  const headline = displayText(titleSize);
+  const introHeight = hasIntro ? INTRO_LINE_HEIGHT * introScale : 0;
+  const smallHeadline = headline.lineHeight * SMALL_HEADLINE * headlineScale;
+
+  // It leans out of the corner of the screen, except where all of it fits next to the text: on an
+  // iPhone Duo, which has its status icons in that corner, and on unfolded phones and tablets.
+  const width = window.width - insets.right;
+  const hasSideColumn = insets.right > 0;
+  const isWhole = hasSideColumn || width >= 600;
+  const isPushed = headerHeight !== undefined;
+  // Only iPhone draws the stack's header over the page, with room beside the back button
+  const isBesideBack = isPushed && Platform.OS === 'ios' && !hasSideColumn;
+  const underHeader = Platform.OS === 'ios' && !hasSideColumn ? (headerHeight ?? 0) : 0;
+
+  const paddingTop = isPushed
+    ? Math.max(underHeader, Platform.OS === 'ios' ? belowTopEdge(insets.top) : 8)
+    : belowTopEdge(insets.top);
+
+  // Room for one line of intro and two of headline, however many there are now
+  const textHeight = introHeight + 2 + 2 * headline.lineHeight * headlineScale;
+  const full = isPushed
+    ? paddingTop + Math.max(167, textHeight + PADDING_BOTTOM)
+    : Math.max(HEADER_HEIGHT, paddingTop + textHeight + PADDING_BOTTOM);
+
+  const textTop = isPushed ? paddingTop + 18 : hasIntro ? paddingTop : paddingTop + 30;
+  const smallTextTop = isBesideBack
+    ? insets.top + (underHeader - insets.top - smallHeadline) / 2
+    : paddingTop;
+  const compact = isBesideBack
+    ? paddingTop + 10
+    : Math.max(
+        smallTextTop + introHeight * SMALL_INTRO + smallHeadline + COMPACT_PADDING_BOTTOM,
+        // What he wears must stay clear of the status bar
+        paddingTop + COMPACT_HEIGHT
+      );
+
+  // On an iPhone Duo the status icons are beside it, and elsewhere above it
+  const top = hasSideColumn ? 0 : insets.top;
+  const edge = hasSideColumn ? 8 : PAGE_MARGIN;
+  const besideText = width - PAGE_MARGIN - TEXT_SHARE * (width - 2 * PAGE_MARGIN) - edge;
+  const openSize = 232;
+  const size = isWhole
+    ? Math.min(openSize, HEADER_HEIGHT + 16 - top, besideText / (1 - 2 * CLOCK_EMPTY.side))
+    : openSize;
+  const lean = isBroad ? -8 : -38;
+  // Below a button at the top right, so that his bell does not run into it
+  const openTop = isPushed ? paddingTop - (hasButton ? 28 : 40) : insets.top - 8;
+
+  const smallSize = hasButton ? 104 : 132;
+  const clock = {
+    size,
+    top: isWhole ? (top + full - size) / 2 : openTop,
+    right: isWhole ? insets.right + edge - size * CLOCK_EMPTY.side : lean,
+    smallSize,
+    smallTop: compact - PEEK_SHARE * smallSize,
+    smallRight:
+      insets.right + 16 + (isBroad ? 10 : 0) + (hasButton && !hasSideColumn ? BUTTON_ROOM : 0),
+  };
+
+  return {
+    full,
+    compact,
+    distance: full - compact,
+    textTop,
+    smallTextTop,
+    smallTextLeft: isBesideBack ? BESIDE_BACK : 0,
+    introScale,
+    headlineScale,
+    titleSize,
+    hasIntro,
+    clock,
+  };
+}
+
+export type HeaderSizes = ReturnType<typeof useHeaderSizes>;
+
+/** What a scrolling page hands to its header */
+export function useHeaderScroll() {
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => scrollY.set(event.contentOffset.y));
+  return { scrollY, onScroll };
+}
+
+/** A tap on the part of the square that the clock fills */
+function ClockTarget({
+  size,
+  top,
+  right,
+  onPress,
+}: {
+  size: number;
+  top: number;
+  right: number;
+  onPress: () => void;
+}) {
+  const inset = size * CLOCK_EMPTY.side;
+  return (
+    <Pressable
+      // Decoration only, so VoiceOver passes it by
+      accessible={false}
+      onPress={onPress}
+      style={[
+        styles.clock,
+        {
+          top: top + inset,
+          right: right + inset,
+          width: size - 2 * inset,
+          height: size - 2 * inset,
+        },
+      ]}
+    />
+  );
+}
+
+/**
+ * The room a header takes at the top of its page. A tap on the large clock is caught here, in the
+ * page, so that a swipe from there still scrolls.
+ */
+export function HeaderSpace({ sizes, onPoke }: { sizes: HeaderSizes; onPoke: () => void }) {
+  const { size, top, right } = sizes.clock;
+  return (
+    <View style={{ height: sizes.full }}>
+      <ClockTarget size={size} top={top} right={right} onPress={onPoke} />
+    </View>
+  );
+}
+
+interface CollapsingHeaderProps {
+  sizes: HeaderSizes;
+  scrollY: SharedValue<number>;
+  antics: ClockAntics;
+  /** A small line over the title */
+  intro?: string;
+  /** The title, in one part, or two that move onto one line as it collapses */
+  title: string[];
+  /** Fades the text in anew when it changes */
+  changeKey?: string;
+  /** The face he has when he makes no other */
+  mood?: Mood;
+  accessory?: Accessory;
+  /** The time his hands show, if not the time it is now */
+  time?: Date;
+}
+
+/**
+ * Stays at the top of a page, and gets smaller as it is scrolled, with the clock sinking behind it.
+ * It comes before the page, so that VoiceOver reads it first, and is drawn over it.
+ */
+export function CollapsingHeader({
+  sizes,
+  scrollY,
+  antics,
+  intro,
+  title,
+  changeKey = '',
+  mood = 'awake',
+  accessory,
+  time,
+}: CollapsingHeaderProps) {
+  const now = useNow();
+  const shown = time ?? now;
+  const colors = Colors[useColorScheme()];
+  const { full, compact, distance, textTop, smallTextTop, smallTextLeft } = sizes;
+  const { introScale, headlineScale, titleSize, hasIntro, clock: place } = sizes;
+  const { size, top, right, smallSize, smallTop, smallRight } = place;
+  const headline = displayText(titleSize);
+
+  const [isCollapsed, setCollapsed] = useState(false);
+  useAnimatedReaction(
+    () => scrollY.get() >= distance - 1,
+    (now, before) => {
+      if (now !== before) scheduleOnRN(setCollapsed, now);
+    }
+  );
+
+  const frame = useAnimatedStyle(() => ({
+    height: Math.max(compact, full - scrollY.get()),
+  }));
+
+  // Follows the page down when it is pulled past the top
+  const contents = useAnimatedStyle(() => ({
+    transform: [{ translateY: Math.max(0, -scrollY.get()) }],
+  }));
+
+  // Scaled around its center, so the move is between the two centers
+  const clock = useAnimatedStyle(() => {
+    const share = ease(scrollY.get(), 0, distance);
+    const newSize = mix(size, smallSize, share);
+    return {
+      transform: [
+        { translateX: right - mix(right, smallRight, share) + (size - newSize) / 2 },
+        { translateY: mix(top, smallTop, share) - top - (size - newSize) / 2 },
+        { scale: newSize / size },
+      ],
+    };
+  });
+
+  const text = useAnimatedStyle(() => {
+    const share = ease(scrollY.get(), 0, distance);
+    return {
+      transform: [
+        { translateX: smallTextLeft * share },
+        { translateY: (smallTextTop - textTop) * share },
+      ],
+    };
+  });
+
+  const introStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: mix(1, SMALL_INTRO, ease(scrollY.get(), 0, distance)) }],
+  }));
+
+  const headlineBox = useAnimatedStyle(() => {
+    const share = ease(scrollY.get(), 0, distance);
+    const lifted = hasIntro ? INTRO_LINE_HEIGHT * introScale * (1 - SMALL_INTRO) : 0;
+    return { transform: [{ translateY: -lifted * share }] };
+  });
+
+  const { face, gazeX, gazeY, tilt, poke } = antics;
+  const shake = useAnimatedStyle(() => ({ transform: [{ rotate: `${tilt.get()}deg` }] }));
+
+  return (
+    <Animated.View
+      style={[styles.header, { backgroundColor: colors.background }, frame]}
+      pointerEvents="box-none"
+    >
+      <Animated.View style={[styles.contents, contents]} pointerEvents="none">
+        <Animated.View style={[styles.clock, { top, right }, clock]}>
+          <Animated.View style={shake}>
+            <ClockFace
+              mood={face ?? mood}
+              accessory={accessory}
+              gaze={{ x: gazeX, y: gazeY }}
+              hour={shown.getHours()}
+              minute={shown.getMinutes()}
+              size={size}
+            />
+          </Animated.View>
+        </Animated.View>
+        <Animated.View style={[styles.contents, text]}>
+          {/* Not when the page opens, only when the text is about something else */}
+          <LayoutAnimationConfig skipEntering>
+            <Animated.View
+              key={changeKey}
+              entering={FadeIn.duration(250).delay(150)}
+              exiting={FadeOut.duration(150)}
+              accessible
+              accessibilityRole="header"
+              accessibilityLabel={[intro, title.join(' ')].filter(Boolean).join(' ')}
+              style={[styles.text, { top: textTop }]}
+            >
+              {intro !== undefined && (
+                <Animated.View style={[styles.origin, introStyle]}>
+                  <Text
+                    style={[styles.intro, { color: colors.text }]}
+                    maxFontSizeMultiplier={INTRO_MAX_SCALE}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  >
+                    {intro}
+                  </Text>
+                </Animated.View>
+              )}
+              <Animated.View style={[styles.headlineBox, headlineBox]}>
+                <Headline
+                  parts={title}
+                  color={colors.text}
+                  fontSize={titleSize}
+                  lineHeight={headline.lineHeight * headlineScale}
+                  scrollY={scrollY}
+                  distance={distance}
+                />
+              </Animated.View>
+            </Animated.View>
+          </LayoutAnimationConfig>
+        </Animated.View>
+      </Animated.View>
+      {isCollapsed && (
+        <ClockTarget size={smallSize} top={smallTop} right={smallRight} onPress={poke} />
+      )}
+    </Animated.View>
+  );
+}
+
+interface HeadlineProps {
+  parts: string[];
+  color: string;
+  fontSize: number;
+  lineHeight: number;
+  scrollY: SharedValue<number>;
+  distance: number;
+}
+
+function Headline({ parts, ...line }: HeadlineProps) {
+  const [firstWidth, setFirstWidth] = useState(0);
+  return parts.map((part, index) => (
+    <HeadlineLine
+      key={index}
+      index={index}
+      // There are never more than two parts
+      after={index === 0 ? 0 : firstWidth + WORD_SPACE * line.fontSize}
+      onWidth={index === 0 ? setFirstWidth : undefined}
+      {...line}
+    >
+      {part}
+    </HeadlineLine>
+  ));
+}
+
+type HeadlineLineProps = Omit<HeadlineProps, 'parts'> & {
+  children: string;
+  index: number;
+  /** How far to the right it goes once it shares the first line, at full size */
+  after: number;
+  onWidth?: (width: number) => void;
+};
+
+/** A line that shrinks, and moves right and then up onto the first one, so that they never cross */
+function HeadlineLine({
+  children,
+  color,
+  fontSize,
+  index,
+  after,
+  onWidth,
+  lineHeight,
+  scrollY,
+  distance,
+}: HeadlineLineProps) {
+  const moved = useAnimatedStyle(() => {
+    const y = scrollY.get();
+    const scale = mix(1, SMALL_HEADLINE, ease(y, 0, distance));
+    const up = ease(y, distance / 2, distance);
+    return {
+      transform: [
+        { translateX: after * scale * ease(y, 0, distance / 2) },
+        { translateY: index * lineHeight * (scale * (1 - up) - 1) },
+        { scale },
+      ],
+    };
+  });
+
+  return (
+    <Animated.View
+      style={[styles.line, styles.origin, moved]}
+      onLayout={onWidth && ((event) => onWidth(event.nativeEvent.layout.width))}
+    >
+      <Text
+        style={[displayText(fontSize), { color }]}
+        maxFontSizeMultiplier={HEADLINE_MAX_SCALE}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
+        {children}
+      </Text>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    overflow: 'hidden',
+    zIndex: 1,
+  },
+  contents: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+  },
+  clock: {
+    position: 'absolute',
+  },
+  text: {
+    position: 'absolute',
+    left: PAGE_MARGIN,
+    width: `${TEXT_SHARE * 100}%`,
+  },
+  origin: {
+    transformOrigin: 'top left',
+  },
+  headlineBox: {
+    marginTop: 2,
+  },
+  line: {
+    alignSelf: 'flex-start',
+  },
+  intro: {
+    fontFamily: Fonts.semibold,
+    fontSize: 17,
+    lineHeight: INTRO_LINE_HEIGHT,
+  },
+});
