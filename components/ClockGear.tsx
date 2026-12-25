@@ -43,6 +43,14 @@ const GEAR = {
   },
 };
 
+// The parts that reach past the clock, which its shifted copies have too
+const HANDLE = { d: 'M200 52L300 160', width: 46 };
+const DOME = 'M-290-160C-290-600 290-600 290-160Z';
+const BRIM = { x: -336, y: -200, width: 672, height: 72, rx: 36 };
+const BAND = { d: 'M-318-80C-350-460 350-460 318-80', width: 56 };
+const CUP = { x: -82, y: -150, width: 164, height: 300, rx: 82 };
+const cupAt = (side: number) => `translate(${side * 338} -15)`;
+
 const line = (d: string, width: number, color: string = LINE) => (
   <Path d={d} fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" />
 );
@@ -101,7 +109,7 @@ export function AccessoryFace({ accessory, gaze }: { accessory: Accessory; gaze?
           <Circle cx={112} cy={-38} r={122} fill="#fff" stroke={TEAL} strokeWidth={30} />
           <Circle cx={112} cy={-38} r={62} fill={LINE} />
           <Circle cx={134} cy={-60} r={18} fill="#fff" />
-          {line('M200 52L300 160', 46, TEAL)}
+          {line(HANDLE.d, HANDLE.width, TEAL)}
           {line('M-154-160Q-98-182-48-150', 24)}
           {line('M-40 138H40', 22)}
         </>
@@ -158,9 +166,9 @@ export function AccessoryGear({ accessory }: { accessory: Accessory }) {
   if (accessory === 'hardHat') {
     return (
       <>
-        <Path d="M-290-160C-290-600 290-600 290-160Z" fill={gear.main} />
+        <Path d={DOME} fill={gear.main} />
         <Path d="M-52-488Q0-500 52-488V-160H-52Z" fill={gear.shine} />
-        <Rect x={-336} y={-200} width={672} height={72} rx={36} fill={gear.main} />
+        <Rect {...BRIM} fill={gear.main} />
         {line('M-216-278Q-190-396-102-438', 34, gear.glint)}
       </>
     );
@@ -168,7 +176,6 @@ export function AccessoryGear({ accessory }: { accessory: Accessory }) {
   if (accessory !== 'headphones') return null;
 
   const fill = `url(#${id})`;
-  const band = 'M-318-80C-350-460 350-460 318-80';
   return (
     <>
       <Defs>
@@ -178,11 +185,11 @@ export function AccessoryGear({ accessory }: { accessory: Accessory }) {
           <Stop offset="1" stopColor={gear.shade} />
         </LinearGradient>
       </Defs>
-      {line(band, 56, fill)}
-      {line(band, 12, 'rgba(255,255,255,0.35)')}
+      {line(BAND.d, BAND.width, fill)}
+      {line(BAND.d, 12, 'rgba(255,255,255,0.35)')}
       {[-1, 1].map((side) => (
-        <G key={side} transform={`translate(${side * 338} -15)`}>
-          <Rect x={-82} y={-150} width={164} height={300} rx={82} fill={fill} />
+        <G key={side} transform={cupAt(side)}>
+          <Rect {...CUP} fill={fill} />
           {line(`M${side * 40}-96Q${side * 62}-62 ${side * 58}-20`, 18, 'rgba(255,255,255,0.5)')}
         </G>
       ))}
@@ -193,4 +200,32 @@ export function AccessoryGear({ accessory }: { accessory: Accessory }) {
       </G>
     </>
   );
+}
+
+/** What he wears in one color, for the shifted copies of him */
+export function AccessorySilhouette({ accessory, color }: { accessory: Accessory; color: string }) {
+  switch (accessory) {
+    case 'hardHat':
+      return (
+        <>
+          <Path d={DOME} />
+          <Rect {...BRIM} />
+        </>
+      );
+    case 'headphones':
+      return (
+        <>
+          {line(BAND.d, BAND.width, color)}
+          {[-1, 1].map((side) => (
+            <Rect key={side} {...CUP} transform={cupAt(side)} />
+          ))}
+        </>
+      );
+    case 'magnifier':
+      return line(HANDLE.d, HANDLE.width, color);
+    // Glasses stay inside the clock
+    case 'shades':
+    case 'readingGlasses':
+      return null;
+  }
 }
