@@ -14,6 +14,7 @@ import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
 import { belowTopEdge } from '@/constants/Layout';
 import { useAlarmsStore } from '@/lib/stores/alarms';
+import { useSnoozesStore } from '@/lib/stores/snoozes';
 import type { Alarm } from '@/lib/types';
 import { describeWait, nextAlarm } from '@/lib/utils/nextAlarm';
 
@@ -77,7 +78,8 @@ const isNight = (now: Date) => now.getHours() >= 21 || now.getHours() < 6;
 function NextAlarm({ alarms, now }: { alarms: Alarm[]; now: Date }) {
   const insets = useSafeAreaInsets();
   const colors = Colors[useColorScheme()];
-  const next = nextAlarm(alarms, now);
+  const snoozes = useSnoozesStore((state) => state.snoozes);
+  const next = nextAlarm(alarms, now, snoozes);
 
   // It leans out of the corner of the screen, except where all of it fits next to the text: on an
   // iPhone Duo, which has its status icons in that corner, and on unfolded phones and tablets.
@@ -114,8 +116,8 @@ function NextAlarm({ alarms, now }: { alarms: Alarm[]; now: Date }) {
       <View style={[styles.headerClock, clockPosition]}>
         <ClockFace
           mood={next && !isNight(now) ? 'awake' : 'asleep'}
-          hour={next?.alarm.hour ?? now.getHours()}
-          minute={next?.alarm.minute ?? now.getMinutes()}
+          hour={(next?.at ?? now).getHours()}
+          minute={(next?.at ?? now).getMinutes()}
           size={clockSize}
         />
       </View>
