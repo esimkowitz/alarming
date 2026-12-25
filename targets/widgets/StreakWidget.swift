@@ -44,25 +44,23 @@ private struct StreakView: View {
       ZStack {
         AccessoryWidgetBackground()
         VStack(spacing: 0) {
-          Image(systemName: "sunrise.fill").font(.caption)
-          Text("\(streak.current)").font(.title2.weight(.bold))
+          Clock(size: 18)
+          Text("\(streak.current)").font(.display(20, relativeTo: .title2))
         }
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel("\(streak.current) mornings in a row")
     default:
       VStack(alignment: .leading, spacing: 2) {
-        Image(systemName: "sunrise.fill")
-          .font(.title3)
-          .foregroundStyle(Color("$accent"))
+        Clock(size: 36)
         Spacer(minLength: 4)
         Text("\(streak.current)")
-          .font(.system(size: 52, design: .rounded).weight(.heavy))
+          .font(.display(46, relativeTo: .largeTitle))
           .minimumScaleFactor(0.6)
           .lineLimit(1)
         Text(streak.current == 1 ? "morning in a row" : "mornings in a row")
-          .font(.caption.weight(.semibold))
-        Text("Longest \(streak.longest)").font(.caption)
+          .font(.words(12, .semibold, relativeTo: .caption))
+        Text("Longest \(streak.longest)").font(.words(12, relativeTo: .caption))
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }

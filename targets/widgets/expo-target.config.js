@@ -15,6 +15,11 @@ module.exports = (config) => {
     bundleIdentifier: '.widgets',
     deploymentTarget: '26.1',
     frameworks: ['AlarmKit', 'AppIntents', 'SwiftUI', 'WidgetKit'],
+    // Drawn by `task generate:icons` from the clock of the app icon
+    images: {
+      clock: '../../assets/images/widget-clock.png',
+      clockMono: '../../assets/images/widget-clock-mono.png',
+    },
     colors: {
       $accent: { light: '#A81E3C', dark: '#FF9B8A' },
       $widgetBackground: { light: '#A6E6E0', dark: '#0B2A33' },

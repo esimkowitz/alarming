@@ -61,6 +61,9 @@ async function generateIcons() {
     [join(IMAGES_DIR, 'icon.png'), render('clock')],
     [join(IMAGES_DIR, 'adaptive-icon.png'), await forAndroid('clock')],
     [join(IMAGES_DIR, 'monochrome-icon.png'), await forAndroid('clock-android-mono')],
+    // Small, as a widget does not draw a large image
+    [join(IMAGES_DIR, 'widget-clock.png'), render('clock').resize(240, 240)],
+    [join(IMAGES_DIR, 'widget-clock-mono.png'), render('clock-ios-mono').resize(180, 180)],
     [join(ROOT, 'site', 'public', 'favicon.png'), render('clock').resize(48, 48)],
     [join(ROOT, 'site', 'public', 'apple-touch-icon.png'), render('clock')],
   ];

@@ -118,6 +118,8 @@ with a symlink, never copied. Widgets only draw the `WidgetSnapshot` that the en
 Group. `AlarmBook` keeps every alarm, off too, so that Control Center can switch one while the app is
 closed; the app saves those switches to SQLite (`importSwitches`) before it syncs. Such a switch must
 never be a way out of a morning (`canSwitchOff`).
+Widgets use the app's fonts, as symlinks listed in the extension's `Info.plist`, and `Clock`, small
+pictures of the icon's clock that `task generate:icons` draws. Control Center takes only SF Symbols.
 
 An app can neither read the alarm volume nor play at it, so previews of sounds use the media volume. "Test
 alarm" rings a real alarm for that reason. The engine keeps it out of `records`, so it opens no screen and is

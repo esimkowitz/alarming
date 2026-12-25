@@ -8,42 +8,36 @@ struct CountdownActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: AlarmAttributes<AlarmDetails>.self) { context in
       HStack(spacing: 16) {
-        Image(systemName: "alarm")
-          .font(.title)
-          .foregroundStyle(context.attributes.tintColor)
+        Clock(size: 40)
         Text(title(context))
-          .font(.headline)
+          .font(.words(17, .bold, relativeTo: .headline))
           .lineLimit(2)
         Spacer()
         TimeLeft(state: context.state)
-          .font(.largeTitle.monospacedDigit().weight(.semibold))
+          .font(.display(34, relativeTo: .largeTitle).monospacedDigit())
       }
       .padding()
     } dynamicIsland: { context in
       DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
-          Image(systemName: "alarm")
-            .font(.title)
-            .foregroundStyle(context.attributes.tintColor)
+          Clock(size: 40)
         }
         DynamicIslandExpandedRegion(.trailing) {
           TimeLeft(state: context.state)
-            .font(.title.monospacedDigit().weight(.semibold))
+            .font(.display(28).monospacedDigit())
         }
         DynamicIslandExpandedRegion(.bottom) {
           Text(title(context))
-            .font(.headline)
+            .font(.words(17, .bold, relativeTo: .headline))
         }
       } compactLeading: {
-        Image(systemName: "alarm")
-          .foregroundStyle(context.attributes.tintColor)
+        Clock(size: 22)
       } compactTrailing: {
         TimeLeft(state: context.state)
-          .monospacedDigit()
+          .font(.words(15, .bold, relativeTo: .subheadline).monospacedDigit())
           .frame(maxWidth: 56)
       } minimal: {
-        Image(systemName: "alarm")
-          .foregroundStyle(context.attributes.tintColor)
+        Clock(size: 22)
       }
     }
   }

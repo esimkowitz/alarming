@@ -52,30 +52,34 @@ private struct NextAlarmView: View {
     case .accessoryRectangular:
       VStack(alignment: .leading) {
         if let ring = entry.ring {
-          Label(day(ring), systemImage: "alarm").font(.caption)
-          Text(time(ring)).font(.title2.weight(.bold))
-          Text(ring.title).font(.caption).lineLimit(1)
+          HStack(spacing: 4) {
+            Clock(size: 16)
+            Text(day(ring)).font(.words(12, .semibold, relativeTo: .caption))
+          }
+          Text(time(ring)).font(.display(22, relativeTo: .title2))
+          Text(ring.title).font(.words(12, relativeTo: .caption)).lineLimit(1)
         } else {
-          Label("No alarm", systemImage: "alarm").font(.headline)
+          HStack(spacing: 6) {
+            Clock(size: 24)
+            Text("No alarm").font(.words(17, .bold, relativeTo: .headline))
+          }
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     default:
       VStack(alignment: .leading, spacing: 2) {
-        Image(systemName: "alarm")
-          .font(.title3)
-          .foregroundStyle(Color("$accent"))
+        Clock(size: 44)
         Spacer(minLength: 4)
         if let ring = entry.ring {
-          Text(day(ring)).font(.caption.weight(.semibold))
+          Text(day(ring)).font(.words(12, .semibold, relativeTo: .caption))
           Text(time(ring))
-            .font(.system(.title, design: .rounded, weight: .heavy))
+            .font(.display(28))
             .minimumScaleFactor(0.6)
             .lineLimit(1)
-          Text(ring.title).font(.subheadline).lineLimit(1)
+          Text(ring.title).font(.words(15, relativeTo: .subheadline)).lineLimit(1)
         } else {
           Text("No alarm")
-            .font(.system(.title2, design: .rounded, weight: .heavy))
+            .font(.display(22, relativeTo: .title2))
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
