@@ -80,16 +80,76 @@ export function findPath(maze: Maze, from: number, to: number): number[] {
   return path;
 }
 
-/** How far a quick finger may get ahead of the clock */
-const REACH = 3;
+export type Side = (typeof SIDES)[keyof typeof SIDES];
 
 /**
- * Where the clock is after the finger reached a cell: there, if it is a few steps along the passages,
- * and otherwise where it was, so that it can't jump a wall.
+ * Where the clock is after a swipe to one side: it goes on until there is a wall ahead or a passage
+ * off the way, where there is something to decide.
  */
-export function moveTo(maze: Maze, from: number, finger: number): number {
-  const path = findPath(maze, from, finger);
-  return path.length > 0 && path.length <= REACH + 1 ? finger : from;
+export function slide({ columns, open }: Maze, from: number, side: Side): number {
+  const step = {
+    [SIDES.top]: -columns,
+    [SIDES.right]: 1,
+    [SIDES.bottom]: columns,
+    [SIDES.left]: -1,
+  };
+  const isAlongRows = side === SIDES.left || side === SIDES.right;
+  const across = isAlongRows ? SIDES.top | SIDES.bottom : SIDES.left | SIDES.right;
+
+  let cell = from;
+  while (open[cell] & side) {
+    cell += step[side];
+    if (open[cell] & across) break;
+  }
+  return cell;
+}
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/** How far a finger goes before it is a swipe */
+const SWIPE = 24;
+/** How much longer than wide a swipe is, or it is a diagonal */
+const STRAIGHT = 1.5;
+/** How far to the side a finger may stray while it goes on, for each point ahead */
+const DRIFT = 0.5;
+
+/**
+ * Whether a finger on its way from the anchor has swiped, and where to measure from next. `last` is the
+ * side it swiped before without lifting: going on that way is not another swipe, and the anchor comes
+ * along, so that a turn is measured from the corner.
+ */
+export function swipe(
+  anchor: Point,
+  point: Point,
+  last: Side | null
+): { side: Side | null; anchor: Point } {
+  const from = last === null ? anchor : follow(anchor, point, last);
+  const dx = point.x - from.x;
+  const dy = point.y - from.y;
+  const long = Math.max(Math.abs(dx), Math.abs(dy));
+  const short = Math.min(Math.abs(dx), Math.abs(dy));
+  if (long < SWIPE || long < short * STRAIGHT) return { side: null, anchor: from };
+
+  let side: Side;
+  if (Math.abs(dx) > Math.abs(dy)) side = dx > 0 ? SIDES.right : SIDES.left;
+  else side = dy > 0 ? SIDES.bottom : SIDES.top;
+  return { side: side === last ? null : side, anchor: point };
+}
+
+/** The anchor, taken along as far as the finger went on the same way */
+function follow(anchor: Point, point: Point, side: Side): Point {
+  const isAlongRows = side === SIDES.left || side === SIDES.right;
+  const [along, across] = isAlongRows ? (['x', 'y'] as const) : (['y', 'x'] as const);
+  const sign = side === SIDES.right || side === SIDES.bottom ? 1 : -1;
+
+  const ahead = (point[along] - anchor[along]) * sign;
+  if (ahead <= 0) return anchor;
+  const strayed = point[across] - anchor[across];
+  const taken = Math.sign(strayed) * Math.min(Math.abs(strayed), ahead * DRIFT);
+  return { ...anchor, [along]: point[along], [across]: anchor[across] + taken };
 }
 
 /** Parts of the way, each a sign of progress */

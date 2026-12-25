@@ -1,4 +1,15 @@
-import { createMaze, findPath, MAZE_SIZES, moveTo, partsDone, SIDES, wallsPath } from './maze';
+import {
+  createMaze,
+  findPath,
+  MAZE_SIZES,
+  partsDone,
+  SIDES,
+  slide,
+  swipe,
+  wallsPath,
+  type Maze,
+  type Side,
+} from './maze';
 
 const SEEDS = Array.from({ length: 200 }, (_, index) => index * 7919);
 
@@ -28,13 +39,110 @@ test('every cell can be reached, one way only', () => {
   }
 });
 
-test('the clock follows the finger along the passages, but not through walls or far ahead', () => {
-  const maze = createMaze(7, 9, 1);
-  const path = findPath(maze, 0, 62);
-  expect(moveTo(maze, 0, path[1])).toBe(path[1]);
-  expect(moveTo(maze, 0, path[3])).toBe(path[3]);
-  expect(moveTo(maze, 0, path[4])).toBe(0);
-  expect(moveTo(maze, 0, 62)).toBe(0);
+/** A maze with passages between these neighbors only */
+function mazeWith(columns: number, rows: number, passages: [number, number][]): Maze {
+  const open = new Array<number>(columns * rows).fill(0);
+  for (const [from, to] of passages) {
+    const isBeside = to - from === 1;
+    open[from] |= isBeside ? SIDES.right : SIDES.bottom;
+    open[to] |= isBeside ? SIDES.left : SIDES.top;
+  }
+  return { columns, rows, open };
+}
+
+// 0 - 1 - 2 - 3
+//         |
+// 4   5   6   7
+const corridor = mazeWith(4, 2, [
+  [0, 1],
+  [1, 2],
+  [2, 3],
+  [2, 6],
+]);
+
+test('a swipe slides the clock to the next side passage, or to the wall', () => {
+  expect(slide(corridor, 0, SIDES.right)).toBe(2);
+  expect(slide(corridor, 2, SIDES.right)).toBe(3);
+  expect(slide(corridor, 3, SIDES.left)).toBe(2);
+  expect(slide(corridor, 2, SIDES.left)).toBe(0);
+  expect(slide(corridor, 2, SIDES.bottom)).toBe(6);
+  expect(slide(corridor, 6, SIDES.top)).toBe(2);
+});
+
+test('a swipe into a wall leaves the clock where it is', () => {
+  expect(slide(corridor, 0, SIDES.left)).toBe(0);
+  expect(slide(corridor, 0, SIDES.top)).toBe(0);
+  expect(slide(corridor, 6, SIDES.right)).toBe(6);
+});
+
+test('swipes alone lead through every maze', () => {
+  for (const seed of SEEDS) {
+    const maze = createMaze(7, 9, seed);
+    const reached = new Set([0]);
+    for (const cell of reached) {
+      for (const side of Object.values(SIDES)) reached.add(slide(maze, cell, side));
+    }
+    expect(reached).toContain(62);
+  }
+});
+
+/** The sides swiped by a finger that goes through these points without lifting */
+function sidesOf(...points: [number, number][]) {
+  let anchor = { x: points[0][0], y: points[0][1] };
+  let last: Side | null = null;
+  const sides: Side[] = [];
+  for (const [x, y] of points.slice(1)) {
+    const next = swipe(anchor, { x, y }, last);
+    anchor = next.anchor;
+    if (next.side === null) continue;
+    last = next.side;
+    sides.push(next.side);
+  }
+  return sides;
+}
+
+/** Points along straight lines between these, as close as touches come */
+function drag(...corners: [number, number][]): [number, number][] {
+  const points = [corners[0]];
+  corners.slice(1).forEach(([x, y], index) => {
+    const [fromX, fromY] = corners[index];
+    for (let step = 1; step <= 40; step++) {
+      points.push([fromX + ((x - fromX) * step) / 40, fromY + ((y - fromY) * step) / 40]);
+    }
+  });
+  return points;
+}
+
+test('a finger that has gone far enough swipes that way', () => {
+  expect(sidesOf(...drag([0, 0], [20, 0]))).toEqual([]);
+  expect(sidesOf(...drag([0, 0], [30, 0]))).toEqual([SIDES.right]);
+  expect(sidesOf(...drag([0, 0], [-30, 0]))).toEqual([SIDES.left]);
+  expect(sidesOf(...drag([0, 0], [0, -30]))).toEqual([SIDES.top]);
+  expect(sidesOf(...drag([0, 0], [0, 30]))).toEqual([SIDES.bottom]);
+});
+
+test('a long swipe moves once, even if it drifts', () => {
+  expect(sidesOf(...drag([0, 0], [300, 0]))).toEqual([SIDES.right]);
+  expect(sidesOf(...drag([0, 0], [300, 90]))).toEqual([SIDES.right]);
+});
+
+test('a diagonal is no swipe', () => {
+  expect(sidesOf(...drag([0, 0], [100, 100]))).toEqual([]);
+});
+
+test('a finger can turn and go back without lifting', () => {
+  expect(sidesOf(...drag([0, 0], [100, 0], [100, 40]))).toEqual([SIDES.right, SIDES.bottom]);
+  expect(sidesOf(...drag([0, 0], [100, 0], [60, 0]))).toEqual([SIDES.right, SIDES.left]);
+  expect(sidesOf(...drag([0, 0], [100, 0], [100, 60], [160, 60]))).toEqual([
+    SIDES.right,
+    SIDES.bottom,
+    SIDES.right,
+  ]);
+  // A rounded corner
+  expect(sidesOf(...drag([0, 0], [80, 0], [95, 15], [100, 60]))).toEqual([
+    SIDES.right,
+    SIDES.bottom,
+  ]);
 });
 
 test('the way is done in three parts', () => {
