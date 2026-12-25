@@ -64,6 +64,11 @@ const PAGE_MARGIN = 24;
 const HEADER_HEIGHT = 252;
 /** Of the width between the margins */
 const TEXT_SHARE = 0.56;
+const INTRO_LINE_HEIGHT = 22;
+const HEADLINE = displayText(44);
+/** How far each follows the text size set on the phone */
+const INTRO_MAX_SCALE = 1.6;
+const HEADLINE_MAX_SCALE = 1.2;
 
 /** Never "4 hours 7" on one line and "min" on the next */
 const keepTogether = (text: string) => text.replace(/(\d) /g, '$1\u00a0');
@@ -77,7 +82,8 @@ function NextAlarm({ alarms, now }: { alarms: Alarm[]; now: Date }) {
 
   // It leans out of the corner of the screen, except where all of it fits next to the text: on an
   // iPhone Duo, which has its status icons in that corner, and on unfolded phones and tablets.
-  const width = useWindowDimensions().width - insets.right;
+  const window = useWindowDimensions();
+  const width = window.width - insets.right;
   const hasSideColumn = insets.right > 0;
   const isWhole = hasSideColumn || width >= 600;
 
@@ -96,13 +102,16 @@ function NextAlarm({ alarms, now }: { alarms: Alarm[]; now: Date }) {
       }
     : { top: insets.top - 28, right: -74 };
 
+  // Room for one line of intro and two of headline, however many there are now
+  const textHeight =
+    INTRO_LINE_HEIGHT * Math.min(window.fontScale, INTRO_MAX_SCALE) +
+    styles.headline.marginTop +
+    2 * HEADLINE.lineHeight * Math.min(window.fontScale, HEADLINE_MAX_SCALE);
+  const paddingTop = belowTopEdge(insets.top);
+  const minHeight = Math.max(HEADER_HEIGHT, paddingTop + textHeight + styles.header.paddingBottom);
+
   return (
-    <View
-      style={[
-        styles.header,
-        { paddingTop: belowTopEdge(insets.top), paddingRight: insets.right + 24 },
-      ]}
-    >
+    <View style={[styles.header, { minHeight, paddingTop, paddingRight: insets.right + 24 }]}>
       <View style={[styles.headerClock, clockPosition]}>
         <ClockFace
           mood={next && !isNight(now) ? 'awake' : 'asleep'}
@@ -121,10 +130,21 @@ function NextAlarm({ alarms, now }: { alarms: Alarm[]; now: Date }) {
           accessibilityRole="header"
           style={styles.headerText}
         >
-          <Text style={[styles.intro, { color: colors.text }]} maxFontSizeMultiplier={1.6}>
+          {/* Shrinks rather than wraps further, or the alarms would move down under a finger */}
+          <Text
+            style={[styles.intro, { color: colors.text }]}
+            maxFontSizeMultiplier={INTRO_MAX_SCALE}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
             {next ? 'Next alarm in' : 'Every alarm is off'}
           </Text>
-          <Text style={[styles.headline, { color: colors.text }]} maxFontSizeMultiplier={1.2}>
+          <Text
+            style={[styles.headline, { color: colors.text }]}
+            maxFontSizeMultiplier={HEADLINE_MAX_SCALE}
+            numberOfLines={2}
+            adjustsFontSizeToFit
+          >
             {next ? keepTogether(describeWait(next.at.getTime() - now.getTime())) : 'Sleep in'}
           </Text>
         </Animated.View>
@@ -165,7 +185,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   header: {
-    minHeight: HEADER_HEIGHT,
     paddingLeft: 24,
     paddingBottom: 20,
   },
@@ -178,9 +197,10 @@ const styles = StyleSheet.create({
   intro: {
     fontFamily: Fonts.semibold,
     fontSize: 17,
+    lineHeight: INTRO_LINE_HEIGHT,
   },
   headline: {
-    ...displayText(44),
+    ...HEADLINE,
     marginTop: 2,
   },
   nothingSet: {
