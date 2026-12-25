@@ -15,7 +15,7 @@ export default function TryScreen() {
   const [challenge] = useState(() => JSON.parse(params.challenge) as Challenge);
 
   const [isDone, setIsDone] = useState(false);
-  const { Component, props, done, total } = useChallengeRun({
+  const { Component, props, done, total, heading } = useChallengeRun({
     challenge,
     number: 0,
     onFinish: () => setIsDone(true),
@@ -30,7 +30,14 @@ export default function TryScreen() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false, animation: 'fade', gestureEnabled: false }} />
-      <ChallengeFrame number={0} count={1} done={done} total={total} onClose={() => router.back()}>
+      <ChallengeFrame
+        number={0}
+        count={1}
+        done={done}
+        total={total}
+        heading={heading}
+        onClose={() => router.back()}
+      >
         {Component && props && <Component {...props} />}
       </ChallengeFrame>
     </>

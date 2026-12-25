@@ -10,7 +10,14 @@ import { canReadTags } from '@/lib/codes/readTag';
 import { useChallengeChoiceStore } from '@/lib/stores/challengeChoice';
 import type { ChallengeType } from '@/lib/types';
 
-const TYPES: ChallengeType[] = ['math', 'qr', 'memory', ...(canReadTags ? ['nfc' as const] : [])];
+const TYPES: ChallengeType[] = [
+  'math',
+  'qr',
+  'memory',
+  ...(canReadTags ? ['nfc' as const] : []),
+  'typing',
+  'maze',
+];
 
 /** All challenges. Each one opens its own page, which adds it to the alarm. */
 export default function ChallengesScreen() {

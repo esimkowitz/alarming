@@ -30,6 +30,8 @@ export function useChallengeRun({ challenge, number, onProgress, onFinish }: Use
   const { done, onStep } = useSteps({
     number,
     total,
+    // It would talk over the letters being typed
+    isQuiet: current?.type === 'typing',
     onProgress,
     onFinish: () =>
       onFinish({
@@ -55,5 +57,6 @@ export function useChallengeRun({ challenge, number, onProgress, onFinish }: Use
     props: current && { challenge: current, done, total, onStep, onMistake, onFallback },
     done,
     total,
+    heading: kind?.heading,
   };
 }
