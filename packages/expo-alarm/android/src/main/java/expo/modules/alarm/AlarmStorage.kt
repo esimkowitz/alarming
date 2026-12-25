@@ -95,8 +95,7 @@ class AlarmStorage(context: Context) {
     // MARK: - Snooze
 
     /** When a snoozed alarm rings again, in milliseconds since 1970. */
-    fun getSnoozedUntil(id: String): Long? =
-        prefs.getLong("$KEY_SNOOZE_PREFIX$id", 0).takeIf { it > 0 }
+    fun getSnoozedUntil(id: String): Long? = prefs.getLong("$KEY_SNOOZE_PREFIX$id", 0).takeIf { it > 0 }
 
     /** Saved at once: without it, a snooze is lost if Android ends the app now. */
     fun setSnoozedUntil(id: String, at: Long?) {

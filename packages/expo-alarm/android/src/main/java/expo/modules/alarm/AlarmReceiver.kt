@@ -55,8 +55,11 @@ class AlarmReceiver : BroadcastReceiver() {
         }
 
         val scheduler = AlarmScheduler(context)
-        if (intent.action == ACTION_ALARM_FIRED) scheduler.alarmFired(alarmId)
-        else scheduler.alarmFiredAgain(alarmId)
+        if (intent.action == ACTION_ALARM_FIRED) {
+            scheduler.alarmFired(alarmId)
+        } else {
+            scheduler.alarmFiredAgain(alarmId)
+        }
 
         AlarmEventEmitter.emitAlarmFired(alarmId)
         launchApp(context, alarmId)

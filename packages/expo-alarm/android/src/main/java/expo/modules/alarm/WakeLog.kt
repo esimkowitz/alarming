@@ -19,7 +19,16 @@ data class WakeEvent(
     val details: String?
 ) {
     @Suppress("EnumEntryName") // The names are saved, and JavaScript reads them
-    enum class Kind { rang, snoozed, stopped, solved, up, awake, missed, switchedOff }
+    enum class Kind {
+        rang,
+        snoozed,
+        stopped,
+        solved,
+        up,
+        awake,
+        missed,
+        switchedOff
+    }
 
     fun toMap(): Map<String, Any?> = mapOf(
         "id" to id,
@@ -101,9 +110,8 @@ class WakeLog(context: Context) {
         save(alarmId, null, event(alarmId, morning, kind))
     }
 
-    private fun morning(alarmId: String): Morning? =
-        prefs.getString(KEY_MORNING_PREFIX + alarmId, null)
-            ?.let { gson.fromJson(it, Morning::class.java) }
+    private fun morning(alarmId: String): Morning? = prefs.getString(KEY_MORNING_PREFIX + alarmId, null)
+        ?.let { gson.fromJson(it, Morning::class.java) }
 
     private fun event(
         alarmId: String,

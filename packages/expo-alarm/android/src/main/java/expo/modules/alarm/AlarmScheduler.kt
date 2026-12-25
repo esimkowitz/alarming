@@ -21,6 +21,7 @@ class AlarmScheduler(private val context: Context) {
         // The same as AlarmRules.challengeTime on iOS
         private const val CHALLENGE_SNOOZE_DURATION_MS = 60_000L
         private const val EXTENSION_DEBOUNCE_MS = 2_000L
+
         // The same as AlarmRules.unansweredAfter on iOS
         private const val UNANSWERED_AFTER_MS = 20 * 60_000L
     }
@@ -151,8 +152,7 @@ class AlarmScheduler(private val context: Context) {
         )
     }
 
-    private fun ringIntent(action: String) =
-        Intent(context, AlarmReceiver::class.java).setAction(action)
+    private fun ringIntent(action: String) = Intent(context, AlarmReceiver::class.java).setAction(action)
 
     private fun cancelRing(id: String, action: String) {
         PendingIntent.getBroadcast(
