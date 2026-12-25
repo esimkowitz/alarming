@@ -140,6 +140,11 @@ A new field in `AlarmPlan` or `AlarmRecord` needs a default in `AlarmJson.kt`, f
 An alarm rings at a share of the phone's alarm volume. If that is very low, the app warns when an alarm is set, and
 the ring raises it for a while (`PhoneVolume`).
 
+### Time Zones
+
+`Date` keeps to the time zone the app was started in, because Hermes caches it. `followTimeZone` starts the app again
+when it is opened in another zone, but not on a page with something unsaved. Add such a page to its list.
+
 ### Wake Log
 
 `wake_log` holds one row for each thing an alarm did (rang, snoozed, solved, up, missed and so on), and

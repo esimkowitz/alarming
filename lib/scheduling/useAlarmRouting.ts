@@ -6,6 +6,7 @@ import { AppState } from 'react-native';
 import { useActiveAlarmStore } from '../stores/activeAlarm';
 import { useAlarmsStore } from '../stores/alarms';
 import { useMorningsStore } from '../stores/mornings';
+import { followTimeZone } from '../utils/timeZone';
 import { syncAlarms } from './alarms';
 
 /**
@@ -44,6 +45,11 @@ export function useAlarmRouting(ready: boolean): void {
     await useMorningsStore.getState().importLog();
   });
 
+  const comeBack = useEffectEvent(async () => {
+    await followTimeZone(pathname);
+    await refresh();
+  });
+
   useEffect(() => {
     if (!ready) return;
 
@@ -56,7 +62,7 @@ export function useAlarmRouting(ready: boolean): void {
       else useMorningsStore.getState().importLog().catch(console.error);
     });
     const appState = AppState.addEventListener('change', (state) => {
-      if (state === 'active') refresh().catch(console.error);
+      if (state === 'active') comeBack().catch(console.error);
     });
     return () => {
       session.remove();
