@@ -29,6 +29,8 @@ type Part = 'when' | 'how' | Exclude<Tip, 'save'>;
 
 const HALVES = { time: 'when', days: 'when', stop: 'when', volume: 'how' } as const;
 const MARGIN = 16;
+/** How long after a tip is drawn VoiceOver is sent to it, in milliseconds */
+const FOCUS_DELAY = 500;
 
 /**
  * The tips for a first alarm, one at a time over the editor. They move nothing, and go once they are
@@ -87,9 +89,12 @@ export function useEditorTips(isNewAlarm: boolean, canSnooze: boolean) {
   }, [tip, isReady, top, bottom, view.top, view.bottom, isMotionReduced]);
 
   useEffect(() => {
-    if (isReady && title.current) {
-      AccessibilityInfo.sendAccessibilityEvent(title.current, 'focus');
-    }
+    if (!isReady) return;
+    // VoiceOver ignores this while the tip is only just drawn, or the page still opens
+    const timer = setTimeout(() => {
+      if (title.current) AccessibilityInfo.sendAccessibilityEvent(title.current, 'focus');
+    }, FOCUS_DELAY);
+    return () => clearTimeout(timer);
   }, [tip, isReady]);
 
   let drawing: ReactNode = null;
