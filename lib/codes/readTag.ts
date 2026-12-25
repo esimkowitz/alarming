@@ -1,13 +1,14 @@
+import { hasNfc } from 'expo-alarm';
 import { Platform } from 'react-native';
 import NfcManager, { NfcError, NfcTech } from 'react-native-nfc-manager';
 
 import { tagValue } from './tags';
 
 /**
- * Known without asking the phone, so that a list never changes after it is shown: every iPhone with
- * iOS 26 can read tags, and no iPad can. Android needs a screen of its own first.
+ * Known at once, so that a list never changes after it is shown: every iPhone with iOS 26 can read
+ * tags, and no iPad can. On Android, NFC may still be switched off.
  */
-export const canReadTags = Platform.OS === 'ios' && !Platform.isPad;
+export const canReadTags = Platform.OS === 'ios' ? !Platform.isPad : hasNfc();
 
 /** Without a pause, a tag that stays at the phone is read again many times a second */
 const PAUSE_MS = 500;
@@ -30,7 +31,7 @@ interface ReadTagOptions {
   check: (value: string | null) => string | null;
 }
 
-/** Opens Apple's sheet, and keeps it open until the right tag is held to the phone. Never throws. */
+/** iOS only: `useTagReader` does this on Android. Opens Apple's sheet, and keeps it open until the right tag is held to the phone. Never throws. */
 export async function readTag({
   message,
   foundMessage,

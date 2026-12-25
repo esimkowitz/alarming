@@ -1,6 +1,6 @@
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import { useState } from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 export type TimePickerProps = {
   initialDate: string;
@@ -9,7 +9,8 @@ export type TimePickerProps = {
   onDismiss?: () => void;
 };
 
-export function TimePicker({ initialDate, onDateSelected, onDismiss }: TimePickerProps) {
+/** Apple's wheel. Android has a dialog of its own. */
+export function TimePicker({ initialDate, onDateSelected }: TimePickerProps) {
   const [date, setDate] = useState(new Date(initialDate));
 
   return (
@@ -17,18 +18,17 @@ export function TimePicker({ initialDate, onDateSelected, onDismiss }: TimePicke
       style={styles.picker}
       value={date}
       mode="time"
-      display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+      display="spinner"
       onValueChange={(_event, selectedDate) => {
         setDate(selectedDate);
         onDateSelected(selectedDate);
       }}
-      onDismiss={onDismiss}
     />
   );
 }
 
 const styles = StyleSheet.create({
   picker: {
-    minHeight: Platform.OS === 'ios' ? 180 : undefined,
+    minHeight: 180,
   },
 });

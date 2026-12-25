@@ -128,11 +128,37 @@ not in the wake log.
 
 Always schedule the next ring before silencing the current one, so a failure never leaves an alarm
 silent. Every ring also has a backup a minute later, because locking an unlocked phone cuts an alarm's
-sound without telling the app. `lib/scheduling/useAlarmRouting.ios.ts` opens the screen for the state the engine reports.
-On Android, JavaScript still keeps track of this itself, in `lib/scheduling/androidSession.ts`. An
-event can come before anything listens, and Android may start all screens again at any time. So at the
-start the app asks which alarm is ringing (`getRingingAlarmId`) or waiting for its challenge, and goes on
-from there.
+sound without telling the app. `lib/scheduling/useAlarmRouting.ts` opens the screen for the state the engine reports.
+
+### Android Alarm Engine
+
+Android (9 or later) works the same way, in `packages/expo-alarm/android/src/main/java/expo/modules/alarm/`:
+
+- `core/` holds the same rules in plain Kotlin, without Android imports. Change both, and test with `task test:kotlin`.
+- `AlarmEngine.kt` carries out what they decide, one thing at a time. Nothing else changes an alarm.
+- `AlarmService.kt` is told what should be heard now, and works out what to start or stop.
+
+The rules differ from iOS in a few places. Android says when an alarm rings (`due`), so nothing has to find missed
+rings later. A ring that nobody answers ends after 15 minutes, and its backup checks every minute that it still
+sounds. Leaving the app while it rings changes nothing, since the sound goes on. `restore` sets everything again
+after a restart, an app update, and a change of the clock or time zone.
+
+After a restart, alarms ring before the phone is unlocked for the first time, but the app and its database cannot be
+opened yet. So the receiver, the service and `AlarmActivity` are `directBootAware`, and may only use `AlarmStore`.
+The app shows over the lock screen while an alarm needs the user, and never otherwise (`LockScreen`).
+
+Android shows a ringing alarm through its notification, so that needs a permission of its own (`ScreenAccess`). It is
+asked for when an alarm is set. The notification stays silent while the app is visible.
+
+A new field in `AlarmPlan` or `AlarmRecord` needs a default in `AlarmJson.kt`, for alarms that are already saved.
+
+An alarm rings at a share of the phone's alarm volume. If that is very low, the app warns when an alarm is set, and
+the ring raises it for a while (`PhoneVolume`).
+
+### Time Zones
+
+`Date` keeps to the time zone the app was started in, because Hermes caches it. `followTimeZone` starts the app again
+when it is opened in another zone, but not on a page with something unsaved. Add such a page to its list.
 
 ### Wake Log
 
@@ -143,7 +169,7 @@ past mornings. `details.ts` beside it has the stats per alarm and challenge, and
 
 On iOS the rules in `Core/` write it, as `.log` effects, because an alarm can ring and be stopped while the app
 is closed. `importLog` copies it into the database. iOS never says that nobody answered, so the rules find those
-rings later, from `loggedUntil`. On Android `WakeLog.kt` keeps the same events, and `AlarmScheduler` says what happened.
+rings later, from `loggedUntil`. Android knows, and logs `missed` when a ring ends unanswered.
 
 `morning_motion` holds what the phone's motion said about a morning, if the user allowed it (iOS). `MotionReader` reads it,
 `Core/MotionRules.swift` decides what it means, and only the result is saved. No steps is **unknown**, never
@@ -256,8 +282,13 @@ const colors = Colors[useColorScheme()];
 A tag is known by its factory number (`lib/codes/tags.ts`), so nothing is written to it. `readTag()` in
 `lib/codes/readTag.ts` opens Apple's sheet, for adding a tag and for the challenge. The sheet only makes the app
 inactive, not a background app, so the engine does not count it as leaving. iOS closes it after a minute, so a
-page below it always needs a way to open it again. `canReadTags` hides tags on iPad, and on Android until it has a
-screen of its own. The simulator cannot read tags and shows the way out instead.
+page below it always needs a way to open it again. `canReadTags` hides tags on iPad, and on Android phones without NFC.
+The simulator cannot read tags and shows the way out instead.
+
+Android has no such sheet, so there a page of ours reads for as long as it is open (`useTagReader`): `Tapping.android.tsx`
+for the challenge and `app/code/tag.tsx` for a new tag. NFC can be off, and does not work while the phone is locked, so
+both offer a way out of that. `startTrip` gives 30 seconds, once per morning, to switch it on in the system's settings.
+Emulators cannot read tags.
 
 ## Adding New Features
 
@@ -299,6 +330,7 @@ Available tasks from `Taskfile.yaml` are automatically indexed on session start 
 - `task typecheck` - Run TypeScript type checking
 - `task test` - Run unit tests
 - `task test:swift` - Test the iOS alarm rules (no simulator needed)
+- `task test:kotlin` - Test the Android alarm rules (no emulator needed)
 - `task site:dev` - Run the website on this computer
 - `task site:typecheck` / `task site:test` - Check the website's types, and run its tests with Vitest
 - `task db:migration -- --name <name>` - Create a migration after changing the schema

@@ -42,12 +42,62 @@ function toConfig(alarm: Alarm): ExpoAlarm.AlarmConfig {
 export async function applyAlarm(alarm: Alarm): Promise<boolean> {
   try {
     await ExpoAlarm.scheduleAlarm(toConfig(alarm));
+    if (alarm.enabled) warnIfWeak().catch(console.error);
     return true;
   } catch (error) {
     console.error('Could not set alarm', error);
     void explainFailure();
     return false;
   }
+}
+
+/** The alarm is set, but may not wake anyone. One warning at a time, the worst first. */
+async function warnIfWeak(): Promise<void> {
+  const access = await askForScreen();
+  if (access === 'authorized') await warnIfQuiet();
+  else explainScreenAccess(access);
+}
+
+/** Asks only if the system still may. */
+export async function askForScreen(): Promise<ExpoAlarm.ScreenAccess> {
+  const access = await ExpoAlarm.getScreenAccess();
+  return access === 'notDetermined' ? ExpoAlarm.requestScreenAccess() : access;
+}
+
+function explainScreenAccess(access: ExpoAlarm.ScreenAccess): void {
+  const [title, text] =
+    access === 'notificationOnly'
+      ? [
+          'The screen may stay dark',
+          'Your alarms will ring, but can’t open on a locked phone. Allow full screen notifications in Settings.',
+        ]
+      : [
+          'Your alarms can’t be seen',
+          'They will ring, but to stop one you’d have to open Alarming first. Allow notifications in Settings.',
+        ];
+  Alert.alert(title, text, [
+    { text: 'Not now', style: 'cancel' },
+    {
+      text: 'Open Settings',
+      onPress: () => void ExpoAlarm.openScreenSettings().catch(console.error),
+    },
+  ]);
+}
+
+/** Every alarm follows the phone's alarm volume, and Android may not let us raise it at night. */
+async function warnIfQuiet(): Promise<void> {
+  if (!(await ExpoAlarm.isAlarmVolumeVeryLow())) return;
+  Alert.alert(
+    'Your alarm volume is very low',
+    'This alarm may not wake you. You can turn up your phone’s alarm volume now.',
+    [
+      { text: 'Leave it', style: 'cancel' },
+      {
+        text: 'Turn it up',
+        onPress: () => void ExpoAlarm.raiseAlarmVolume().catch(console.error),
+      },
+    ]
+  );
 }
 
 async function explainFailure(): Promise<void> {
@@ -109,7 +159,6 @@ export async function syncAlarms(alarms: Alarm[]): Promise<string[]> {
     const status = await ExpoAlarm.requestAuthorization();
     if (status === 'authorized') return await ExpoAlarm.syncAlarms(alarms.map(toConfig));
 
-    // Android reports `notDetermined` when it has just opened Settings itself
     if (status === 'denied' && enabled.length > 0) {
       askForPermission('Your alarms won’t ring', ' to turn them back on.');
     }
