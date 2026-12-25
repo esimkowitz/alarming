@@ -32,6 +32,8 @@ export default function ReadyScreen() {
         useSettingsStore.getState().updateSettings({ hasSeenWelcome: true });
       } else {
         hasOpenedEditor.current = true;
+        // Someone who starts the welcome again wants to see them again
+        useSettingsStore.getState().updateSettings({ hasSeenTips: false });
         router.push('/alarm/new');
       }
     }, [router])

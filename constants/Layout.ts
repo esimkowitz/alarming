@@ -21,6 +21,12 @@ export const belowTopEdge = (topInset: number) => Math.max(topInset + 10, 30);
 export const belowSideStatus = (isOpen: boolean) => (isOpen ? 112 : 160);
 
 /**
+ * The middle of the button to save in the side column of an iPhone Duo, which is below the one to
+ * cancel. Measured as well.
+ */
+export const sideSaveButton = (isOpen: boolean) => belowSideStatus(isOpen) + 97;
+
+/**
  * Where text can start on a screen shown while an alarm rings. iOS draws its own alarm banner over
  * the top of the app, and it reaches just as far down on phones with a small safe area.
  */

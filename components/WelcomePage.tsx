@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
-import { belowTopEdge } from '@/constants/Layout';
+import { belowSideStatus, belowTopEdge } from '@/constants/Layout';
 import { BigButton } from './BigButton';
 import { ClockFace, type Mood } from './ClockFace';
 import { HeaderButton } from './HeaderButton';
@@ -27,7 +27,7 @@ interface WelcomePageProps {
   second?: Action;
   /** Adds an X, for someone who has been here before */
   onClose?: () => void;
-  /** Below the text, as wide as the page */
+  /** Colored rows below the text. They run to the edge of the screen, so their words need a margin. */
   children?: ReactNode;
 }
 
@@ -49,11 +49,14 @@ export function WelcomePage(props: WelcomePageProps) {
 
   const background = isAlarmed ? colors.wake.steps[0] : colors.background;
   const color = isAlarmed ? colors.wake.text : colors.text;
+  const paddingTop = onClose ? belowHeader + 8 : belowTopEdge(insets.top) + 12;
+  // The status icons of an iPhone Duo need the page behind them, not a colored row
+  const rowsTop = insets.right > 0 ? belowSideStatus(isWide) : 0;
   const clockSize = Math.min(place.width * 1.05, place.height * CLOCK_OVERLAP, 520);
 
   const clock = (
     <View
-      style={styles.clock}
+      style={[styles.clock, !isWide && { marginRight: insets.right }]}
       onLayout={({ nativeEvent }) => setPlace(nativeEvent.layout)}
       pointerEvents="none"
     >
@@ -72,41 +75,44 @@ export function WelcomePage(props: WelcomePageProps) {
   );
 
   return (
-    <View
-      style={[
-        styles.page,
-        isWide && styles.wide,
-        { backgroundColor: background, paddingRight: insets.right },
-      ]}
-    >
+    <View style={[styles.page, isWide && styles.wide, { backgroundColor: background }]}>
       {onClose && <HeaderButton title="Cancel" onPress={onClose} />}
       {isWide && clock}
-      <View style={isWide ? { width } : styles.page}>
+      <View style={isWide ? { width: width + insets.right } : styles.page}>
         <ScrollView
           style={styles.page}
-          contentContainerStyle={[
-            styles.content,
-            { paddingTop: onClose ? belowHeader + 8 : belowTopEdge(insets.top) + 12 },
-          ]}
+          contentContainerStyle={[styles.content, { paddingTop }]}
           contentInsetAdjustmentBehavior="never"
           alwaysBounceVertical={false}
         >
-          <Text
-            accessibilityRole="header"
-            style={[styles.title, { color }]}
-            maxFontSizeMultiplier={1.2}
+          <View
+            style={[
+              { paddingRight: insets.right },
+              children != null && [styles.aboveRows, { minHeight: rowsTop - paddingTop }],
+            ]}
           >
-            {title}
-          </Text>
-          {text && (
-            <Text style={[styles.text, { color }]} maxFontSizeMultiplier={2}>
-              {text}
+            <Text
+              accessibilityRole="header"
+              style={[styles.title, { color }]}
+              maxFontSizeMultiplier={1.2}
+            >
+              {title}
             </Text>
-          )}
+            {text && (
+              <Text style={[styles.text, { color }]} maxFontSizeMultiplier={2}>
+                {text}
+              </Text>
+            )}
+          </View>
           {children}
           {!isWide && clock}
         </ScrollView>
-        <View style={[styles.actions, { paddingBottom: insets.bottom }]}>
+        <View
+          style={[
+            styles.actions,
+            { paddingBottom: insets.bottom, paddingRight: insets.right + 24 },
+          ]}
+        >
           <BigButton title={main.title} onPress={main.onPress} />
           {second ? (
             <Pressable
@@ -148,6 +154,9 @@ const styles = StyleSheet.create({
     lineHeight: 27,
     paddingHorizontal: 24,
     marginTop: 12,
+  },
+  aboveRows: {
+    paddingBottom: 20,
   },
   clock: {
     flex: 1,
