@@ -12,7 +12,7 @@ interface MorningsState {
   mornings: MorningDetails[];
 
   loadMornings: () => void;
-  /** Copy what happened while the app may have been closed (iOS). */
+  /** Copy what happened while the app may have been closed. */
   importLog: () => Promise<void>;
   deleteHistory: () => Promise<void>;
 }

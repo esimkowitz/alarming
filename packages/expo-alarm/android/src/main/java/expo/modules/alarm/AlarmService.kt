@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioManager
@@ -18,6 +19,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 
 /** Plays the sound of a ringing alarm, vibrates and shows its notification. */
 class AlarmService : Service() {
@@ -38,6 +40,17 @@ class AlarmService : Service() {
         @Volatile
         var ringingAlarmId: String? = null
             private set
+
+        /** Says at once that it rings, as the app may ask before Android has started this service. */
+        fun start(context: Context, alarmId: String, intent: Intent) {
+            ringingAlarmId = alarmId
+            try {
+                ContextCompat.startForegroundService(context, intent)
+            } catch (e: Exception) {
+                ringingAlarmId = null
+                throw e
+            }
+        }
     }
 
     private var mediaPlayer: MediaPlayer? = null
@@ -63,7 +76,8 @@ class AlarmService : Service() {
         Log.d(TAG, "onStartCommand: action=${intent?.action}")
         when (intent?.action) {
             ACTION_START -> startAlarm(intent)
-            ACTION_STOP, ACTION_DISMISS -> stopAlarm()
+            ACTION_STOP -> silence()
+            ACTION_DISMISS -> dismissAlarm()
             ACTION_SNOOZE -> snoozeAlarm()
             else -> Log.w(TAG, "onStartCommand: Unknown action ${intent?.action}")
         }
@@ -221,15 +235,25 @@ class AlarmService : Service() {
         }
     }
 
-    private fun stopAlarm() = finish { id -> AlarmScheduler(this).dismissAlarm(id) }
+    // From the notification. The app's own buttons go through AlarmScheduler, which then only silences
+    // this: whether that was a snooze or the end is decided there.
 
-    private fun snoozeAlarm() = finish { id ->
-        val duration = AlarmStorage(this).getAlarm(id)?.snoozeDurationMinutes ?: 10
-        AlarmScheduler(this).snoozeAlarm(id, duration)
+    private fun dismissAlarm() {
+        currentAlarmId?.let { AlarmScheduler(this).dismissFromNotification(it) }
+        silence()
     }
 
-    private fun finish(answer: (alarmId: String) -> Unit) {
+    private fun snoozeAlarm() {
+        currentAlarmId?.let { id ->
+            val duration = AlarmStorage(this).getAlarm(id)?.snoozeDurationMinutes ?: 10
+            AlarmScheduler(this).setSnooze(id, duration)
+        }
+        silence()
+    }
+
+    private fun silence() {
         ringingAlarmId = null
+        currentAlarmId = null
         mediaPlayer?.apply {
             stop()
             release()
@@ -237,8 +261,6 @@ class AlarmService : Service() {
         mediaPlayer = null
 
         vibrator?.cancel()
-
-        currentAlarmId?.let(answer)
 
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
