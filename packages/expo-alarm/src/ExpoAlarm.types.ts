@@ -90,6 +90,13 @@ export interface OutsideChanges {
   deleted: string[];
 }
 
+/** An alarm that is snoozed (iOS). */
+export interface Snooze {
+  alarmId: string;
+  /** When it rings again, in milliseconds since 1970 */
+  until: number;
+}
+
 /** One thing that happened to an alarm. `WakeEvent.swift` explains the kinds. */
 export interface WakeEvent {
   id: string;

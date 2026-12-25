@@ -59,6 +59,18 @@ struct AlarmRules {
             + [.silence(record.mainID)] + previous.cancel + previous.log + log(record, .snoozed)
     }
 
+    /// Ends a snooze before it rings, as Stop would. Nothing else that counts down can be cut short:
+    /// a challenge would get more time, and a wake-up check would be skipped.
+    func dismissEarly(_ record: inout AlarmRecord) -> [AlarmEffect] {
+        record.phase == .snoozed ? stop(&record, ring: .followUp) : []
+    }
+
+    /// When a snoozed alarm rings again. Nil if it is not counting down to that.
+    func snoozedUntil(_ record: AlarmRecord) -> Date? {
+        guard record.phase == .snoozed, let at = record.followUp?.at, at > now else { return nil }
+        return at
+    }
+
     // MARK: - Challenge
 
     /// The user made progress, so give them the full time again.

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AddButton } from '@/components/AddButton';
 import { AlarmList } from '@/components/AlarmList';
 import { CLOCK_EMPTY, ClockFace } from '@/components/ClockFace';
+import { SnoozedBanner } from '@/components/SnoozedBanner';
 import { useColorScheme } from '@/components/useColorScheme';
 import { useNow } from '@/components/useNow';
 import Colors from '@/constants/Colors';
@@ -40,7 +41,12 @@ export default function AlarmsScreen() {
         <AlarmList
           alarms={sortedAlarms}
           now={now}
-          header={<NextAlarm alarms={alarms} now={now} />}
+          header={
+            <>
+              <NextAlarm alarms={alarms} now={now} />
+              <SnoozedBanner />
+            </>
+          }
           // Lets the last bell scroll clear of the add button and the tab bar
           bottomPadding={insets.bottom + 90}
           onToggle={toggleAlarm}

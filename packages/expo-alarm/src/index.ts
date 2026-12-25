@@ -7,6 +7,7 @@ import type {
   MotionResult,
   MotionStatus,
   OutsideChanges,
+  Snooze,
   ScreenAccess,
   StreakSnapshot,
   WakeEvent,
@@ -41,6 +42,8 @@ interface ExpoAlarmModuleType {
   getCreatedAlarms(): Promise<CreatedAlarm[]>;
   createdAlarmsSaved(ids: string[]): Promise<void>;
   getOutsideChanges(): Promise<OutsideChanges>;
+  getSnoozes(): Promise<Snooze[]>;
+  dismissEarly(id: string): Promise<void>;
   outsideChangesSaved(edited: Record<string, number>, deleted: string[]): Promise<void>;
   startTestAlarm(config: Pick<AlarmConfig, 'label' | 'soundId' | 'volume'>): Promise<void>;
   stopTestAlarm(): Promise<void>;
@@ -158,6 +161,16 @@ export function addSessionListener(
   callback: (session: AlarmSession | null) => void
 ): EventSubscription {
   return ExpoAlarmModule.addListener('onSessionChange', ({ session }) => callback(session));
+}
+
+/** The alarms that are snoozed, soonest first. Always none on Android. */
+export async function getSnoozes(): Promise<Snooze[]> {
+  return isIOS ? ExpoAlarmModule.getSnoozes() : [];
+}
+
+/** End a snooze before it rings, as Stop would (iOS). */
+export async function dismissEarly(id: string): Promise<void> {
+  if (isIOS) await ExpoAlarmModule.dismissEarly(id);
 }
 
 // MARK: Wake log
