@@ -374,6 +374,8 @@ struct AlarmRules {
 
     /// The main alarm was answered, which starts a new morning.
     private func logRing(_ record: inout AlarmRecord) -> [AlarmEffect] {
+        // Keeps the ring that is sounding now, and drops older ones after a change of zone
+        followZone(&record, loggedUntil: now - Self.unansweredAfter)
         // None if this ring is in the log already
         guard let due = rings(of: record, until: now).last else { return [] }
         let missed = log(record, .missed) + logUnanswered(&record, before: due)

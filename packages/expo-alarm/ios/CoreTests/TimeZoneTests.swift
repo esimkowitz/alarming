@@ -29,4 +29,27 @@ private func live(_ record: AlarmRecord) -> Set<UUID> {
         let result = zone.sync(plans: [record.plan], records: [record], live: live(record), ringing: [])
         #expect(zone.upcomingRings(result.records[0], limit: 3) == [sevenAM - hour])
     }
+
+    /// Set at 21:00 UTC. Lands at 02:00 UTC, where it is 10:00, so 07:00 went by without a ring.
+    @Test(arguments: [[], [0, 1, 2, 3, 4, 5, 6]]) func flyingEastIsNotAMissedMorning(repeats: [Int]) {
+        let record = made(plan(repeats: repeats))
+        let zone = rules(sevenAM - 5 * hour, in: "Etc/GMT-8")  // UTC+8
+        let first = zone.sync(plans: [record.plan], records: [record], live: live(record), ringing: [])
+        let later = rules(sevenAM - 4 * hour, in: "Etc/GMT-8").sync(
+            plans: [record.plan], records: first.records, live: live(record), ringing: [])
+        let logged = (first.effects + later.effects).filter { if case .log = $0 { true } else { false } }
+        #expect(logged.isEmpty)
+    }
+
+    /// Stopped on the Lock Screen, before the app was opened in the new zone.
+    @Test func theFirstRingInANewZoneLogsOnlyItself() {
+        var record = made(plan(repeats: [0, 1, 2, 3, 4, 5, 6]))
+        // 07:00 at UTC+8, a day later. Yesterday's 07:00 there is one that may not have rung.
+        let effects = rules(sevenAM + 16 * hour, in: "Etc/GMT-8").stop(&record, ring: .main)
+        let kinds = effects.compactMap { effect -> WakeEvent.Kind? in
+            if case .log(let event) = effect { event.kind } else { nil }
+        }
+        #expect(kinds.filter { $0 == .rang }.count == 1)
+        #expect(!kinds.contains(.missed))
+    }
 }
