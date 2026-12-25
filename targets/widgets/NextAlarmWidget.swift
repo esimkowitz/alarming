@@ -12,7 +12,7 @@ struct NextAlarmProvider: TimelineProvider {
   }
 
   func getSnapshot(in context: Context, completion: @escaping (NextAlarmEntry) -> Void) {
-    let ring = WidgetSnapshot.current.next(after: .now)
+    let ring = WidgetSnapshot.current.nextRing(after: .now)
     completion(
       context.isPreview && ring == nil ? placeholder(in: context) : .init(date: .now, ring: ring))
   }
@@ -20,7 +20,9 @@ struct NextAlarmProvider: TimelineProvider {
   /// The app asks for a new timeline whenever an alarm changes.
   func getTimeline(in context: Context, completion: @escaping (Timeline<NextAlarmEntry>) -> Void) {
     let snapshot = WidgetSnapshot.current
-    let entries = snapshot.dates.map { NextAlarmEntry(date: $0, ring: snapshot.next(after: $0)) }
+    let entries = snapshot.dates.map {
+      NextAlarmEntry(date: $0, ring: snapshot.nextRing(after: $0))
+    }
     completion(Timeline(entries: entries, policy: .atEnd))
   }
 }
@@ -34,6 +36,51 @@ struct NextAlarmWidget: Widget {
     .configurationDisplayName("Next alarm")
     .description("When you get up next.")
     .supportedFamilies([.systemSmall, .accessoryRectangular, .accessoryInline])
+  }
+}
+
+/// The line above the clock that counts down, beside the one that says when.
+struct NextAlarmCountdownWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: "NextAlarmCountdown", provider: NextAlarmProvider()) { entry in
+      NextAlarmCountdownView(ring: entry.ring)
+        .containerBackground(Color("$widgetBackground"), for: .widget)
+    }
+    .configurationDisplayName("Next alarm in")
+    .description("How long until you get up.")
+    .supportedFamilies([.accessoryInline])
+  }
+}
+
+private struct NextAlarmCountdownView: View {
+  let ring: WidgetSnapshot.Ring?
+
+  var body: some View {
+    if let ring {
+      // The line shares its room with nothing else, but long weekday names or large text can
+      // still leave too little
+      ViewThatFits {
+        label(Text("Next alarm in \(wait(until: ring.at))"))
+        label(Text("In \(wait(until: ring.at))"))
+      }
+    } else {
+      label(Text("No alarm"))
+    }
+  }
+
+  private func label(_ text: Text) -> some View {
+    Label {
+      text
+    } icon: {
+      Image("clockSymbol")
+    }
+  }
+
+  /// iOS keeps this counting down between the entries of the timeline.
+  private func wait(until date: Date) -> Text {
+    Text(
+      TimeDataSource<Date>.dateRange(endingAt: date),
+      format: .components(style: .narrow, fields: [.day, .hour, .minute]))
   }
 }
 
