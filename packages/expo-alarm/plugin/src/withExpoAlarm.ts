@@ -20,6 +20,13 @@ export interface ExpoAlarmPluginProps {
    * @example ["./assets/sounds/alarm.wav", "./assets/sounds/bell.wav"]
    */
   sounds?: string[];
+
+  /**
+   * Old file names to bundle another sound under. An alarm that is already set keeps asking
+   * for its file by name until the app is opened, so a removed sound needs a stand-in.
+   * @example { "old.wav": "./assets/sounds/argon.wav" }
+   */
+  soundAliases?: Record<string, string>;
 }
 
 const withExpoAlarm: ConfigPlugin<ExpoAlarmPluginProps | void> = (config, props = {}) => {

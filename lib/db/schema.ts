@@ -8,7 +8,7 @@ export const alarms = sqliteTable('alarms', {
   enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
   repeatDays: text('repeat_days').notNull().default('[]'), // JSON array: [0,1,2,3,4,5,6]
 
-  soundId: text('sound_id').notNull().default('bell'),
+  soundId: text('sound_id').notNull().default('argon'),
   volume: real('volume').notNull().default(1), // 0-1
   fadeInSeconds: integer('fade_in_seconds').notNull().default(0),
 

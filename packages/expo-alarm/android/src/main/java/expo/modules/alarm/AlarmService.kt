@@ -187,7 +187,7 @@ class AlarmService : Service() {
 
     private fun getSoundUri(soundId: String?): Uri {
         // The config plugin renames the files in the same way
-        val resourceName = (soundId ?: "bell")
+        val resourceName = (soundId ?: "argon")
             .lowercase()
             .replace("-", "_")
 

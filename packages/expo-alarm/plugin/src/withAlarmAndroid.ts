@@ -6,6 +6,7 @@ import {
 } from 'expo/config-plugins';
 import * as fs from 'fs';
 import * as path from 'path';
+import { bundledSounds } from './sounds';
 import { ExpoAlarmPluginProps } from './withExpoAlarm';
 
 export const withAlarmAndroid: ConfigPlugin<ExpoAlarmPluginProps> = (config, props) => {
@@ -114,7 +115,8 @@ export const withAlarmAndroid: ConfigPlugin<ExpoAlarmPluginProps> = (config, pro
   config = withDangerousMod(config, [
     'android',
     (config) => {
-      if (props?.sounds && props.sounds.length > 0) {
+      const sounds = bundledSounds(props);
+      if (sounds.length > 0) {
         const projectRoot = config.modRequest.projectRoot;
         const androidResRaw = path.join(
           config.modRequest.platformProjectRoot,
@@ -123,12 +125,12 @@ export const withAlarmAndroid: ConfigPlugin<ExpoAlarmPluginProps> = (config, pro
 
         fs.mkdirSync(androidResRaw, { recursive: true });
 
-        for (const soundPath of props.sounds) {
-          const absoluteSoundPath = path.resolve(projectRoot, soundPath);
+        for (const { source, name } of sounds) {
+          const absoluteSoundPath = path.resolve(projectRoot, source);
 
           if (fs.existsSync(absoluteSoundPath)) {
             // Resource names allow no capitals or hyphens. AlarmService.getSoundUri does the same.
-            const fileName = path.basename(absoluteSoundPath).toLowerCase().replace(/-/g, '_');
+            const fileName = name.toLowerCase().replace(/-/g, '_');
             const destPath = path.join(androidResRaw, fileName);
             fs.copyFileSync(absoluteSoundPath, destPath);
           }

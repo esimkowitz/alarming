@@ -70,7 +70,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultSnoozeDurationMinutes: 10,
   defaultMaxSnoozes: 3,
   defaultMuteWhileSolving: false,
-  defaultSoundId: 'bell',
+  defaultSoundId: 'argon',
   defaultVolume: 1,
   defaultFadeInSeconds: 0,
   defaultWakeCheckMinutes: 0,
