@@ -49,19 +49,37 @@ export async function sendNewAlarmTemplate(settings: AppSettings): Promise<void>
 }
 
 /**
- * Set an alarm, or switch it off, to match its `enabled` switch. Tells the user if that fails.
+ * Set an alarm, or switch it off, to match its `enabled` switch. Asks for permission if
+ * nobody was asked yet, and tells the user if the alarm can't be set.
  *
  * @returns Whether it worked. If not, the alarm must not look like it is set.
  */
 export async function applyAlarm(alarm: Alarm): Promise<boolean> {
+  if (alarm.enabled) setting++;
   try {
-    await ExpoAlarm.scheduleAlarm(toConfig(alarm));
+    await schedule(toConfig(alarm));
     if (alarm.enabled) warnIfWeak().catch(console.error);
     return true;
   } catch (error) {
     console.error('Could not set alarm', error);
     void explainFailure();
     return false;
+  } finally {
+    if (alarm.enabled) setting--;
+  }
+}
+
+/** How many alarms are being set now, perhaps waiting for the user to allow it. */
+let setting = 0;
+
+/** Nothing may wait before the first try, or two quick changes could swap places. */
+async function schedule(config: ExpoAlarm.AlarmConfig): Promise<void> {
+  try {
+    await ExpoAlarm.scheduleAlarm(config);
+  } catch (error) {
+    if ((await ExpoAlarm.getAuthorizationStatus()) !== 'notDetermined') throw error;
+    if ((await ExpoAlarm.requestAuthorization()) !== 'authorized') throw error;
+    await ExpoAlarm.scheduleAlarm(config);
   }
 }
 
@@ -161,7 +179,7 @@ export async function cancelAlarm(alarmId: string): Promise<void> {
 }
 
 /**
- * Bring the system in line with the saved alarms, asking for permission if needed.
+ * Bring the system in line with the saved alarms. Asks for permission only if one is on.
  * If that fails, warns the user but leaves the alarms switched on, so that they
  * all come back once alarms are allowed again.
  *
@@ -169,11 +187,15 @@ export async function cancelAlarm(alarmId: string): Promise<void> {
  */
 export async function syncAlarms(alarms: Alarm[]): Promise<string[]> {
   const enabled = alarms.filter((alarm) => alarm.enabled);
+  // The system's question makes the app active again, which syncs. `applyAlarm` explains a "no".
+  const explained = setting > 0;
   try {
-    const status = await ExpoAlarm.requestAuthorization();
+    const status = await (enabled.length > 0
+      ? ExpoAlarm.requestAuthorization()
+      : ExpoAlarm.getAuthorizationStatus());
     if (status === 'authorized') return await ExpoAlarm.syncAlarms(alarms.map(toConfig));
 
-    if (status === 'denied' && enabled.length > 0) {
+    if (status === 'denied' && enabled.length > 0 && !explained) {
       askForPermission('Your alarms won’t ring', ' to turn them back on.');
     }
   } catch (error) {
