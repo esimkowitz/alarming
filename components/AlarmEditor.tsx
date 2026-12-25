@@ -1,6 +1,6 @@
 import { useFocusEffect, usePreventRemove, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
@@ -24,6 +24,7 @@ import { AlarmTime } from './AlarmTime';
 import { ChallengeTiles } from './ChallengeTiles';
 import { DeleteRow } from './DeleteRow';
 import { HeaderButton } from './HeaderButton';
+import { HeadlineInput } from './HeadlineInput';
 import { RepeatDaysPicker } from './RepeatDaysPicker';
 import { SettingRow } from './SettingRow';
 import { Switch } from './ui';
@@ -39,7 +40,9 @@ interface AlarmEditorProps {
 function initialForm(alarm: Alarm | undefined): AlarmForm {
   if (alarm) {
     const { id, enabled, createdAt, updatedAt, ...form } = alarm;
-    return { ...form, volume: Math.max(MIN_VOLUME, form.volume) };
+    // The name of an alarm that was given none, so there is nothing to delete before typing one
+    const label = form.label === NEW_ALARM.label ? '' : form.label;
+    return { ...form, label, volume: Math.max(MIN_VOLUME, form.volume) };
   }
   return { ...NEW_ALARM, ...alarmDefaults(useSettingsStore.getState().settings), label: '' };
 }
@@ -128,7 +131,7 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
     isSaving.current = false;
     if (!goOn) return;
 
-    const alarmData = { ...form, label: form.label.trim() || 'Alarm' };
+    const alarmData = { ...form, label: form.label.trim() || NEW_ALARM.label };
     if (alarmId) {
       updateAlarm(alarmId, alarmData);
     } else {
@@ -153,6 +156,17 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
 
   const when = (
     <View style={{ width }}>
+      <View style={styles.title}>
+        <HeadlineInput
+          size={32}
+          style={styles.name}
+          value={form.label}
+          onChangeText={(label) => update({ label })}
+          placeholder={alarmId ? NEW_ALARM.label : 'New alarm'}
+          // As strong as a name, as it is the title of the page until there is one
+          placeholderTextColor={colors.text}
+        />
+      </View>
       <AlarmTime hour={form.hour} minute={form.minute} onChange={update} width={width} />
       <View style={styles.days}>
         <RepeatDaysPicker
@@ -191,17 +205,6 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
 
   const how = (
     <View style={[styles.rows, { width }]}>
-      <SettingRow label="Name">
-        <TextInput
-          style={[styles.name, { color: colors.text }]}
-          value={form.label}
-          onChangeText={(label) => update({ label })}
-          placeholder="Alarm"
-          placeholderTextColor={colors.secondaryText}
-          returnKeyType="done"
-          accessibilityLabel="Name"
-        />
-      </SettingRow>
       <AlarmRows
         values={form}
         onChange={update}
@@ -255,6 +258,12 @@ const styles = StyleSheet.create({
   wide: {
     flexDirection: 'row',
   },
+  title: {
+    paddingHorizontal: 24,
+  },
+  name: {
+    textAlign: 'center',
+  },
   days: {
     paddingHorizontal: 20,
   },
@@ -280,13 +289,6 @@ const styles = StyleSheet.create({
   },
   rows: {
     paddingHorizontal: 24,
-  },
-  name: {
-    flex: 1,
-    fontFamily: Fonts.bold,
-    fontSize: 17,
-    paddingVertical: 8,
-    textAlign: 'right',
   },
   switch: {
     marginLeft: 'auto',
