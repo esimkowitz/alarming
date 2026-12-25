@@ -65,6 +65,13 @@ describe.each<ColorSchemeName>(['light', 'dark'])('%s mode', (scheme) => {
     expect(contrast(wake.buttonText, wake.button)).toBeGreaterThanOrEqual(4.5);
   });
 
+  test('tips stand out, and are readable', () => {
+    const { tip } = colors;
+    expect(contrast(tip.background, colors.background)).toBeGreaterThanOrEqual(3);
+    expect(contrast(tip.text, tip.background)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(tip.buttonText, tip.button)).toBeGreaterThanOrEqual(4.5);
+  });
+
   test('number keys and pictures on cards are readable', () => {
     const { wake } = colors;
     for (const step of wake.steps) {

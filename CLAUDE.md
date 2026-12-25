@@ -24,6 +24,7 @@ app/                    # Expo Router screens (file path = route)
 ├── (tabs)/             # Tab navigation (alarms, mornings, settings with its codes and tags)
 ├── alarm/              # /alarm/new and /alarm/[id], and choosing its sound and challenges
 ├── code/               # Adding a code: scan or make one, name it, print it
+├── welcome/            # What a new user sees first, up to the editor for the first alarm
 └── (session)/          # Shown because of an alarm: ringing/, challenge and awake (wake-up check)
 
 components/             # Reusable components
@@ -35,6 +36,7 @@ lib/
 ├── codes/              # Rules of the codes to scan, and the ones to print
 ├── db/                 # Drizzle schema, migrations and DB init
 ├── mornings/           # Streaks and stats, worked out from the wake log
+├── onboarding/         # Who sees the welcome, which page is next, and the tips in the editor
 ├── scheduling/         # Alarm scheduling logic
 ├── stores/             # Zustand stores (alarms, mornings, targets, settings, activeAlarm)
 ├── utils/              # Utilities (time and text)
@@ -246,6 +248,22 @@ on the right.
 `isWideWindow()` decides whether a screen goes side by side: an open iPhone Duo, an unfolded Android
 phone, or a tablet on its side. Android has no side column (`insets.right` is 0), and its tab bar is the
 native one at the bottom. Its colors are `androidTabs`, or Android takes them from the wallpaper.
+
+### Onboarding
+
+The welcome (`app/welcome/`) ends in the real editor, where five tips point at its parts. `lib/onboarding/` decides who
+sees what. Someone with an alarm is never new, so an update or a restored phone shows neither. "Show the welcome again"
+in Settings starts it over, and `ready.tsx` brings back the tips. Nothing rings during it.
+
+- Ask for permission only in the welcome or when an alarm needs it, never at the start of the app. The page before the
+  system's question has one button, "Continue", as Apple may reject an app that offers its own choice.
+- On Android, `authorized` means that an alarm can ring. Notifications only decide whether it shows itself
+  (`ScreenAccess`), so someone who refuses those still goes on to the editor.
+- Tips dim nothing and move nothing, so that every control under them works. A new part of the editor that gets a tip
+  needs a place in `TIPS`, words in `tipWords` and `onLayout={tips.measure(…)}`.
+- The system's Save button cannot be measured. On an iPhone Duo its place is `sideSaveButton` in `constants/Layout.ts`:
+  measure it again when the header changes.
+- The clock says "I" only in the welcome and the wake-up check. No text promises that an alarm always rings.
 
 ### Links
 

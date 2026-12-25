@@ -30,6 +30,7 @@ import { SettingRow } from './SettingRow';
 import { Switch } from './ui';
 import { checkCamera } from './useCameraAccess';
 import { useColorScheme } from './useColorScheme';
+import { useEditorTips } from './useEditorTips';
 import { usePageLayout } from './usePageLayout';
 
 interface AlarmEditorProps {
@@ -51,6 +52,7 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
   const router = useRouter();
   const colors = Colors[useColorScheme()];
   const { insets, window, isWide, width, paddingTop } = usePageLayout();
+  const tips = useEditorTips(!alarmId);
 
   const { alarms, createAlarm, updateAlarm, deleteAlarm } = useAlarmsStore.getState();
   const [form, setForm] = useState(() => initialForm(alarms.find((a) => a.id === alarmId)));
@@ -136,6 +138,7 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
       updateAlarm(alarmId, alarmData);
     } else {
       createAlarm(alarmData);
+      tips.finish();
     }
     leave();
   };
@@ -155,7 +158,7 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
   };
 
   const when = (
-    <View style={{ width }}>
+    <View style={{ width }} onLayout={tips.measure('when')}>
       <View style={styles.title}>
         <HeadlineInput
           size={32}
@@ -167,12 +170,16 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
           placeholderTextColor={colors.text}
         />
       </View>
-      <AlarmTime hour={form.hour} minute={form.minute} onChange={update} width={width} />
-      <View style={styles.days}>
+      <View onLayout={tips.measure('time')}>
+        <AlarmTime hour={form.hour} minute={form.minute} onChange={update} width={width} />
+      </View>
+      <View onLayout={tips.measure('days')} style={styles.days}>
         <RepeatDaysPicker
           selectedDays={form.repeatDays}
           onDaysChange={(repeatDays) => update({ repeatDays })}
         />
+      </View>
+      <View style={styles.days}>
         {/* Always there and always as high, so that choosing a day never moves what is below */}
         <View style={[styles.summary, { height: 24 * window.fontScale }]}>
           <Text
@@ -186,7 +193,7 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
           </Text>
         </View>
       </View>
-      <View style={styles.challenges}>
+      <View style={styles.challenges} onLayout={tips.measure('stop')}>
         <Text accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>
           To stop it, first
         </Text>
@@ -204,7 +211,7 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
   );
 
   const how = (
-    <View style={[styles.rows, { width }]}>
+    <View style={[styles.rows, { width }]} onLayout={tips.measure('how')}>
       <AlarmRows
         values={form}
         onChange={update}
@@ -212,6 +219,7 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
           useSoundChoiceStore.getState().open({ soundId: form.soundId, volume: form.volume });
           router.push('/alarm/sound');
         }}
+        onVolumeLayout={tips.measure('volume')}
       />
       {/* It comes and goes with the challenge, so it is last, where it moves nothing else */}
       {form.challenges.length > 0 && (
@@ -234,6 +242,7 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
       <HeaderButton title="Cancel" onPress={() => router.back()} />
       <HeaderButton title="Save" onPress={save} />
       <ScrollView
+        {...tips.scrollProps}
         style={{ backgroundColor: colors.background }}
         contentContainerStyle={[
           isWide && styles.wide,
@@ -241,6 +250,7 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
             paddingTop: Platform.OS === 'ios' && insets.right > 0 ? insets.top + 12 : paddingTop,
             paddingRight: insets.right,
             paddingBottom: insets.bottom + 24,
+            minHeight: tips.pageHeight,
           },
         ]}
         contentInsetAdjustmentBehavior="never"
@@ -249,7 +259,9 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
       >
         {when}
         {how}
+        {tips.onPage}
       </ScrollView>
+      {tips.overPage}
     </>
   );
 }

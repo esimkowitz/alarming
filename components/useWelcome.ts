@@ -23,7 +23,7 @@ export function useWelcome(): boolean {
       router.push('/welcome');
     } else if (!useSettingsStore.getState().settings.hasSeenWelcome) {
       // Or someone who has used the app would be greeted after deleting the last alarm
-      useSettingsStore.getState().updateSettings({ hasSeenWelcome: true });
+      useSettingsStore.getState().updateSettings({ hasSeenWelcome: true, hasSeenTips: true });
     }
     // The welcome is drawn in the next frame
     requestAnimationFrame(() => SplashScreen.hide());
