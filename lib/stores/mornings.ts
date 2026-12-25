@@ -6,6 +6,7 @@ import {
   MOTION_WAIT_MS,
   readMotion,
   removeFromWakeLog,
+  setStreak,
   type WakeEvent,
 } from 'expo-alarm';
 import { create } from 'zustand';
@@ -13,6 +14,7 @@ import { create } from 'zustand';
 import { challengesFor } from '../challenges/choose';
 import { db, schema } from '../db';
 import { toDetails, type MorningDetails } from '../mornings/details';
+import { toDays, widgetStreak } from '../mornings/stats';
 import type { ChallengeResult } from '../types';
 import { forgetTime, useAlarmsStore } from './alarms';
 
@@ -29,6 +31,9 @@ interface MorningsState {
 }
 
 const { morningMotion, wakeLog } = schema;
+
+const tellWidgets = (mornings: MorningDetails[]) =>
+  void setStreak(widgetStreak(toDays(mornings))).catch(console.error);
 
 /** Erases the names of alarms that were deleted long enough ago. Their mornings still count. */
 function forgetDeletedAlarms(): void {
@@ -68,7 +73,9 @@ export const useMorningsStore = create<MorningsState>((set, get) => ({
       .from(wakeLog)
       .orderBy(asc(wakeLog.at), sql`rowid`)
       .all();
-    set({ mornings: toDetails(log, db.select().from(morningMotion).all()) });
+    const mornings = toDetails(log, db.select().from(morningMotion).all());
+    set({ mornings });
+    tellWidgets(mornings);
   },
 
   importLog: async () => {
@@ -115,5 +122,6 @@ export const useMorningsStore = create<MorningsState>((set, get) => ({
     db.delete(wakeLog).run();
     db.delete(morningMotion).run();
     set({ mornings: [] });
+    tellWidgets([]);
   },
 }));

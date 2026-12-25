@@ -47,6 +47,8 @@ packages/
     ├── android/        # Kotlin implementation
     └── src/            # TypeScript bindings
 
+targets/widgets/        # Widget extension: countdown, widgets and the Control Center switch
+
 plugins/                # Expo config plugins (build-time modifications)
 scripts/                # Build scripts (icon generation, release/, etc.)
 constants/              # App-wide constants (colors, etc.)
@@ -106,6 +108,19 @@ An alarm without a challenge asks for easy math once its snoozes are used up. Th
 AlarmKit has no volume or fade-in, so `Core/SoundLibrary.swift` writes a changed copy of the sound to
 `Library/Sounds` when an alarm is saved. A new field in `AlarmPlan` or `AlarmRecord` needs a default in
 its `init(from:)`, or an app update forgets every alarm that is already set.
+
+Snoozes, re-rings and the wake-up check are AlarmKit timers, so iOS counts down to them on the Lock
+Screen and Dynamic Island. The extension in `targets/widgets/` draws that, and must ship with any
+countdown, or iOS may drop alarms. AlarmKit's own snooze button would skip our rules, so never use it.
+
+The extension cannot link the `ExpoAlarm` pod. A file that both need is linked into `targets/widgets/`
+with a symlink, never copied. Widgets only draw the `WidgetSnapshot` that the engine writes to the App
+Group. `AlarmBook` keeps every alarm, off too, so that Control Center can switch one while the app is
+closed; the app saves those switches to SQLite (`importSwitches`) before it syncs. Such a switch must
+never be a way out of a morning (`canSwitchOff`).
+Widgets use the app's fonts, as symlinks listed in the extension's `Info.plist`, and `Clock`, small
+pictures of the icon's clock that `task generate:icons` draws. Control Center and the one-line Lock
+Screen widget draw only symbols, so they get `clockSymbol`, from `scripts/clock-symbol.ts`.
 
 An app can neither read the alarm volume nor play at it, so previews of sounds use the media volume. "Test
 alarm" rings a real alarm for that reason. The engine keeps it out of `records`, so it opens no screen and is
@@ -295,6 +310,9 @@ Available tasks from `Taskfile.yaml` are automatically indexed on session start 
 `task ios` and `task android` build **Alarming Dev** (`app.alarming.dev`), so they never replace the
 real app. Only `task release` builds the real one. Never run `task release` without being asked:
 it uploads to TestFlight. `task release -- --dry-run` is safe.
+
+Run `pnpm expo prebuild --platform ios` after adding a file to `targets/widgets/` or changing its
+`expo-target.config.js`.
 
 Run only the checks for what changed, as CI does: `lint:swift` and `test:swift` for Swift, `lint:kotlin` for Kotlin,
 and `site:typecheck` and `site:test` for `site/`. The other checks always run.

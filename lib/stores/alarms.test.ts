@@ -1,4 +1,4 @@
-import { cancelAlarm, scheduleAlarm } from 'expo-alarm';
+import { cancelAlarm, getSwitches, scheduleAlarm, switchesSaved } from 'expo-alarm';
 import { Alert } from 'react-native';
 import { initializeDatabase } from '../db';
 import { useAlarmsStore } from './alarms';
@@ -73,10 +73,10 @@ test('the native alarm is told when there is no challenge', () => {
   expect(scheduleAlarm).toHaveBeenCalledWith(expect.objectContaining({ challengeCount: 0 }));
 });
 
-test('a disabled alarm is not scheduled', () => {
+test('the native side is told of an alarm that is off', () => {
   store().createAlarm({ enabled: false });
 
-  expect(scheduleAlarm).not.toHaveBeenCalled();
+  expect(scheduleAlarm).toHaveBeenCalledWith(expect.objectContaining({ enabled: false }));
 });
 
 test('the native alarm is told the snooze limit and duration', () => {
@@ -87,12 +87,26 @@ test('the native alarm is told the snooze limit and duration', () => {
   );
 });
 
-test('switching an alarm off cancels it', () => {
+test('switching an alarm off keeps it known to the native side', () => {
   const { id } = store().createAlarm({});
   store().toggleAlarm(id);
 
-  expect(cancelAlarm).toHaveBeenCalledWith(id);
-  expect(scheduleAlarm).toHaveBeenCalledTimes(1);
+  expect(scheduleAlarm).toHaveBeenLastCalledWith(expect.objectContaining({ id, enabled: false }));
+  expect(cancelAlarm).not.toHaveBeenCalled();
+});
+
+test('a switch made outside the app is saved, and then reported as saved', async () => {
+  const { id } = store().createAlarm({});
+  jest.clearAllMocks();
+  jest.mocked(getSwitches).mockResolvedValueOnce({ [id]: false });
+
+  await store().importSwitches();
+
+  expect(reloaded(id)?.enabled).toBe(false);
+  expect(store().alarms.find((alarm) => alarm.id === id)?.enabled).toBe(false);
+  expect(switchesSaved).toHaveBeenCalledWith({ [id]: false });
+  // The native side made the change, so it is not told again
+  expect(scheduleAlarm).not.toHaveBeenCalled();
 });
 
 test('editing an alarm sets it again without cancelling it first', () => {

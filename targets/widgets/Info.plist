@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <key>UIAppFonts</key>
+    <array>
+      <string>BagelFatOne-Regular.ttf</string>
+      <string>AtkinsonHyperlegibleNext-Regular.ttf</string>
+      <string>AtkinsonHyperlegibleNext-SemiBold.ttf</string>
+      <string>AtkinsonHyperlegibleNext-Bold.ttf</string>
+    </array>
+    <key>NSExtension</key>
+    <dict>
+      <key>NSExtensionPointIdentifier</key>
+      <string>com.apple.widgetkit-extension</string>
+    </dict>
+  </dict>
+</plist>
