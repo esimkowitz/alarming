@@ -52,6 +52,39 @@ class ChallengeTest {
     }
 
     @Test
+    fun `a trip to the system's settings may take longer`() {
+        val away = started().trip(20).leave(21)
+        assertEquals(50, away.sets(Slot.FOLLOW_UP))
+        assertEquals(88, away.at(28) { returnToApp(it) }.followUp)
+    }
+
+    @Test
+    fun `there is only one such trip, or it would be a way to sleep on`() {
+        val back = started().trip(20).leave(21).at(28) { returnToApp(it) }
+        assertEquals(70, back.trip(60).leave(60).followUp)
+        assertEquals(110, started().trip(20).leave(21).ringsAgain(50).stop(60).trip(99).leave(100).followUp)
+    }
+
+    @Test
+    fun `leaving late in the trip still gives the usual time`() {
+        assertEquals(55, started().trip(20).leave(45).followUp)
+    }
+
+    @Test
+    fun `there is a new trip the next time the alarm rings`() {
+        val tomorrow = Alarm(plan(repeats = everyDay, challenges = 1)).rings().stop(0).trip(5).solve(20)
+            .rings(DAY).stop(DAY).trip(DAY + 5).leave(DAY + 6)
+        assertEquals(DAY + 35, tomorrow.followUp)
+    }
+
+    @Test
+    fun `no trip starts without a challenge`() {
+        val ringing = Alarm(plan(challenges = 1)).rings()
+        val before = ringing.record
+        assertEquals(before, ringing.trip(5).record)
+    }
+
+    @Test
     fun `leaving the app otherwise does nothing`() {
         assertEquals(emptyList(), Alarm(plan()).rings().snooze(0).leave(5).effects)
         assertEquals(emptyList(), started(check = 5).solve(30).leave(60).effects)

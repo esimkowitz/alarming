@@ -27,6 +27,9 @@ class AlarmRules(private val now: Instant, private val zone: ZoneId) {
         /** How soon the alarm returns after leaving the app while it still needs an answer. */
         val RETURN_TIME: Duration = Duration.ofSeconds(10)
 
+        /** How long a trip to the system's settings may take. */
+        val TRIP_TIME: Duration = Duration.ofSeconds(30)
+
         /** How often to make sure that a ringing alarm still sounds. */
         val BACKUP_DELAY: Duration = Duration.ofSeconds(60)
 
@@ -115,9 +118,21 @@ class AlarmRules(private val now: Instant, private val zone: ZoneId) {
     /** The sound of a ringing alarm goes on without the app, so only a challenge needs something. */
     fun leaveApp(record: AlarmRecord): Outcome {
         val pending = record.followUpAt
-        if (!record.needsAnswer || pending == null || pending <= now + RETURN_TIME) return Outcome(record)
-        return comeBack(record, RETURN_TIME)
+        val back = maxOf(now + RETURN_TIME, record.tripUntil ?: now)
+        if (!record.needsAnswer || pending == null || pending <= back) return Outcome(record)
+        return comeBack(record, Duration.between(now, back))
     }
+
+    /**
+     * The challenge needs something from outside the app, such as NFC switched on. The next time the app
+     * is left soon, there is more time to come back. Once in a morning, or it would be a way to sleep on.
+     */
+    fun startTrip(record: AlarmRecord): Outcome =
+        if (record.phase != AlarmPhase.CHALLENGE || record.isRinging || record.tripUntil != null) {
+            Outcome(record)
+        } else {
+            extendChallenge(record.copy(tripUntil = now + TRIP_TIME))
+        }
 
     /** An alarm that rings has to be answered with Stop. */
     fun returnToApp(record: AlarmRecord): Outcome = if (record.isRinging) Outcome(record) else extendChallenge(record)

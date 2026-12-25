@@ -42,6 +42,10 @@ interface ExpoAlarmModuleType {
   getScreenAccess(): Promise<ScreenAccess>;
   requestScreenAccess(): Promise<ScreenAccess>;
   openScreenSettings(): Promise<void>;
+  hasNfc(): boolean;
+  startTrip(): Promise<void>;
+  isPhoneLocked(): Promise<boolean>;
+  unlockPhone(): Promise<boolean>;
   addListener<K extends keyof ExpoAlarmEvents>(
     eventName: K,
     listener: ExpoAlarmEvents[K]
@@ -214,4 +218,27 @@ export async function requestScreenAccess(): Promise<ScreenAccess> {
 /** Opens the page of the system's settings where the missing one can be allowed. */
 export async function openScreenSettings(): Promise<void> {
   return ExpoAlarmModule.openScreenSettings();
+}
+
+/** Whether this phone could read tags, even if NFC is switched off. */
+export function hasNfc(): boolean {
+  return ExpoAlarmModule.hasNfc();
+}
+
+/**
+ * The challenge needs something from the system's settings. Leaving the app soon after this brings the
+ * alarm back after 30 seconds, not 10. Only once each time the alarm rings by its schedule.
+ */
+export async function startTrip(): Promise<void> {
+  return ExpoAlarmModule.startTrip();
+}
+
+/** The app can be used over the lock screen, but NFC does not work until the phone is unlocked. */
+export async function isPhoneLocked(): Promise<boolean> {
+  return ExpoAlarmModule.isPhoneLocked();
+}
+
+/** Asks for the PIN, if there is one. Returns whether the phone is unlocked now. */
+export async function unlockPhone(): Promise<boolean> {
+  return ExpoAlarmModule.unlockPhone();
 }

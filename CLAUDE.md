@@ -267,8 +267,13 @@ const colors = Colors[useColorScheme()];
 A tag is known by its factory number (`lib/codes/tags.ts`), so nothing is written to it. `readTag()` in
 `lib/codes/readTag.ts` opens Apple's sheet, for adding a tag and for the challenge. The sheet only makes the app
 inactive, not a background app, so the engine does not count it as leaving. iOS closes it after a minute, so a
-page below it always needs a way to open it again. `canReadTags` hides tags on iPad, and on Android until it has a
-screen of its own. The simulator cannot read tags and shows the way out instead.
+page below it always needs a way to open it again. `canReadTags` hides tags on iPad, and on Android phones without NFC.
+The simulator cannot read tags and shows the way out instead.
+
+Android has no such sheet, so there a page of ours reads for as long as it is open (`useTagReader`): `Tapping.android.tsx`
+for the challenge and `app/code/tag.tsx` for a new tag. NFC can be off, and does not work while the phone is locked, so
+both offer a way out of that. `startTrip` gives 30 seconds, once per morning, to switch it on in the system's settings.
+Emulators cannot read tags.
 
 ## Adding New Features
 

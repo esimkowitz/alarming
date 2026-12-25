@@ -15,6 +15,7 @@ class AlarmJsonTest {
             Alarm(plan()),
             Alarm(full).rings(),
             Alarm(full).rings().stop(5).solve(10),
+            Alarm(full).rings().stop(5).trip(10),
             Alarm(plan()).rings().stop(5)
         )) {
             assertEquals(alarm.record, reload(alarm.record))

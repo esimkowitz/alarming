@@ -111,6 +111,9 @@ class AlarmEngine private constructor(private val context: Context) {
     fun leaveApp() = updateAll { leaveApp(it) }
 
     @Synchronized
+    fun startTrip() = updateAll { startTrip(it) }
+
+    @Synchronized
     fun returnToApp() = updateAll { returnToApp(it) }
 
     // MARK: - Log

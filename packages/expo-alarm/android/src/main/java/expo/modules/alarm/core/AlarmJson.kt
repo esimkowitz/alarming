@@ -16,6 +16,7 @@ fun AlarmRecord.toJson() = JsonObject().apply {
     addProperty("snoozesUsed", snoozesUsed)
     addProperty("challengesDone", challengesDone)
     addProperty("followUpAt", followUpAt?.toEpochMilli())
+    addProperty("tripUntil", tripUntil?.toEpochMilli())
     addProperty("morning", morning)
 }
 
@@ -43,6 +44,7 @@ fun alarmRecordFrom(json: JsonObject) = AlarmRecord(
     snoozesUsed = json.int("snoozesUsed") ?: 0,
     challengesDone = json.int("challengesDone") ?: 0,
     followUpAt = json.instant("followUpAt"),
+    tripUntil = json.instant("tripUntil"),
     morning = json.value("morning")?.asString
 )
 

@@ -62,6 +62,8 @@ class Alarm(plan: AlarmPlan, setAt: Long = -3600) {
 
     fun leave(at: Long) = at(at) { leaveApp(it) }
 
+    fun trip(at: Long) = at(at) { startTrip(it) }
+
     fun confirm(at: Long) = at(at) { confirmAwake(it) }
 
     fun restore(at: Long, zone: ZoneId = utc) = at(at, zone) { restore(it) }

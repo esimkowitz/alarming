@@ -34,6 +34,8 @@ data class AlarmRecord(
     val challengesDone: Int = 0,
     /** When it rings again: after a snooze, for an unfinished challenge, or for the wake-up check. */
     val followUpAt: Instant? = null,
+    /** Until when the user may be away from the challenge: see `AlarmRules.startTrip`. */
+    val tripUntil: Instant? = null,
     /** Ties together what is logged from a ring until the alarm is over. Null in between. */
     val morning: String? = null
 ) {
