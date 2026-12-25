@@ -5,13 +5,15 @@ import {
   raiseAlarmVolume,
   requestAuthorization,
   requestScreenAccess,
+  scheduleAlarm,
+  setNewAlarmTemplate,
   startTestAlarm,
   syncAlarms as syncNative,
 } from 'expo-alarm';
 import { Alert } from 'react-native';
 
-import type { Alarm } from '../types';
-import { applyAlarm, syncAlarms, testAlarm } from './alarms';
+import { alarmDefaults, type Alarm, DEFAULT_SETTINGS, NEW_ALARM } from '../types';
+import { applyAlarm, sendNewAlarmTemplate, syncAlarms, testAlarm } from './alarms';
 
 const on: Alarm = {
   id: 'on',
@@ -183,4 +185,16 @@ test('the user is told when a test could not be set', async () => {
 
   await testAlarm('bell', 1);
   expect(alert).toHaveBeenCalledWith('The test can’t ring', expect.any(String), expect.any(Array));
+});
+
+// Or the next sync would set an alarm that Siri made again, which forgets a snooze
+test('Siri makes an alarm the same way the app will set it', async () => {
+  const settings = { ...DEFAULT_SETTINGS, defaultVolume: 0.6, defaultWakeCheckMinutes: 5 };
+
+  await sendNewAlarmTemplate(settings);
+  await applyAlarm({ ...on, ...NEW_ALARM, ...alarmDefaults(settings) });
+
+  const template = jest.mocked(setNewAlarmTemplate).mock.calls[0][0];
+  const scheduled = jest.mocked(scheduleAlarm).mock.calls[0][0];
+  expect({ ...template, id: scheduled.id }).toEqual(scheduled);
 });

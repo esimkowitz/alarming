@@ -3,8 +3,10 @@ import type {
   AlarmConfig,
   AlarmSession,
   AuthorizationStatus,
+  CreatedAlarm,
   MotionResult,
   MotionStatus,
+  OutsideChanges,
   ScreenAccess,
   StreakSnapshot,
   WakeEvent,
@@ -35,6 +37,11 @@ interface ExpoAlarmModuleType {
   getSwitches(): Promise<Record<string, boolean>>;
   switchesSaved(switches: Record<string, boolean>): Promise<void>;
   setStreak(streak: StreakSnapshot): Promise<void>;
+  setNewAlarmTemplate(config: AlarmConfig): Promise<void>;
+  getCreatedAlarms(): Promise<CreatedAlarm[]>;
+  createdAlarmsSaved(ids: string[]): Promise<void>;
+  getOutsideChanges(): Promise<OutsideChanges>;
+  outsideChangesSaved(edited: Record<string, number>, deleted: string[]): Promise<void>;
   startTestAlarm(config: Pick<AlarmConfig, 'label' | 'soundId' | 'volume'>): Promise<void>;
   stopTestAlarm(): Promise<void>;
   getSoundUri(soundId: string): string | null;
@@ -190,7 +197,34 @@ export async function switchesSaved(switches: Record<string, boolean>): Promise<
   if (isIOS) await ExpoAlarmModule.switchesSaved(switches);
 }
 
-/** An alarm was switched outside the app, while the app is open. Never happens on Android. */
+/** What an alarm made with Siri or Shortcuts is like, apart from its time, days and name. */
+export async function setNewAlarmTemplate(config: AlarmConfig): Promise<void> {
+  if (isIOS) await ExpoAlarmModule.setNewAlarmTemplate(config);
+}
+
+/** Alarms made with Siri or Shortcuts that are not saved yet, until `createdAlarmsSaved`. */
+export async function getCreatedAlarms(): Promise<CreatedAlarm[]> {
+  return isIOS ? ExpoAlarmModule.getCreatedAlarms() : [];
+}
+
+export async function createdAlarmsSaved(ids: string[]): Promise<void> {
+  if (isIOS) await ExpoAlarmModule.createdAlarmsSaved(ids);
+}
+
+/** Alarms Siri changed or deleted, until `outsideChangesSaved`. */
+export async function getOutsideChanges(): Promise<OutsideChanges> {
+  return isIOS ? ExpoAlarmModule.getOutsideChanges() : { edited: [], deleted: [] };
+}
+
+/** @param edited - The revision saved of each, by ID */
+export async function outsideChangesSaved(
+  edited: Record<string, number>,
+  deleted: string[]
+): Promise<void> {
+  if (isIOS) await ExpoAlarmModule.outsideChangesSaved(edited, deleted);
+}
+
+/** An alarm was switched or made outside the app, while the app is open. Never happens on Android. */
 export function addSwitchListener(callback: () => void): EventSubscription {
   return ExpoAlarmModule.addListener('onAlarmSwitch', callback);
 }

@@ -1,5 +1,15 @@
 import Foundation
 
+/// Why an alarm cannot be switched off right now.
+enum SwitchRefusal: Equatable, Sendable {
+    case ringing, snoozed, challenge, wakeCheck
+}
+
+/// Why Siri cannot press one of an alarm's buttons.
+enum AnswerRefusal: Equatable, Sendable {
+    case notRinging, cannotSnooze
+}
+
 /// Decides what happens to an alarm. Contains no AlarmKit calls, so every rule
 /// can be tested: see CoreTests.
 struct AlarmRules {
@@ -129,7 +139,31 @@ struct AlarmRules {
     /// A switch outside the app must never be a way out of a morning: not while the alarm rings, is
     /// snoozed, waits for its challenge or has yet to ask whether the user is awake.
     func canSwitchOff(_ record: AlarmRecord, ringing: Bool) -> Bool {
-        !ringing && (record.phase == .idle || record.phase == .finished)
+        switchOffRefusal(record, ringing: ringing) == nil
+    }
+
+    /// Siri can snooze only what the button on a ringing alarm can.
+    func snoozeRefusal(_ record: AlarmRecord, ringing: Ring?) -> AnswerRefusal? {
+        guard let ringing else { return .notRinging }
+        var trial = record
+        return snooze(&trial, ring: ringing).isEmpty ? .cannotSnooze : nil
+    }
+
+    /// Siri can stop an alarm that rings or is snoozed. A waiting challenge cannot be stopped again,
+    /// which would give it more time.
+    func dismissRefusal(_ record: AlarmRecord, ringing: Bool) -> AnswerRefusal? {
+        ringing || record.phase == .snoozed ? nil : .notRinging
+    }
+
+    /// What about its morning stands in the way of switching it off. Nil if nothing does.
+    func switchOffRefusal(_ record: AlarmRecord, ringing: Bool) -> SwitchRefusal? {
+        if ringing { return .ringing }
+        switch record.phase {
+        case .idle, .finished: return nil
+        case .snoozed: return .snoozed
+        case .challenge: return .challenge
+        case .check, .asking: return .wakeCheck
+        }
     }
 
     /// When the alarm rings from now on, soonest first, for a widget to count down to.

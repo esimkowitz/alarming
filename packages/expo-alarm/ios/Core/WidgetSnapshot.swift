@@ -84,6 +84,11 @@ struct WidgetSnapshot: Codable, Equatable, Sendable {
     var rings: [Ring] = []
     var streak = Streak()
 
+    /// The first ring still to come.
+    func nextRing(after date: Date) -> Ring? {
+        rings.first { $0.at > date }
+    }
+
     static let key = "widgetSnapshot"
 
     static func load(from defaults: UserDefaults?) -> WidgetSnapshot {
