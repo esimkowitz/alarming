@@ -38,7 +38,6 @@
             "./assets/sounds/bell.wav",
             "./assets/sounds/bollywood.wav",
             "./assets/sounds/bounce.wav",
-            "./assets/sounds/bugle.wav",
             "./assets/sounds/classic.wav",
             "./assets/sounds/clock_chime.wav",
             "./assets/sounds/drip.wav",
@@ -53,7 +52,6 @@
             "./assets/sounds/loop.wav",
             "./assets/sounds/looping_bell.wav",
             "./assets/sounds/luna.wav",
-            "./assets/sounds/man_laughing.wav",
             "./assets/sounds/marimba.wav",
             "./assets/sounds/neon.wav",
             "./assets/sounds/oberon.wav",
@@ -66,7 +64,6 @@
             "./assets/sounds/perseus.wav",
             "./assets/sounds/platinum.wav",
             "./assets/sounds/promethium.wav",
-            "./assets/sounds/quest.wav",
             "./assets/sounds/rasalas.wav",
             "./assets/sounds/rhodes.wav",
             "./assets/sounds/rise.wav",
@@ -82,7 +79,12 @@
             "./assets/sounds/vibes.wav",
             "./assets/sounds/vibraphone.wav",
             "./assets/sounds/world.wav"
-          ]
+          ],
+          "soundAliases": {
+            "bugle.wav": "./assets/sounds/bell.wav",
+            "man_laughing.wav": "./assets/sounds/bell.wav",
+            "quest.wav": "./assets/sounds/bell.wav"
+          }
         }
       ],
       [

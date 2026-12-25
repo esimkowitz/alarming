@@ -64,6 +64,13 @@
       "when": 1798058822382,
       "tag": "0008_challenge_result",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798157613543,
+      "tag": "0009_remove_attribution_sounds",
+      "breakpoints": true
     }
   ]
 }

@@ -37,12 +37,6 @@ export const SOUNDS: SoundOption[] = [
     shape: '782313691941148772929882882199',
   },
   {
-    value: 'bugle',
-    label: 'Bugle',
-    seconds: 13,
-    shape: '566666598566963555566886558851',
-  },
-  {
     value: 'classic',
     label: 'Classic',
     seconds: 8,
@@ -127,12 +121,6 @@ export const SOUNDS: SoundOption[] = [
     shape: '776889665433375998878665554322',
   },
   {
-    value: 'man_laughing',
-    label: 'Man Laughing',
-    seconds: 6,
-    shape: '298745433322311169755333233311',
-  },
-  {
     value: 'marimba',
     label: 'Marimba',
     seconds: 8,
@@ -203,12 +191,6 @@ export const SOUNDS: SoundOption[] = [
     label: 'Promethium',
     seconds: 7,
     shape: '136877479886311376974688754311',
-  },
-  {
-    value: 'quest',
-    label: 'Quest',
-    seconds: 14,
-    shape: '867764677595485877558767311111',
   },
   {
     value: 'rasalas',

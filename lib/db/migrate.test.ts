@@ -54,7 +54,7 @@ function insertOldAlarm(
   { raw }: Opened,
   challengeType: string,
   challengeConfig: object = {},
-  soundId = 'bugle'
+  soundId = 'classic'
 ) {
   raw
     .prepare(
@@ -89,7 +89,7 @@ test('an existing alarm keeps all its other settings', async () => {
     minute: 45,
     enabled: 0,
     repeat_days: '[1,2]',
-    sound_id: 'bugle',
+    sound_id: 'classic',
     volume: 0.4,
     fade_in_seconds: 0,
     wake_check_minutes: 0,
@@ -173,6 +173,9 @@ test.each([
   'short_beep',
   'sony',
   'vintage',
+  'bugle',
+  'man_laughing',
+  'quest',
 ])('an alarm using the removed sound %s switches to Bell', async (soundId) => {
   const db = openExisting();
   insertOldAlarm(db, 'none', {}, soundId);

@@ -11,6 +11,9 @@ struct SoundLibrary: Sendable {
     /// Where the copies go.
     var folder: URL
 
+    /// Rings in place of a sound that is not there, such as one an app update removed.
+    static let fallback = "bell.wav"
+
     /// Makes sure a sound is ready to play. Can take a second or two for a fade.
     func prepare(_ sound: RingSound) throws {
         guard !sound.isOriginal, !exists(sound) else { return }
@@ -29,15 +32,17 @@ struct SoundLibrary: Sendable {
     }
 
     /// The name to give AlarmKit. Falls back to the original, so that a problem
-    /// here makes an alarm too loud but never silent. Nil if there is no such sound.
+    /// here makes an alarm too loud but never silent. Nil if there is no such sound
+    /// and no Bell either.
     func playableName(_ sound: RingSound) -> String? {
         if !sound.isOriginal, exists(sound) { return sound.fileName }
-        let original = originals.appending(path: sound.source)
-        return FileManager.default.fileExists(atPath: original.path) ? sound.source : nil
+        return original(of: sound)
     }
 
     func playableURL(_ sound: RingSound) -> URL? {
-        playableName(sound).map { ($0 == sound.source ? originals : folder).appending(path: $0) }
+        playableName(sound).map { name in
+            (name.hasPrefix(RingSound.prefix) ? folder : originals).appending(path: name)
+        }
     }
 
     func removeAll(except used: Set<RingSound>) {
@@ -50,6 +55,13 @@ struct SoundLibrary: Sendable {
 
     // MARK: - Writing
 
+    /// The bundled file to play or copy for a sound.
+    private func original(of sound: RingSound) -> String? {
+        [sound.source, Self.fallback].first {
+            FileManager.default.fileExists(atPath: originals.appending(path: $0).path)
+        }
+    }
+
     private func url(_ sound: RingSound) -> URL { folder.appending(path: sound.fileName) }
 
     private func exists(_ sound: RingSound) -> Bool {
@@ -57,7 +69,8 @@ struct SoundLibrary: Sendable {
     }
 
     private func write(_ sound: RingSound, to url: URL) throws {
-        let input = try AVAudioFile(forReading: originals.appending(path: sound.source))
+        guard let source = original(of: sound) else { throw Failure.unreadable }
+        let input = try AVAudioFile(forReading: originals.appending(path: source))
         let format = input.processingFormat
         guard input.length > 0,
             let original = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(input.length)),

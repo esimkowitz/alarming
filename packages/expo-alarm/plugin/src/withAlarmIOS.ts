@@ -8,6 +8,7 @@ import {
 } from 'expo/config-plugins';
 import * as fs from 'fs';
 import * as path from 'path';
+import { bundledSounds } from './sounds';
 import { ExpoAlarmPluginProps } from './withExpoAlarm';
 
 export const withAlarmIOS: ConfigPlugin<ExpoAlarmPluginProps> = (config, props) => {
@@ -60,16 +61,16 @@ export const withAlarmIOS: ConfigPlugin<ExpoAlarmPluginProps> = (config, props) 
       });
     }
 
-    if (props.sounds && props.sounds.length > 0) {
+    const sounds = bundledSounds(props);
+    if (sounds.length > 0) {
       const targetName = config.modRequest.projectName || 'Alarming';
       const platformProjectRoot = config.modRequest.platformProjectRoot;
 
-      for (const soundPath of props.sounds) {
-        const absoluteSoundPath = path.resolve(projectRoot, soundPath);
+      for (const { source, name } of sounds) {
+        const absoluteSoundPath = path.resolve(projectRoot, source);
 
         if (fs.existsSync(absoluteSoundPath)) {
-          const fileName = path.basename(absoluteSoundPath);
-          const destPath = path.join(platformProjectRoot, targetName, fileName);
+          const destPath = path.join(platformProjectRoot, targetName, name);
 
           fs.copyFileSync(absoluteSoundPath, destPath);
           IOSConfig.XcodeUtils.addResourceFileToGroup({
