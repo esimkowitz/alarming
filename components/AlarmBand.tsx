@@ -30,6 +30,8 @@ const CHALLENGE_NAMES: Record<ChallengeType, string> = {
   memory: 'memory',
   qr: 'a code',
   nfc: 'a tag',
+  typing: 'typing',
+  maze: 'a maze',
 };
 
 interface AlarmBandProps {

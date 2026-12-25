@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { BigButton } from '@/components/BigButton';
@@ -18,6 +18,7 @@ import { belowSideStatus } from '@/constants/Layout';
 import { PLACES, putChallenge, removeChallenge } from '@/lib/challenges/choose';
 import { CHALLENGE_INFO } from '@/lib/challenges/info';
 import { codesFor, lacksCode, withCode } from '@/lib/challenges/scan';
+import { MAX_SENTENCE } from '@/lib/challenges/typing';
 import { kindOf } from '@/lib/codes/describe';
 import { canReadTags } from '@/lib/codes/readTag';
 import { useTargetsStore } from '@/lib/stores';
@@ -58,6 +59,9 @@ export default function ChallengeSettingsScreen() {
     if (!isNew) choose({ challenges: putChallenge(chosen, changed, to) });
   };
   const leave = () => (from === 'list' ? router.dismiss(2) : router.back());
+
+  // Chosen even while nothing is written yet, when a built-in sentence still stands in
+  const isOwn = challenge.text !== undefined;
 
   const codes = codesFor(type, allCodes);
   const needsCode = lacksCode(challenge, allCodes);
@@ -123,12 +127,46 @@ export default function ChallengeSettingsScreen() {
             key={level}
             label={label}
             example={levels[level]}
-            isChosen={challenge.level === level}
+            isChosen={!isOwn && challenge.level === level}
             chosenColors={tile}
             rightInset={insets.right}
-            onPress={() => change({ ...challenge, level }, place)}
+            onPress={() => change({ ...challenge, level, text: undefined }, place)}
           />
         ))}
+      {type === 'typing' && (
+        <>
+          <ChoiceRow
+            label="Your own"
+            example=""
+            isChosen={isOwn}
+            chosenColors={tile}
+            rightInset={insets.right}
+            onPress={() => {
+              if (!isOwn) change({ ...challenge, text: '' }, place);
+            }}
+          />
+          {/* Comes and goes with the choice above, so only what is below it moves */}
+          {isOwn && (
+            <View style={[styles.own, { marginRight: insets.right + 24 }]}>
+              <TextInput
+                style={[styles.sentence, { color: colors.text, borderColor: colors.unfilled }]}
+                value={challenge.text}
+                onChangeText={(text) => change({ ...challenge, text }, place)}
+                placeholder="Your sentence"
+                placeholderTextColor={colors.secondaryText}
+                maxLength={MAX_SENTENCE}
+                multiline
+                submitBehavior="blurAndSubmit"
+                returnKeyType="done"
+                accessibilityLabel="Your sentence"
+              />
+              <Text style={[styles.description, { color: colors.text }]}>
+                Capitals and punctuation count.
+              </Text>
+            </View>
+          )}
+        </>
+      )}
       {codes.map((code) => (
         <ChoiceRow
           key={code.id}
@@ -216,6 +254,8 @@ export default function ChallengeSettingsScreen() {
           <ScrollView
             contentContainerStyle={{ paddingTop: rowsTop }}
             contentInsetAdjustmentBehavior="never"
+            automaticallyAdjustKeyboardInsets
+            keyboardShouldPersistTaps="handled"
           >
             {settings}
           </ScrollView>
@@ -227,7 +267,12 @@ export default function ChallengeSettingsScreen() {
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={{ paddingTop }} contentInsetAdjustmentBehavior="never">
+      <ScrollView
+        contentContainerStyle={{ paddingTop }}
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={{ minHeight: rowsTop - paddingTop }}>{heading}</View>
         {settings}
       </ScrollView>
@@ -351,6 +396,21 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.regular,
     fontSize: 17,
     textAlign: 'right',
+  },
+  own: {
+    marginLeft: 24,
+    marginTop: 12,
+    gap: 8,
+  },
+  sentence: {
+    fontFamily: Fonts.regular,
+    fontSize: 19,
+    minHeight: 84,
+    borderWidth: 2,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    textAlignVertical: 'top',
   },
   needsCode: {
     fontFamily: Fonts.regular,

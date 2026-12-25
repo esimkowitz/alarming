@@ -4,6 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
 import { codesOf, lacksCode, nameOf } from '@/lib/challenges/scan';
+import { describeSetting } from '@/lib/challenges/typing';
 import { useTargetsStore } from '@/lib/stores';
 import type { Challenge, ChallengeType } from '@/lib/types';
 import { ChallengeIcon } from './ChallengeIcon';
@@ -14,6 +15,8 @@ const NAMES: Record<ChallengeType, { title: string }> = {
   memory: { title: 'Memory' },
   qr: { title: 'Scan' },
   nfc: { title: 'Tap' },
+  typing: { title: 'Typing' },
+  maze: { title: 'Maze' },
 };
 
 interface ChallengeTileProps {
@@ -33,7 +36,7 @@ export function ChallengeTile({ challenge, index, count, width, onPress }: Chall
   const nothing = challenge.type === 'nfc' ? 'no tag' : 'no code';
   const detail = lacksCode(challenge, codes)
     ? nothing
-    : nameOf(codesOf(challenge, codes)) || challenge.level;
+    : nameOf(codesOf(challenge, codes)) || describeSetting(challenge);
 
   // Too little room for the icon beside the words, so it goes above them
   const isNarrow = width < 150;

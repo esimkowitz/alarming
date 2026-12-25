@@ -2,6 +2,7 @@ import { asc, lt, sql } from 'drizzle-orm';
 import { getWakeLog, removeFromWakeLog, type WakeEvent } from 'expo-alarm';
 import { create } from 'zustand';
 
+import { challengesFor } from '../challenges/choose';
 import { db, schema } from '../db';
 import { toDetails, type MorningDetails } from '../mornings/details';
 import type { ChallengeResult } from '../types';
@@ -29,7 +30,8 @@ function forgetDeletedAlarms(): void {
 
 function toRow(event: WakeEvent): typeof wakeLog.$inferInsert {
   const alarm = useAlarmsStore.getState().alarms.find(({ id }) => id === event.alarmId);
-  const solved = event.kind === 'solved' ? alarm?.challenges.at(event.number ?? 0) : undefined;
+  const solved =
+    event.kind === 'solved' && alarm ? challengesFor(alarm).at(event.number ?? 0) : undefined;
   const result: ChallengeResult | null = event.details ? JSON.parse(event.details) : null;
   return {
     id: event.id,

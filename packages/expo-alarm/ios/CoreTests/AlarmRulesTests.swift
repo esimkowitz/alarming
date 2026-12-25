@@ -100,7 +100,8 @@ extension [AlarmEffect] {
         var record = made(plan(maxSnoozes: 2))
 
         #expect(rules().snooze(&record, ring: .main).secondButton == .snooze)
-        #expect(rules().snooze(&record, ring: .followUp).secondButton == SecondButton.none)
+        // An easy challenge, as the alarm has none of its own
+        #expect(rules().snooze(&record, ring: .followUp).secondButton == .startChallenge)
     }
 
     @Test func atTheLimitOffersTheChallengeInstead() {
