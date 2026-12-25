@@ -27,14 +27,24 @@ export function nextRing({ hour, minute, repeatDays }: Schedule, now: Date): Dat
   throw new Error('An alarm always rings within a week');
 }
 
-/** The first enabled alarm to ring. */
-export function nextAlarm<T extends Schedule>(
+/**
+ * The first enabled alarm to ring.
+ *
+ * @param snoozes - A snoozed alarm rings again when its snooze ends, not by its schedule
+ */
+export function nextAlarm<T extends Schedule & { id?: string }>(
   alarms: T[],
-  now: Date
+  now: Date,
+  snoozes: { alarmId: string; until: number }[] = []
 ): { alarm: T; at: Date } | null {
   return alarms
     .filter((alarm) => alarm.enabled)
-    .map((alarm) => ({ alarm, at: nextRing(alarm, now) }))
+    .map((alarm) => {
+      const snooze = snoozes.find(
+        ({ alarmId, until }) => alarmId === alarm.id && until > now.getTime()
+      );
+      return { alarm, at: snooze ? new Date(snooze.until) : nextRing(alarm, now) };
+    })
     .reduce<{ alarm: T; at: Date } | null>(
       (first, next) => (first && first.at <= next.at ? first : next),
       null
