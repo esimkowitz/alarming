@@ -109,8 +109,6 @@ export default function LicensesScreen() {
         antics={antics}
         title={['Licenses']}
         accessory="readingGlasses"
-        hour={0}
-        minute={0}
       />
       {list}
     </View>

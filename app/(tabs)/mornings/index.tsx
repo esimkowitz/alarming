@@ -125,8 +125,6 @@ export default function MorningsScreen() {
         intro={intro}
         title={titleParts(headline)}
         accessory="shades"
-        hour={now.getHours()}
-        minute={now.getMinutes()}
       />
       <Animated.ScrollView
         onScroll={onScroll}

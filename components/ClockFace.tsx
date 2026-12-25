@@ -34,7 +34,7 @@ interface ClockFaceProps {
   size: number;
   /** Moves the pupils of an awake face */
   gaze?: Gaze;
-  /** What he wears. Its face has no hands, and `mood` other than awake is one he makes for a moment. */
+  /** What he wears. With it, a `mood` other than awake is one he makes for a moment. */
   accessory?: Accessory;
 }
 
@@ -160,17 +160,12 @@ export function ClockDrawing({
         <Expression mood={mood} pupil={fill('pupil')} mouth={fill('mouth')} gaze={gaze} />
       )}
 
-      {/* Hands would cross whatever he wears */}
-      {!accessory && (
-        <>
-          <G stroke="#D93A34" strokeLinecap="round">
-            <Hand angle={minute * 6} length={150} strokeWidth={22} />
-            <Hand angle={(hour % 12) * 30 + minute / 2} length={96} strokeWidth={28} />
-          </G>
-          <Circle r={21} fill="#D93A34" />
-          <Circle r={8} fill="#FFE08A" />
-        </>
-      )}
+      <G stroke="#D93A34" strokeLinecap="round">
+        <Hand angle={minute * 6} length={150} strokeWidth={22} />
+        <Hand angle={(hour % 12) * 30 + minute / 2} length={96} strokeWidth={28} />
+      </G>
+      <Circle r={21} fill="#D93A34" />
+      <Circle r={8} fill="#FFE08A" />
       {accessory && <AccessoryGear accessory={accessory} />}
     </>
   );

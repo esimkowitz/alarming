@@ -139,8 +139,6 @@ export function SoundPicker({ soundId, volume, onChange }: SoundPickerProps) {
           antics={antics}
           title={['Sound']}
           accessory="headphones"
-          hour={0}
-          minute={0}
         />
       )}
       {isWide && (

@@ -139,8 +139,6 @@ export function ChoiceList({
         antics={antics}
         title={[headline.slice(0, last), headline.slice(last + 1)]}
         accessory={header.accessory}
-        hour={0}
-        minute={0}
       />
       {list}
     </View>

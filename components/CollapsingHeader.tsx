@@ -20,6 +20,7 @@ import { CLOCK_EMPTY, ClockFace, type Mood } from './ClockFace';
 import type { Accessory } from './ClockGear';
 import type { ClockAntics } from './useClockAntics';
 import { useColorScheme } from './useColorScheme';
+import { useNow } from './useNow';
 
 const PAGE_MARGIN = 24;
 const HEADER_HEIGHT = 252;
@@ -227,8 +228,8 @@ interface CollapsingHeaderProps {
   /** The face he has when he makes no other */
   mood?: Mood;
   accessory?: Accessory;
-  hour: number;
-  minute: number;
+  /** The time his hands show, if not the time it is now */
+  time?: Date;
 }
 
 /**
@@ -244,9 +245,10 @@ export function CollapsingHeader({
   changeKey = '',
   mood = 'awake',
   accessory,
-  hour,
-  minute,
+  time,
 }: CollapsingHeaderProps) {
+  const now = useNow();
+  const shown = time ?? now;
   const colors = Colors[useColorScheme()];
   const { full, compact, distance, textTop, smallTextTop, smallTextLeft } = sizes;
   const { introScale, headlineScale, titleSize, hasIntro, clock: place } = sizes;
@@ -318,8 +320,8 @@ export function CollapsingHeader({
               mood={face ?? mood}
               accessory={accessory}
               gaze={{ x: gazeX, y: gazeY }}
-              hour={hour}
-              minute={minute}
+              hour={shown.getHours()}
+              minute={shown.getMinutes()}
               size={size}
             />
           </Animated.View>

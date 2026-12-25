@@ -20,7 +20,6 @@ import { useCameraPermission } from '@/components/useCameraPermission';
 import { useClockAntics } from '@/components/useClockAntics';
 import { useColorScheme } from '@/components/useColorScheme';
 import { type NfcState, useNfcStatus } from '@/components/useNfcStatus';
-import { useNow } from '@/components/useNow';
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
 import { isWideWindow } from '@/constants/Layout';
@@ -44,7 +43,6 @@ export default function SettingsScreen() {
   const screen = useScreenAccess();
   const camera = useCameraPermission();
   const nfc = useNfcStatus();
-  const now = useNow();
   const sizes = useHeaderSizes({});
   const { scrollY, onScroll } = useHeaderScroll();
   const antics = useClockAntics(true);
@@ -63,8 +61,6 @@ export default function SettingsScreen() {
         antics={antics}
         title={['Settings']}
         accessory="hardHat"
-        hour={now.getHours()}
-        minute={now.getMinutes()}
       />
       <Animated.ScrollView
         onScroll={onScroll}
