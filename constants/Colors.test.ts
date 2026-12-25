@@ -86,6 +86,12 @@ test('text and the light button are readable while scanning', () => {
   expect(contrast(Brand.ink, Brand.gold)).toBeGreaterThanOrEqual(4.5);
 });
 
+test('the gold ringer of a bell that is on can be seen on every dark band', () => {
+  for (const { background } of Object.values(Colors.dark.bands)) {
+    expect(contrast(Brand.gold, background)).toBeGreaterThanOrEqual(3);
+  }
+});
+
 test('bands get lighter through the morning, and evenings have their own', () => {
   expect([4, 6].map((hour) => bandFor(hour, 15))).toEqual(['dawn', 'dawn']);
   expect(bandFor(6, 30)).toBe('morning');
