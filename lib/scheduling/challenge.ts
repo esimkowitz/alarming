@@ -7,7 +7,7 @@ export declare function giveMoreTime(alarmId: string): Promise<void>;
  * A challenge is finished. The last one ends the alarm and leaves the screen.
  *
  * @param number - Which one, counting from 0
- * @param result - For the wake log (iOS)
+ * @param result - For the wake log
  */
 export declare function finishChallenge(
   alarmId: string,

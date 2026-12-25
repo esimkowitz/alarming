@@ -19,7 +19,7 @@ interface Solved {
 }
 
 export interface MorningDetails extends Morning {
-  /** From the first ring. Null if someone did not get up. */
+  /** From the first ring. Null if someone did not get up, or the ring is not known. */
   getUp: number | null;
   snoozes: number;
   snoozing: number;
@@ -62,12 +62,14 @@ export const toDetails = (log: WakeLogRow[]): MorningDetails[] =>
   byMorning(log).map((rows) => {
     const morning = toMorning(rows);
     const { outcome, upAt, rangAt } = morning;
+    // The history may have been deleted while it rang
+    const isWhole = rows[0].kind === 'rang';
     const snoozes = rows.flatMap(({ kind, at }, index) =>
       kind === 'snoozed' ? { index, at } : []
     );
     return {
       ...morning,
-      getUp: outcome === 'up' && upAt !== null ? upAt - rangAt : null,
+      getUp: isWhole && outcome === 'up' && upAt !== null ? upAt - rangAt : null,
       snoozes: snoozes.length,
       snoozing: sum(
         snoozes.map(({ index, at }) => {

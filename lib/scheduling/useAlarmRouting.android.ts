@@ -1,8 +1,10 @@
-import { addAlarmFiredListener, addChallengeStartedListener } from 'expo-alarm';
+import { addAlarmFiredListener, addChallengeStartedListener, addWakeLogListener } from 'expo-alarm';
 import { usePathname, useRouter } from 'expo-router';
 import { useEffect, useEffectEvent } from 'react';
+import { AppState } from 'react-native';
 
 import { useAlarmsStore } from '../stores/alarms';
+import { useMorningsStore } from '../stores/mornings';
 import { syncAlarms } from './alarms';
 import { alarmFired, challengeStarted, resumeAlarm, type AlarmScreen } from './androidSession';
 
@@ -27,14 +29,21 @@ export function useAlarmRouting(ready: boolean): void {
   useEffect(() => {
     if (!ready) return;
 
-    void syncAlarms(useAlarmsStore.getState().alarms);
+    const importLog = () => useMorningsStore.getState().importLog().catch(console.error);
+    void syncAlarms(useAlarmsStore.getState().alarms).then(importLog);
     show(resumeAlarm());
 
     const fired = addAlarmFiredListener(({ id }) => show(alarmFired(id)));
     const challenge = addChallengeStartedListener(({ alarmId }) => show(challengeStarted(alarmId)));
+    const wakeLog = addWakeLogListener(importLog);
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void importLog();
+    });
     return () => {
       fired.remove();
       challenge.remove();
+      wakeLog.remove();
+      appState.remove();
     };
   }, [ready]);
 }

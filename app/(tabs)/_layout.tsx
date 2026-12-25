@@ -31,12 +31,7 @@ export default function TabLayout() {
           <NativeTabs.Trigger.Label>Alarms</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
 
-        {/* Android does not record mornings yet */}
-        <NativeTabs.Trigger
-          name="mornings"
-          hidden={Platform.OS === 'android'}
-          disableAutomaticContentInsets={runsUnderBars}
-        >
+        <NativeTabs.Trigger name="mornings" disableAutomaticContentInsets={runsUnderBars}>
           <NativeTabs.Trigger.Icon
             sf={{ default: 'sun.max', selected: 'sun.max.fill' }}
             md="sunny"
