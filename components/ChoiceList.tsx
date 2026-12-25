@@ -1,10 +1,19 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
 import { belowSideStatus } from '@/constants/Layout';
+import type { Accessory } from './ClockGear';
+import {
+  CollapsingHeader,
+  type HeaderSizes,
+  HeaderSpace,
+  useHeaderScroll,
+} from './CollapsingHeader';
 import { Arrow } from './SettingRow';
+import { useClockAntics } from './useClockAntics';
 import { useColorScheme } from './useColorScheme';
 import { usePageLayout } from './usePageLayout';
 
@@ -29,6 +38,8 @@ interface ChoiceListProps {
   isLarge?: boolean;
   /** Below everything else */
   children?: ReactNode;
+  /** Takes the place of the headline on a narrow page, and gets smaller as it is scrolled */
+  collapsing?: { sizes: HeaderSizes; accessory: Accessory; hasButton: boolean };
 }
 
 /** A headline and colored rows that each open a screen. */
@@ -39,9 +50,13 @@ export function ChoiceList({
   choices,
   isLarge = false,
   children,
+  collapsing,
 }: ChoiceListProps) {
   const colors = Colors[useColorScheme()];
   const { insets, window, isWide, width, paddingTop } = usePageLayout();
+  const { scrollY, onScroll } = useHeaderScroll();
+  const antics = useClockAntics(true);
+  const header = isWide ? undefined : collapsing;
 
   // The status icons of an iPhone Duo need the page behind them, not a dark row
   const rowsTop = insets.right > 0 ? belowSideStatus(isWide) : 0;
@@ -55,33 +70,45 @@ export function ChoiceList({
     </>
   );
 
-  return (
-    <ScrollView
+  const list = (
+    <Animated.ScrollView
       style={{ backgroundColor: colors.background }}
+      {...(header && {
+        onScroll,
+        scrollEventThrottle: 16,
+        snapToOffsets: [0, header.sizes.distance],
+        snapToEnd: false,
+      })}
       contentContainerStyle={[
         isWide && styles.wide,
         {
-          paddingTop: isWide ? 0 : paddingTop,
+          paddingTop: isWide || header ? 0 : paddingTop,
           paddingBottom: isWide ? 0 : insets.bottom + 24,
         },
       ]}
       contentInsetAdjustmentBehavior="never"
     >
+      {header && <HeaderSpace sizes={header.sizes} onPoke={antics.poke} />}
       <View
         style={[
           styles.heading,
           isWide
             ? { width, paddingTop }
-            : { minHeight: rowsTop - paddingTop, paddingRight: insets.right },
+            : {
+                minHeight: header ? 0 : rowsTop - paddingTop,
+                paddingRight: insets.right,
+              },
         ]}
       >
-        <Text
-          accessibilityRole="header"
-          style={[isLarge ? styles.largeHeadline : styles.headline, { color: colors.text }]}
-          maxFontSizeMultiplier={isLarge ? 1.2 : 1.4}
-        >
-          {headline}
-        </Text>
+        {!header && (
+          <Text
+            accessibilityRole="header"
+            style={[isLarge ? styles.largeHeadline : styles.headline, { color: colors.text }]}
+            maxFontSizeMultiplier={isLarge ? 1.2 : 1.4}
+          >
+            {headline}
+          </Text>
+        )}
         {intro && <Text style={[styles.words, { color: colors.text }]}>{intro}</Text>}
         {isWide && below}
       </View>
@@ -97,7 +124,24 @@ export function ChoiceList({
         ))}
       </View>
       {!isWide && <View style={[styles.below, { paddingRight: insets.right }]}>{below}</View>}
-    </ScrollView>
+    </Animated.ScrollView>
+  );
+
+  if (!header) return list;
+
+  // "Codes and tags" on two lines, which move onto one
+  const last = headline.lastIndexOf(' ');
+  return (
+    <View style={[styles.fill, { backgroundColor: colors.background }]}>
+      <CollapsingHeader
+        sizes={header.sizes}
+        scrollY={scrollY}
+        antics={antics}
+        title={[headline.slice(0, last), headline.slice(last + 1)]}
+        accessory={header.accessory}
+      />
+      {list}
+    </View>
   );
 }
 

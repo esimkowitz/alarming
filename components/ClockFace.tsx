@@ -1,7 +1,6 @@
 import { memo, useEffect, useId, useRef } from 'react';
 import Animated, {
   Easing,
-  type SharedValue,
   useAnimatedProps,
   useSharedValue,
   withTiming,
@@ -20,17 +19,12 @@ import Svg, {
 } from 'react-native-svg';
 
 import { turnTo } from '@/lib/utils/turn';
+import { type Accessory, AccessoryFace, AccessoryGear, coversEyes, type Gaze } from './ClockGear';
 
 /** How much of its square stays empty at each side, as a share of the size */
 export const CLOCK_EMPTY = { side: 0.145 };
 
 export type Mood = 'awake' | 'asleep' | 'startled' | 'oneEyeOpen' | 'winking' | 'giggling';
-
-/** Where the pupils are, from the middle of the eyes */
-export interface Gaze {
-  x: SharedValue<number>;
-  y: SharedValue<number>;
-}
 
 interface ClockFaceProps {
   mood: Mood;
@@ -40,6 +34,8 @@ interface ClockFaceProps {
   size: number;
   /** Moves the pupils of an awake face */
   gaze?: Gaze;
+  /** What he wears. With it, a `mood` other than awake is one he makes for a moment. */
+  accessory?: Accessory;
 }
 
 const LINE = '#3F2831';
@@ -68,10 +64,18 @@ export const ClockFace = memo(function ClockFace({ size, ...drawing }: ClockFace
 });
 
 /** The clock on its own, to put into another drawing. It is 1024 wide, around its center. */
-export function ClockDrawing({ mood, hour, minute, gaze }: Omit<ClockFaceProps, 'size'>) {
+export function ClockDrawing({
+  mood,
+  hour,
+  minute,
+  gaze,
+  accessory,
+}: Omit<ClockFaceProps, 'size'>) {
   // Gradients are looked up by name across everything on screen
   const id = useId();
   const fill = (name: string) => `url(#${id}${name})`;
+  /** The face that goes with what he wears, unless he is making one that can be seen with it */
+  const isThemed = accessory !== undefined && (mood === 'awake' || coversEyes(accessory));
 
   return (
     <>
@@ -150,14 +154,24 @@ export function ClockDrawing({ mood, hour, minute, gaze }: Omit<ClockFaceProps, 
         );
       })}
 
-      <Expression mood={mood} pupil={fill('pupil')} mouth={fill('mouth')} gaze={gaze} />
+      {isThemed ? (
+        <AccessoryFace accessory={accessory} gaze={gaze} />
+      ) : (
+        <Expression mood={mood} pupil={fill('pupil')} mouth={fill('mouth')} gaze={gaze} />
+      )}
 
-      <G stroke="#D93A34" strokeLinecap="round">
-        <Hand angle={minute * 6} length={150} strokeWidth={22} />
-        <Hand angle={(hour % 12) * 30 + minute / 2} length={96} strokeWidth={28} />
-      </G>
-      <Circle r={21} fill="#D93A34" />
-      <Circle r={8} fill="#FFE08A" />
+      {/* No hands on glasses, as they would look to be in front of them */}
+      {!(accessory && coversEyes(accessory)) && (
+        <>
+          <G stroke="#D93A34" strokeLinecap="round">
+            <Hand angle={minute * 6} length={150} strokeWidth={22} />
+            <Hand angle={(hour % 12) * 30 + minute / 2} length={96} strokeWidth={28} />
+          </G>
+          <Circle r={21} fill="#D93A34" />
+          <Circle r={8} fill="#FFE08A" />
+        </>
+      )}
+      {accessory && <AccessoryGear accessory={accessory} />}
     </>
   );
 }
