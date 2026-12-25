@@ -160,12 +160,17 @@ export function ClockDrawing({
         <Expression mood={mood} pupil={fill('pupil')} mouth={fill('mouth')} gaze={gaze} />
       )}
 
-      <G stroke="#D93A34" strokeLinecap="round">
-        <Hand angle={minute * 6} length={150} strokeWidth={22} />
-        <Hand angle={(hour % 12) * 30 + minute / 2} length={96} strokeWidth={28} />
-      </G>
-      <Circle r={21} fill="#D93A34" />
-      <Circle r={8} fill="#FFE08A" />
+      {/* No hands on glasses, as they would look to be in front of them */}
+      {!(accessory && coversEyes(accessory)) && (
+        <>
+          <G stroke="#D93A34" strokeLinecap="round">
+            <Hand angle={minute * 6} length={150} strokeWidth={22} />
+            <Hand angle={(hour % 12) * 30 + minute / 2} length={96} strokeWidth={28} />
+          </G>
+          <Circle r={21} fill="#D93A34" />
+          <Circle r={8} fill="#FFE08A" />
+        </>
+      )}
       {accessory && <AccessoryGear accessory={accessory} />}
     </>
   );
