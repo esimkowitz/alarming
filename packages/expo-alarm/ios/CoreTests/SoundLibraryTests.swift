@@ -69,7 +69,26 @@ import Testing
         #expect(library.playableName(sound(60)) == "tone.wav")
     }
 
-    @Test func anUnknownSoundHasNoName() {
+    /// An alarm set before an update may name a sound that the update removed.
+    @Test func aMissingSoundIsReplacedByArgon() throws {
+        try FileManager.default.copyItem(
+            at: folder.appending(path: "tone.wav"), to: folder.appending(path: "argon.wav"))
+        let gone = RingSound(source: "gone.wav", volume: 100, fadeInSeconds: 0)
+        #expect(library.playableName(gone) == "argon.wav")
+        #expect(library.playableURL(gone) == folder.appending(path: "argon.wav"))
+    }
+
+    @Test func aMissingSoundKeepsItsVolume() throws {
+        try FileManager.default.copyItem(
+            at: folder.appending(path: "tone.wav"), to: folder.appending(path: "argon.wav"))
+        let gone = RingSound(source: "gone.wav", volume: 60, fadeInSeconds: 0)
+        try library.prepare(gone)
+        #expect(library.playableName(gone) == gone.fileName)
+        let (peak, _) = try measure(gone.fileName, at: 1)
+        #expect(abs(peak - 0.5 * gone.gain(at: 0)) < 0.01)
+    }
+
+    @Test func anUnknownSoundHasNoNameWithoutArgon() {
         #expect(library.playableName(RingSound(source: "gone.wav", volume: 100, fadeInSeconds: 0)) == nil)
     }
 

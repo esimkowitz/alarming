@@ -54,7 +54,7 @@ function insertOldAlarm(
   { raw }: Opened,
   challengeType: string,
   challengeConfig: object = {},
-  soundId = 'bugle'
+  soundId = 'classic'
 ) {
   raw
     .prepare(
@@ -89,7 +89,7 @@ test('an existing alarm keeps all its other settings', async () => {
     minute: 45,
     enabled: 0,
     repeat_days: '[1,2]',
-    sound_id: 'bugle',
+    sound_id: 'classic',
     volume: 0.4,
     fade_in_seconds: 0,
     wake_check_minutes: 0,
@@ -184,6 +184,35 @@ test.each([
   expect({ ...db.raw.prepare('SELECT * FROM settings').get() }).toEqual({
     key: 'defaultSoundId',
     value: '"bell"',
+  });
+});
+
+test.each(['bugle', 'man_laughing', 'quest'])(
+  'an alarm using the removed sound %s switches to Argon',
+  async (soundId) => {
+    const db = openExisting();
+    insertOldAlarm(db, 'none', {}, soundId);
+    db.raw
+      .prepare(`INSERT INTO settings VALUES ('defaultSoundId', ?)`)
+      .run(JSON.stringify(soundId));
+
+    await db.migrate();
+
+    expect(readAlarm(db).sound_id).toBe('argon');
+    expect({ ...db.raw.prepare('SELECT * FROM settings').get() }).toEqual({
+      key: 'defaultSoundId',
+      value: '"argon"',
+    });
+  }
+);
+
+test('a new alarm row gets the default sound', async () => {
+  const db = openEmpty();
+
+  await db.migrate();
+
+  expect(columnsOf(db, 'alarms').find((column) => column.name === 'sound_id')).toMatchObject({
+    dflt_value: "'argon'",
   });
 });
 
