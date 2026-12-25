@@ -284,6 +284,7 @@ Available tasks from `Taskfile.yaml` are automatically indexed on session start 
 - `task typecheck` - Run TypeScript type checking
 - `task test` - Run unit tests
 - `task test:swift` - Test the iOS alarm rules (no simulator needed)
+- `task test:kotlin` - Test the Android alarm rules (no emulator needed)
 - `task site:dev` - Run the website on this computer
 - `task site:typecheck` / `task site:test` - Check the website's types, and run its tests with Vitest
 - `task db:migration -- --name <name>` - Create a migration after changing the schema

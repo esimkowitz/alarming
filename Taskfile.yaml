@@ -4,7 +4,7 @@ vars:
   SOUNDS_YAML: assets/sounds/sounds.yaml
   SOUNDS_GENERATED: lib/sounds.generated.ts
   SWIFT_CODE: packages/expo-alarm/Package.swift packages/expo-alarm/ios
-  KOTLIN_CODE: packages/expo-alarm/android/src/**/*.kt
+  KOTLIN_CODE: '"packages/expo-alarm/android/src/**/*.kt" "packages/expo-alarm/android/core-test/src/**/*.kt"'
   KTLINT_VERSION: 2.0.0
   KTLINT_SHA256: 863fb449dff3d682a28eef9d00efec86e7da80228a413a11d235eda7472478e5
   KTLINT: .task/ktlint-{{.KTLINT_VERSION}}.jar
@@ -229,6 +229,20 @@ tasks:
     cmds:
       - swift test
 
+  test:kotlin:
+    desc: Test the Android alarm rules (no emulator needed)
+    dir: packages/expo-alarm/android/core-test
+    cmds:
+      # Android Studio brings its own Java
+      - |
+        for home in "$JAVA_HOME" "/Applications/Android Studio.app/Contents/jbr/Contents/Home"; do
+          if "$home/bin/java" -version >/dev/null 2>&1; then
+            export JAVA_HOME="$home"
+            break
+          fi
+        done
+        ./gradlew test --console=plain
+
   doctor:
     desc: Check the project for common Expo problems
     cmds:
@@ -295,7 +309,7 @@ tasks:
       - |
         for java in "$JAVA_HOME/bin/java" java "/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/java"; do
           if "$java" -version >/dev/null 2>&1; then
-            exec "$java" -jar {{.KTLINT}} --log-level=warn {{.ARGS}} "{{.KOTLIN_CODE}}"
+            exec "$java" -jar {{.KTLINT}} --log-level=warn {{.ARGS}} {{.KOTLIN_CODE}}
           fi
         done
         echo "Checking Kotlin needs Java. Install Android Studio or a JDK." >&2

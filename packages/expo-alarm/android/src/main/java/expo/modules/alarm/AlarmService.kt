@@ -223,16 +223,7 @@ class AlarmService : Service() {
     }
 
     private fun startVibration() {
-        vibrator?.let { v ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                v.vibrate(
-                    VibrationEffect.createWaveform(VIBRATION_PATTERN, 0)
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                v.vibrate(VIBRATION_PATTERN, 0)
-            }
-        }
+        vibrator?.vibrate(VibrationEffect.createWaveform(VIBRATION_PATTERN, 0))
     }
 
     // From the notification. The app's own buttons go through AlarmScheduler, which then only silences
@@ -267,22 +258,19 @@ class AlarmService : Service() {
     }
 
     private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                "Alarms",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Alarm notifications"
-                setBypassDnd(true)
-                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-                setSound(null, null) // This service plays it
-                enableVibration(false) // And this too
-            }
-
-            val notificationManager = getSystemService(NotificationManager::class.java)
-            notificationManager.createNotificationChannel(channel)
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            "Alarms",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Alarm notifications"
+            setBypassDnd(true)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            setSound(null, null) // This service plays it
+            enableVibration(false) // And this too
         }
+
+        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
     override fun onDestroy() {

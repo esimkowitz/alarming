@@ -21,6 +21,7 @@ expo-env.d.ts
 # Expo build artifacts, except for the config plugin, which is committed
 packages/**/build
 !packages/expo-alarm/build/
+packages/**/.gradle/
 
 # Metro
 .metro-health-check*

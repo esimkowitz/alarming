@@ -60,7 +60,7 @@ jobs:
             tasks+=(lint:swift test:swift)
           fi
           if changed 'packages/expo-alarm/android/|\.editorconfig$'; then
-            tasks+=(lint:kotlin)
+            tasks+=(lint:kotlin test:kotlin)
           fi
           echo "tasks=$(jq -cn '$ARGS.positional' --args "${tasks[@]}")" | tee -a "$GITHUB_OUTPUT"
 
