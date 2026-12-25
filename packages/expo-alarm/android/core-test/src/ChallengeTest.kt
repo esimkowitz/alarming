@@ -1,0 +1,140 @@
+package expo.modules.alarm.core
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class ChallengeTest {
+    private fun started(count: Int = 1, repeats: Set<Int> = emptySet(), check: Int = 0) =
+        Alarm(plan(challenges = count, repeats = repeats, check = check)).rings().stop(0)
+
+    @Test
+    fun `progress pushes the next ring back`() {
+        val alarm = started().at(30) { extendChallenge(it) }
+        assertEquals(90, alarm.sets(Slot.FOLLOW_UP))
+        assertEquals(90, alarm.followUp)
+    }
+
+    @Test
+    fun `progress while it rings again silences it`() {
+        val alarm = started().ringsAgain(60).at(62) { extendChallenge(it) }
+
+        assertFalse(alarm.record.isRinging)
+        assertTrue(alarm.silences)
+        assertTrue(alarm.cancels(Slot.BACKUP))
+        assertEquals(122, alarm.followUp)
+    }
+
+    @Test
+    fun `there is no progress without a challenge`() {
+        assertEquals(emptyList(), Alarm(plan()).rings().at(5) { extendChallenge(it) }.effects)
+    }
+
+    @Test
+    fun `leaving the app brings the alarm back quickly`() {
+        assertEquals(15, started().leave(5).sets(Slot.FOLLOW_UP))
+    }
+
+    @Test
+    fun `leaving the app never delays the alarm`() {
+        val alarm = started().leave(55)
+        assertEquals(emptyList(), alarm.effects)
+        assertEquals(60, alarm.followUp)
+    }
+
+    /** Unlike on iOS, the sound goes on. */
+    @Test
+    fun `leaving the app while it rings changes nothing`() {
+        assertEquals(emptyList(), Alarm(plan(challenges = 1)).rings().leave(5).effects)
+        assertEquals(emptyList(), started().ringsAgain(60).leave(65).effects)
+    }
+
+    @Test
+    fun `leaving the app otherwise does nothing`() {
+        assertEquals(emptyList(), Alarm(plan()).rings().snooze(0).leave(5).effects)
+        assertEquals(emptyList(), started(check = 5).solve(30).leave(60).effects)
+    }
+
+    @Test
+    fun `coming back gives the full time again, but does not silence a ring`() {
+        assertEquals(68, started().leave(5).at(8) { returnToApp(it) }.followUp)
+
+        val ringing = started().leave(5).ringsAgain(15).at(20) { returnToApp(it) }
+        assertEquals(emptyList(), ringing.effects)
+        assertTrue(ringing.record.isRinging)
+    }
+
+    @Test
+    fun `finishing the only one ends the alarm`() {
+        val alarm = started().solve(30)
+
+        assertEquals(AlarmPhase.FINISHED, alarm.phase)
+        assertNull(alarm.followUp)
+        assertTrue(alarm.cancels(Slot.FOLLOW_UP))
+        // The sound may have gone on during the challenge
+        assertTrue(alarm.silences)
+    }
+
+    @Test
+    fun `finishing keeps a repeating alarm`() {
+        val alarm = started(repeats = everyDay).solve(30)
+
+        assertEquals(AlarmPhase.IDLE, alarm.phase)
+        assertEquals(DAY, alarm.main)
+        assertFalse(alarm.cancels(Slot.MAIN))
+    }
+
+    @Test
+    fun `finishing one starts the next with the full time`() {
+        val alarm = started(3).solve(30)
+
+        assertEquals(AlarmPhase.CHALLENGE, alarm.phase)
+        assertEquals(1, alarm.record.challengesDone)
+        assertEquals(90, alarm.followUp)
+        assertFalse(alarm.silences)
+    }
+
+    @Test
+    fun `only the last one ends the alarm`() {
+        val alarm = started(3).solve(10, 0).solve(20, 1)
+        assertEquals(AlarmPhase.CHALLENGE, alarm.phase)
+        assertEquals(AlarmPhase.FINISHED, alarm.solve(30, 2).phase)
+    }
+
+    /** Tapping twice on the last answer must not skip the next challenge. */
+    @Test
+    fun `finishing the same one twice counts once`() {
+        val alarm = started(3).solve(10)
+        val before = alarm.record
+
+        assertEquals(emptyList(), alarm.solve(10).effects)
+        assertEquals(before, alarm.record)
+    }
+
+    @Test
+    fun `finished ones stay finished when the alarm rings again`() {
+        val alarm = started(3).solve(10).leave(15).ringsAgain(25).stop(30)
+
+        assertEquals(AlarmPhase.CHALLENGE, alarm.phase)
+        assertEquals(1, alarm.record.challengesDone)
+    }
+
+    @Test
+    fun `nothing can be finished before stop`() {
+        val alarm = Alarm(plan(challenges = 1)).rings().solve(5)
+        assertEquals(emptyList(), alarm.effects)
+        assertEquals(AlarmPhase.IDLE, alarm.phase)
+    }
+
+    @Test
+    fun `the last answer still counts if the alarm has just started to ring again`() {
+        val alarm = started().ringsAgain(60).solve(60)
+
+        assertEquals(AlarmPhase.FINISHED, alarm.phase)
+        assertFalse(alarm.record.isRinging)
+        assertTrue(alarm.silences)
+        assertTrue(alarm.cancels(Slot.BACKUP))
+    }
+}

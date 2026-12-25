@@ -114,7 +114,21 @@ not in the wake log.
 Always schedule the next ring before silencing the current one, so a failure never leaves an alarm
 silent. Every ring also has a backup a minute later, because locking an unlocked phone cuts an alarm's
 sound without telling the app. `lib/scheduling/useAlarmRouting.ios.ts` opens the screen for the state the engine reports.
-On Android, JavaScript still keeps track of this itself, in `lib/scheduling/androidSession.ts`. An
+
+### Android Alarm Engine
+
+The same rules are written in Kotlin in `packages/expo-alarm/android/src/main/java/expo/modules/alarm/core/`,
+without Android imports, so change both. Test them with `task test:kotlin`. **The app does not use them yet.** They
+differ from iOS in a few places:
+
+- Android says when an alarm rings (`due`), so nothing has to find missed rings later.
+- A ring that nobody answers ends after 15 minutes. Its backup checks every minute that it still sounds.
+- Leaving the app while it rings changes nothing, since the sound goes on.
+- `restore` sets everything again after a restart, or when the time zone changes.
+
+A new field in `AlarmPlan` or `AlarmRecord` needs a default in `AlarmJson.kt`, for alarms that are already saved.
+
+Until the app uses them, JavaScript keeps track of this itself, in `lib/scheduling/androidSession.ts`. An
 event can come before anything listens, and Android may start all screens again at any time. So at the
 start the app asks which alarm is ringing (`getRingingAlarmId`) or waiting for its challenge, and goes on
 from there.

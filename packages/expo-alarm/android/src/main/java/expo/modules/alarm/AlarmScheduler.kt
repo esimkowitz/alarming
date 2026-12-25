@@ -7,6 +7,7 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import android.util.Log
+import expo.modules.alarm.core.WakeEvent
 import expo.modules.kotlin.Promise
 import java.util.Calendar
 

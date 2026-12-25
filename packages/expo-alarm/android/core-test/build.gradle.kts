@@ -11,6 +11,8 @@ repositories {
 }
 
 dependencies {
+    // The same version as in ../build.gradle
+    implementation("com.google.code.gson:gson:2.13.2")
     testImplementation(kotlin("test"))
 }
 
