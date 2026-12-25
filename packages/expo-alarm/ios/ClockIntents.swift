@@ -1,6 +1,5 @@
 // Apple's `clock` schema, which lets Siri take a request such as "create an alarm at 7:30 in
-// Alarming". Without it, Siri sends such a request to Apple's Clock. Xcode 26 cannot build it.
-#if compiler(>=6.4)
+// Alarming". Without it, Siri sends such a request to Apple's Clock. Needs Xcode 27.
 import AppIntents
 import Foundation
 
@@ -226,4 +225,3 @@ public struct ClockDismissAlarmIntent {
         return .result(value: value, dialog: "Finish it in the app, or it rings again.")
     }
 }
-#endif

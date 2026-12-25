@@ -44,7 +44,7 @@ jobs:
   build:
     name: Build and upload to TestFlight
     needs: [tag, checks]
-    runs-on: macos-latest # needs Xcode 26 or later for iOS 26.1
+    runs-on: xcode-27 # macos-latest has Xcode 26, without the iOS 27 SDK that the Siri actions need
     timeout-minutes: 90
     env:
       RELEASE_TAG: ${{ github.event.release.tag_name }}
