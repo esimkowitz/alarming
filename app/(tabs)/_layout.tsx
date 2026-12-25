@@ -15,7 +15,7 @@ export default function TabLayout() {
   return (
     <PageLayer name="(tabs)">
       <NativeTabs
-        minimizeBehavior="onScrollDown"
+        minimizeBehavior="never"
         tintColor={colors.tint}
         // Without these, Android takes its colors from the wallpaper
         {...(Platform.OS === 'android' && {
