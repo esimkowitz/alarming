@@ -12,8 +12,4 @@ extension WidgetSnapshot {
   var dates: [Date] {
     [.now] + rings.map(\.at).filter { $0 > .now }.prefix(20)
   }
-
-  func next(after date: Date) -> Ring? {
-    rings.first { $0.at > date }
-  }
 }

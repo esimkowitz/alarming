@@ -5,6 +5,7 @@ import WidgetKit
 struct AlarmingWidgets: WidgetBundle {
   var body: some Widget {
     NextAlarmWidget()
+    NextAlarmCountdownWidget()
     StreakWidget()
     CountdownActivity()
     AlarmControl()
