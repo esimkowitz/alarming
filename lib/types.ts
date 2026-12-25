@@ -20,7 +20,8 @@ export type FallbackReason =
   | 'nfcOff'
   | 'noTagLeft'
   | 'screenReader' // The maze cannot be seen
-  | 'cannotDrag';
+  | 'cannotDrag'
+  | 'cannotType';
 
 /** How a challenge was solved, for the wake log */
 export interface ChallengeResult {
