@@ -1,6 +1,7 @@
 import { memo, useEffect, useId, useRef } from 'react';
 import Animated, {
   Easing,
+  type SharedValue,
   useAnimatedProps,
   useSharedValue,
   withTiming,
@@ -23,7 +24,13 @@ import { turnTo } from '@/lib/utils/turn';
 /** How much of its square stays empty at each side, as a share of the size */
 export const CLOCK_EMPTY = { side: 0.145 };
 
-export type Mood = 'awake' | 'asleep' | 'startled' | 'oneEyeOpen';
+export type Mood = 'awake' | 'asleep' | 'startled' | 'oneEyeOpen' | 'winking' | 'giggling';
+
+/** Where the pupils are, from the middle of the eyes */
+export interface Gaze {
+  x: SharedValue<number>;
+  y: SharedValue<number>;
+}
 
 interface ClockFaceProps {
   mood: Mood;
@@ -31,6 +38,8 @@ interface ClockFaceProps {
   hour: number;
   minute: number;
   size: number;
+  /** Moves the pupils of an awake face */
+  gaze?: Gaze;
 }
 
 const LINE = '#3F2831';
@@ -59,7 +68,7 @@ export const ClockFace = memo(function ClockFace({ size, ...drawing }: ClockFace
 });
 
 /** The clock on its own, to put into another drawing. It is 1024 wide, around its center. */
-export function ClockDrawing({ mood, hour, minute }: Omit<ClockFaceProps, 'size'>) {
+export function ClockDrawing({ mood, hour, minute, gaze }: Omit<ClockFaceProps, 'size'>) {
   // Gradients are looked up by name across everything on screen
   const id = useId();
   const fill = (name: string) => `url(#${id}${name})`;
@@ -141,7 +150,7 @@ export function ClockDrawing({ mood, hour, minute }: Omit<ClockFaceProps, 'size'
         );
       })}
 
-      <Expression mood={mood} pupil={fill('pupil')} mouth={fill('mouth')} />
+      <Expression mood={mood} pupil={fill('pupil')} mouth={fill('mouth')} gaze={gaze} />
 
       <G stroke="#D93A34" strokeLinecap="round">
         <Hand angle={minute * 6} length={150} strokeWidth={22} />
@@ -224,7 +233,24 @@ function Ghost({ side }: { side: -1 | 1 }) {
   );
 }
 
-function Expression({ mood, pupil, mouth }: { mood: Mood; pupil: string; mouth: string }) {
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
+function LookingPupil({ x, fill, gaze }: { x: number; fill: string; gaze: Gaze }) {
+  const moved = useAnimatedProps(() => ({ cx: x + gaze.x.get(), cy: -52 + gaze.y.get() }));
+  return <AnimatedCircle r={38} fill={fill} animatedProps={moved} />;
+}
+
+function Expression({
+  mood,
+  pupil,
+  mouth,
+  gaze,
+}: {
+  mood: Mood;
+  pupil: string;
+  mouth: string;
+  gaze?: Gaze;
+}) {
   const eye = (x: number, pupilX: number, pupilY: number) => (
     <>
       <Circle cx={x} cy={-38} r={84} fill="#fff" />
@@ -239,10 +265,38 @@ function Expression({ mood, pupil, mouth }: { mood: Mood; pupil: string; mouth: 
     case 'awake':
       return (
         <>
-          {eye(-98, -98, -52)}
-          {eye(98, 98, -52)}
+          {gaze ? (
+            <>
+              <Circle cx={-98} cy={-38} r={84} fill="#fff" />
+              <Circle cx={98} cy={-38} r={84} fill="#fff" />
+              <LookingPupil x={-98} fill={pupil} gaze={gaze} />
+              <LookingPupil x={98} fill={pupil} gaze={gaze} />
+            </>
+          ) : (
+            <>
+              {eye(-98, -98, -52)}
+              {eye(98, 98, -52)}
+            </>
+          )}
           {line('M-150-148Q-98-176-52-150M150-148Q98-176 52-150')}
           {line('M-70 118Q0 186 70 118', 22)}
+        </>
+      );
+    case 'winking':
+      return (
+        <>
+          {eye(-98, -98, -52)}
+          {line('M38-28Q98-84 158-28')}
+          {line('M-150-148Q-98-176-52-150M52-128Q104-140 150-118')}
+          {line('M-80 112Q10 196 90 104', 22)}
+        </>
+      );
+    case 'giggling':
+      return (
+        <>
+          {line('M-158-28Q-98-84-38-28M38-28Q98-84 158-28')}
+          {line('M-150-152Q-98-182-52-154M150-152Q98-182 52-154')}
+          <Path d="M-86 108Q0 128 86 108Q70 206 0 208Q-70 206-86 108Z" fill={mouth} />
         </>
       );
     case 'asleep':

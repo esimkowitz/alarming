@@ -1,19 +1,15 @@
 import * as Haptics from 'expo-haptics';
 import { useRef } from 'react';
-import {
-  FlatList,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
-import { type SharedValue, useAnimatedReaction } from 'react-native-reanimated';
+import Animated, {
+  type ScrollHandlerProcessed,
+  type SharedValue,
+  useAnimatedReaction,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -37,8 +33,11 @@ const TRASH_PATH = 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h
 interface AlarmListProps {
   alarms: Alarm[];
   now: Date;
-  /** Scrolls with the alarms */
+  /** Scrolls with the alarms, under the header that lies over the list, and takes its room */
   header: React.ReactElement;
+  /** How far the list scrolls to make that header small. It never rests in between. */
+  collapseDistance: number;
+  onScroll: ScrollHandlerProcessed<Record<string, unknown>>;
   /** Room below the last alarm, so that it scrolls clear of what covers the page */
   bottomPadding: number;
   onToggle: (id: string) => void;
@@ -51,17 +50,28 @@ interface AlarmListProps {
  * high as the row, and a long swipe asks to delete at once. On Android it is Material's swipe to
  * dismiss.
  */
-export function AlarmList({ alarms, header, bottomPadding, ...row }: AlarmListProps) {
+export function AlarmList({
+  alarms,
+  header,
+  collapseDistance,
+  onScroll,
+  bottomPadding,
+  ...row
+}: AlarmListProps) {
   /** The one row that is open, so that opening another closes it */
   const openRowRef = useRef<SwipeableMethods>(null);
 
   return (
     <GestureHandlerRootView style={styles.list}>
-      <FlatList
+      <Animated.FlatList
         data={alarms}
         keyExtractor={(alarm) => alarm.id}
         renderItem={({ item }) => <SwipeableBand alarm={item} openRowRef={openRowRef} {...row} />}
         ListHeaderComponent={header}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        snapToOffsets={[0, collapseDistance]}
+        snapToEnd={false}
         contentInsetAdjustmentBehavior="never"
         contentContainerStyle={{ paddingBottom: bottomPadding }}
       />
