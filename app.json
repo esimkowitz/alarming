@@ -134,6 +134,7 @@
           "includeNdefEntitlement": false
         }
       ],
+      "@bacons/apple-targets",
       "expo-router",
       "expo-asset"
     ],

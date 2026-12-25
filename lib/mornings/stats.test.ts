@@ -1,5 +1,5 @@
 import type { WakeLogRow } from '../db/schema';
-import { monthCells, streaks, toDays, toMornings, usualTime } from './stats';
+import { monthCells, streaks, toDays, toMornings, usualTime, widgetStreak } from './stats';
 import { morning } from './testLog';
 
 const up = (date: number) => morning(date, ['7:00 rang', '7:04 up']);
@@ -78,4 +78,25 @@ test('a month starts on its weekday, with Monday first', () => {
   // 1 December 2026 is a Tuesday
   expect(cells.slice(0, 3)).toEqual([null, '2026-12-01', '2026-12-02']);
   expect(cells.at(-1)).toBe('2026-12-31');
+});
+
+describe('the streak for a widget', () => {
+  const open = morning(3, ['7:00 rang', '7:01 snoozed']);
+
+  test('says which day it was last counted', () => {
+    expect(widgetStreak(daysOf(up(1), up(2)))).toEqual({
+      current: 2,
+      longest: 2,
+      day: '2026-12-02',
+      dayUp: true,
+    });
+  });
+
+  test('leaves out a morning that is not over', () => {
+    expect(widgetStreak(daysOf(up(1), open))).toMatchObject({ day: '2026-12-01' });
+  });
+
+  test('is empty without mornings', () => {
+    expect(widgetStreak(daysOf())).toEqual({ current: 0, longest: 0, day: null, dayUp: false });
+  });
 });

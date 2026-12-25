@@ -6,13 +6,14 @@ public class ExpoAlarmModule: Module {
     public func definition() -> ModuleDefinition {
         Name("ExpoAlarm")
 
-        Events("onSessionChange")
+        Events("onSessionChange", "onAlarmSwitch")
 
         OnCreate { [weak self] in
             Task { @MainActor in
                 AlarmEngine.shared.onSessionChange = { [weak self] session in
                     self?.sendEvent("onSessionChange", ["session": session?.dictionary as Any])
                 }
+                AlarmEngine.shared.onSwitch = { [weak self] in self?.sendEvent("onAlarmSwitch", [:]) }
             }
         }
 
@@ -25,7 +26,7 @@ public class ExpoAlarmModule: Module {
         }
 
         AsyncFunction("scheduleAlarm") { (config: AlarmConfigRecord) in
-            try await AlarmEngine.shared.set(config.plan)
+            try await AlarmEngine.shared.save(config.entry)
         }
 
         AsyncFunction("cancelAlarm") { (id: String) in
@@ -33,7 +34,19 @@ public class ExpoAlarmModule: Module {
         }
 
         AsyncFunction("syncAlarms") { (configs: [AlarmConfigRecord]) -> [String] in
-            try await AlarmEngine.shared.sync(configs.map(\.plan))
+            try await AlarmEngine.shared.sync(configs.map(\.entry))
+        }
+
+        AsyncFunction("getSwitches") { () -> [String: Bool] in
+            await AlarmEngine.shared.switches
+        }
+
+        AsyncFunction("switchesSaved") { (switches: [String: Bool]) in
+            await AlarmEngine.shared.switchesSaved(switches)
+        }
+
+        AsyncFunction("setStreak") { (streak: StreakRecord) in
+            await AlarmEngine.shared.setStreak(streak.streak)
         }
 
         AsyncFunction("startTestAlarm") { (config: AlarmConfigRecord) in

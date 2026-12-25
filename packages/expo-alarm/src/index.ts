@@ -6,6 +6,7 @@ import type {
   MotionResult,
   MotionStatus,
   ScreenAccess,
+  StreakSnapshot,
   WakeEvent,
 } from './ExpoAlarm.types';
 
@@ -13,6 +14,7 @@ export * from './ExpoAlarm.types';
 
 type ExpoAlarmEvents = {
   onSessionChange: (event: { session: AlarmSession | null }) => void;
+  onAlarmSwitch: () => void;
 };
 
 interface ExpoAlarmModuleType {
@@ -30,6 +32,9 @@ interface ExpoAlarmModuleType {
   confirmAwake(id: string): Promise<void>;
   getSession(): Promise<AlarmSession | null>;
   // iOS
+  getSwitches(): Promise<Record<string, boolean>>;
+  switchesSaved(switches: Record<string, boolean>): Promise<void>;
+  setStreak(streak: StreakSnapshot): Promise<void>;
   startTestAlarm(config: Pick<AlarmConfig, 'label' | 'soundId' | 'volume'>): Promise<void>;
   stopTestAlarm(): Promise<void>;
   getSoundUri(soundId: string): string | null;
@@ -68,24 +73,29 @@ export async function requestAuthorization(): Promise<AuthorizationStatus> {
 
 // MARK: Setting alarms
 
-/** Set an alarm, replacing any earlier one with the same ID. Starts it fresh. */
+/**
+ * Set an alarm, replacing any earlier one with the same ID, and start it fresh. One that is off is
+ * cancelled, and iOS keeps it for Control Center to switch on.
+ */
 export async function scheduleAlarm(config: AlarmConfig): Promise<void> {
+  if (!isIOS && !config.enabled) return ExpoAlarmModule.cancelAlarm(config.id);
   return ExpoAlarmModule.scheduleAlarm(config);
 }
 
+/** Cancel an alarm and forget it, because the user deleted it. */
 export async function cancelAlarm(id: string): Promise<void> {
   return ExpoAlarmModule.cancelAlarm(id);
 }
 
 /**
- * Bring the system in line with these alarms, which should be all the enabled ones.
+ * Bring the system in line with these alarms, which should be all of them.
  *
  * Leaves an alarm that is ringing, snoozed or in a challenge alone, unless it was changed.
  *
  * @returns The IDs of one-time alarms that are done and should be switched off.
  */
 export async function syncAlarms(configs: AlarmConfig[]): Promise<string[]> {
-  return ExpoAlarmModule.syncAlarms(configs);
+  return ExpoAlarmModule.syncAlarms(isIOS ? configs : configs.filter(({ enabled }) => enabled));
 }
 
 /**
@@ -169,6 +179,25 @@ export async function startTestAlarm(
 /** Does nothing if there is no test. */
 export async function stopTestAlarm(): Promise<void> {
   return ExpoAlarmModule.stopTestAlarm();
+}
+
+/** Alarms switched on or off outside the app, by ID, until `switchesSaved`. */
+export async function getSwitches(): Promise<Record<string, boolean>> {
+  return isIOS ? ExpoAlarmModule.getSwitches() : {};
+}
+
+export async function switchesSaved(switches: Record<string, boolean>): Promise<void> {
+  if (isIOS) await ExpoAlarmModule.switchesSaved(switches);
+}
+
+/** An alarm was switched outside the app, while the app is open. Never happens on Android. */
+export function addSwitchListener(callback: () => void): EventSubscription {
+  return ExpoAlarmModule.addListener('onAlarmSwitch', callback);
+}
+
+/** For the streak widget. */
+export async function setStreak(streak: StreakSnapshot): Promise<void> {
+  if (isIOS) await ExpoAlarmModule.setStreak(streak);
 }
 
 // MARK: Motion

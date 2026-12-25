@@ -3,6 +3,7 @@ import {
   exportOptions,
   findArchiveProblems,
   findProblems,
+  signingSettings,
   type ReleaseState,
 } from './checks';
 
@@ -49,6 +50,12 @@ const archive = {
   build: '87',
   appGroups: ['group.app.alarming'],
   sounds: 48,
+  widgets: {
+    bundleId: 'app.alarming.widget',
+    version: '1.0.0',
+    build: '87',
+    appGroups: ['group.app.alarming'],
+  },
 };
 
 test('the archive must be the app that was asked for', () => {
@@ -66,10 +73,29 @@ test('the app holds every sound file, and a copy for each old name of a removed 
   expect(countBundledSounds(45, [['expo-alarm', {}]])).toBe(45);
 });
 
+/** Apple rejects an extension whose version differs, and it reads nothing without the group. */
+test('the archive must have the widgets, with the version and group of the app', () => {
+  expect(findArchiveProblems({ ...archive, widgets: null }, archive)).toHaveLength(1);
+  expect(
+    findArchiveProblems({ ...archive, widgets: { ...archive.widgets, build: '1' } }, archive)
+  ).toHaveLength(1);
+});
+
+test('each target is signed with its own profile', () => {
+  expect(signingSettings('TEAM', 'Distribution', { Alarming: 'App', widgets: 'Widgets' })).toEqual([
+    'CODE_SIGN_STYLE=Manual',
+    'DEVELOPMENT_TEAM=TEAM',
+    'CODE_SIGN_IDENTITY=Distribution',
+    'PROVISIONING_PROFILE_SPECIFIER=$(PROFILE_$(TARGET_NAME))',
+    'PROFILE_Alarming=App',
+    'PROFILE_widgets=Widgets',
+  ]);
+});
+
 test('the export uploads to App Store Connect and leaves the build number alone', () => {
   const options = exportOptions(
     'TEAM',
-    'Alarming App Store',
+    { 'app.alarming': 'Alarming App Store', 'app.alarming.widget': 'Widgets App Store' },
     'iPhone Distribution: Someone (TEAM)'
   );
 
@@ -79,4 +105,5 @@ test('the export uploads to App Store Connect and leaves the build number alone'
   expect(options).toContain('<key>manageAppVersionAndBuildNumber</key><false/>');
   expect(options).toContain('<key>signingStyle</key><string>manual</string>');
   expect(options).toContain('<key>app.alarming</key><string>Alarming App Store</string>');
+  expect(options).toContain('<key>app.alarming.widget</key><string>Widgets App Store</string>');
 });

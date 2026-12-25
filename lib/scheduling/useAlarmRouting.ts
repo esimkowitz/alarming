@@ -1,4 +1,4 @@
-import { addSessionListener, getSession, type AlarmSession } from 'expo-alarm';
+import { addSessionListener, addSwitchListener, getSession, type AlarmSession } from 'expo-alarm';
 import { usePathname, useRouter } from 'expo-router';
 import { useEffect, useEffectEvent } from 'react';
 import { AppState } from 'react-native';
@@ -39,6 +39,7 @@ export function useAlarmRouting(ready: boolean): void {
   });
 
   const refresh = useEffectEvent(async () => {
+    await useAlarmsStore.getState().importSwitches();
     const { alarms, switchOff } = useAlarmsStore.getState();
     switchOff(await syncAlarms(alarms));
     show(await getSession());
@@ -61,11 +62,15 @@ export function useAlarmRouting(ready: boolean): void {
       if (next?.alarmId !== before || !next) refresh().catch(console.error);
       else useMorningsStore.getState().importLog().catch(console.error);
     });
+    const switched = addSwitchListener(() => {
+      useAlarmsStore.getState().importSwitches().catch(console.error);
+    });
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'active') comeBack().catch(console.error);
     });
     return () => {
       session.remove();
+      switched.remove();
       appState.remove();
     };
   }, [ready]);

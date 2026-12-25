@@ -1,12 +1,22 @@
 import Constants from 'expo-constants';
 import * as ExpoAlarm from 'expo-alarm';
 import { Alert, Linking, Platform } from 'react-native';
-import type { Alarm } from '../types';
+import { CHALLENGE_INFO } from '../challenges/info';
+import { NEW_ALARM, type Alarm } from '../types';
+
+/** What widgets call an alarm: its name, or what stops it if nobody named it. */
+function titleOf({ label, challenges }: Alarm): string {
+  const name = label.trim();
+  if (name && name !== NEW_ALARM.label) return name;
+  return challenges.map(({ type }) => CHALLENGE_INFO[type].name).join(', ') || NEW_ALARM.label;
+}
 
 /** How the native side sees an alarm. */
 function toConfig(alarm: Alarm): ExpoAlarm.AlarmConfig {
   return {
     id: alarm.id,
+    enabled: alarm.enabled,
+    title: titleOf(alarm),
     schedule: {
       hour: alarm.hour,
       minute: alarm.minute,
@@ -25,15 +35,13 @@ function toConfig(alarm: Alarm): ExpoAlarm.AlarmConfig {
 }
 
 /**
- * Set or cancel an alarm to match its `enabled` switch. Tells the user if that fails.
+ * Set an alarm, or switch it off, to match its `enabled` switch. Tells the user if that fails.
  *
  * @returns Whether it worked. If not, the alarm must not look like it is set.
  */
 export async function applyAlarm(alarm: Alarm): Promise<boolean> {
   try {
-    await (alarm.enabled
-      ? ExpoAlarm.scheduleAlarm(toConfig(alarm))
-      : ExpoAlarm.cancelAlarm(alarm.id));
+    await ExpoAlarm.scheduleAlarm(toConfig(alarm));
     if (alarm.enabled) warnIfWeak().catch(console.error);
     return true;
   } catch (error) {
@@ -149,7 +157,7 @@ export async function syncAlarms(alarms: Alarm[]): Promise<string[]> {
   const enabled = alarms.filter((alarm) => alarm.enabled);
   try {
     const status = await ExpoAlarm.requestAuthorization();
-    if (status === 'authorized') return await ExpoAlarm.syncAlarms(enabled.map(toConfig));
+    if (status === 'authorized') return await ExpoAlarm.syncAlarms(alarms.map(toConfig));
 
     if (status === 'denied' && enabled.length > 0) {
       askForPermission('Your alarms won’t ring', ' to turn them back on.');

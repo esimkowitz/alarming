@@ -1,14 +1,5 @@
 import { memo } from 'react';
-import {
-  ActionSheetIOS,
-  Alert,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Text as SvgText } from 'react-native-svg';
 
@@ -20,6 +11,7 @@ import { describeDays } from '@/lib/utils/nextAlarm';
 import { formatTime, splitTime } from '@/lib/utils/time';
 import { BellSwitch } from './BellSwitch';
 import { ChallengeIcon } from './ChallengeIcon';
+import { confirmDeleteAlarm } from './confirmDeleteAlarm';
 import { useColorScheme } from './useColorScheme';
 
 const TIME_SIZE = 58;
@@ -67,24 +59,7 @@ export const AlarmBand = memo(function AlarmBand({
   const { time, period } = splitTime(alarm.hour, alarm.minute);
   const challenges = alarm.challenges.map(({ type }) => CHALLENGE_NAMES[type]).join(', then ');
 
-  const confirmDelete = () => {
-    if (Platform.OS === 'ios') {
-      ActionSheetIOS.showActionSheetWithOptions(
-        {
-          options: ['Cancel', 'Delete'],
-          destructiveButtonIndex: 1,
-          cancelButtonIndex: 0,
-          title: alarm.label,
-        },
-        (index) => index === 1 && onDelete(alarm.id)
-      );
-    } else {
-      Alert.alert(alarm.label, 'What would you like to do?', [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => onDelete(alarm.id) },
-      ]);
-    }
-  };
+  const confirmDelete = () => confirmDeleteAlarm(alarm, () => onDelete(alarm.id));
 
   return (
     <View style={[styles.band, { backgroundColor: background, paddingRight: insets.right + 18 }]}>

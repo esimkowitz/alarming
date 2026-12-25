@@ -126,8 +126,8 @@ anything. Add `--write` to set it in `app.json`.
    yourself as a required reviewer.
 5. Add the App Store Connect and signing secrets to the repository: `ASC_KEY_ID`, `ASC_ISSUER_ID`,
    `ASC_KEY_P8` (the key file, base64), `IOS_DIST_P12` (the distribution certificate, base64),
-   `IOS_DIST_P12_PASSWORD` and `IOS_PROFILE` (the App Store profile for `app.alarming`, base64).
-   For example:
+   `IOS_DIST_P12_PASSWORD`, `IOS_PROFILE` (the App Store profile for `app.alarming`, base64) and
+   `IOS_WIDGETS_PROFILE` (the one for `app.alarming.widget`). For example:
 
    ```bash
    base64 -i ~/.appstoreconnect/AuthKey_XXXXXXXXXX.p8 | gh secret set ASC_KEY_P8
@@ -145,6 +145,13 @@ anything. Add `--write` to set it in `app.json`.
    xcodebuild -workspace ios/AlarmingDev.xcworkspace -scheme AlarmingDev \
      -destination id=<iPhone ID> -allowProvisioningUpdates build
    ```
+
+7. The widgets are an extension with its own bundle ID. Register `app.alarming.widget` with the
+   App Groups capability and `group.app.alarming`, create its App Store profile, and set it as
+   `IOS_WIDGETS_PROFILE`.
+
+   For `task ios:device`, Xcode can register `app.alarming.dev.widget` itself, with the command
+   above.
 
 The key can publish the app, so treat it like a password. Keep the file outside this project.
 

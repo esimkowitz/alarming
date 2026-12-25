@@ -21,6 +21,9 @@ struct AlarmConfigRecord: Record {
     @Field var fadeInSeconds: Int?
     @Field var soundInChallenge: Bool?
     @Field var wakeCheckMinutes: Int?
+    @Field var enabled: Bool?
+    /// What widgets call it: its name, or what stops it
+    @Field var title: String?
 
     var plan: AlarmPlan {
         AlarmPlan(
@@ -31,4 +34,18 @@ struct AlarmConfigRecord: Record {
             volume: Int(((volume ?? 1) * 100).rounded()), fadeInSeconds: fadeInSeconds ?? 0,
             soundInChallenge: soundInChallenge ?? false, wakeCheckMinutes: wakeCheckMinutes ?? 0)
     }
+
+    var entry: BookEntry {
+        BookEntry(plan: plan, title: title ?? plan.label, isOn: enabled ?? true)
+    }
+}
+
+/// Maps to the TypeScript `StreakSnapshot`.
+struct StreakRecord: Record {
+    @Field var current: Int = 0
+    @Field var longest: Int = 0
+    @Field var day: String?
+    @Field var dayUp: Bool = false
+
+    var streak: Streak { Streak(current: current, longest: longest, day: day, dayUp: dayUp) }
 }
