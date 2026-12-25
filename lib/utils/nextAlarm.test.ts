@@ -56,3 +56,30 @@ test('a one-time alarm says when, and one that is off says so', () => {
   expect(describeDays(alarm(7, 0), NOW)).toBe('tomorrow');
   expect(describeDays(alarm(7, 0, [1], false), NOW)).toBe('off');
 });
+
+describe('a snoozed alarm', () => {
+  const named = (id: string, ...rest: Parameters<typeof alarm>) => ({ id, ...alarm(...rest) });
+  const until = (minutes: number) => NOW.getTime() + minutes * 60_000;
+
+  test('is next when it rings again before any schedule', () => {
+    const [work, other] = [named('work', 21, 35), named('other', 22, 0)];
+
+    const next = nextAlarm([work, other], NOW, [{ alarmId: 'work', until: until(9) }]);
+
+    expect(next).toEqual({ alarm: work, at: new Date(until(9)) });
+  });
+
+  test('is not next when another alarm rings sooner', () => {
+    const [work, other] = [named('work', 21, 35), named('other', 21, 45)];
+
+    const next = nextAlarm([work, other], NOW, [{ alarmId: 'work', until: until(9) }]);
+
+    expect(next?.alarm).toBe(other);
+  });
+
+  test('counts by its schedule again once the snooze is over', () => {
+    const next = nextAlarm([named('work', 21, 35)], NOW, [{ alarmId: 'work', until: until(0) }]);
+
+    expect(next?.at).toEqual(new Date(2026, 11, 23, 21, 35));
+  });
+});
