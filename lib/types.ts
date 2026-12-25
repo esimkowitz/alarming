@@ -64,6 +64,7 @@ export interface AppSettings {
   defaultVolume: number;
   defaultFadeInSeconds: number;
   defaultWakeCheckMinutes: number;
+  hasSeenWelcome: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -75,6 +76,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultVolume: 1,
   defaultFadeInSeconds: 0,
   defaultWakeCheckMinutes: 0,
+  hasSeenWelcome: false,
 };
 
 /** The parts of an alarm the editor can change */

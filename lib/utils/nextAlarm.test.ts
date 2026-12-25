@@ -1,4 +1,4 @@
-import { describeDays, describeWait, nextAlarm, nextRing } from './nextAlarm';
+import { describeDay, describeDays, describeWait, nextAlarm, nextRing } from './nextAlarm';
 
 /** Tuesday 22 December 2026, 21:40 */
 const NOW = new Date(2026, 11, 22, 21, 40);
@@ -82,4 +82,15 @@ describe('a snoozed alarm', () => {
 
     expect(next?.at).toEqual(new Date(2026, 11, 23, 21, 35));
   });
+});
+
+test.each([
+  [22, 'today'],
+  [23, 'tomorrow'],
+  [24, 'Thursday'],
+  [28, 'Monday'],
+  // Also a Tuesday
+  [29, 'next Tuesday'],
+])('December %i is %s', (day, name) => {
+  expect(describeDay(new Date(2026, 11, day, 23, 0), NOW)).toBe(name);
 });
