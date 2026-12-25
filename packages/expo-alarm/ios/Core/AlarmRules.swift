@@ -124,6 +124,33 @@ struct AlarmRules {
         [.cancel(record.mainID)] + cancelPending(record) + log(record, .switchedOff)
     }
 
+    // MARK: - Outside the app
+
+    /// A switch outside the app must never be a way out of a morning: not while the alarm rings, is
+    /// snoozed, waits for its challenge or has yet to ask whether the user is awake.
+    func canSwitchOff(_ record: AlarmRecord, ringing: Bool) -> Bool {
+        !ringing && (record.phase == .idle || record.phase == .finished)
+    }
+
+    /// When the alarm rings from now on, soonest first, for a widget to count down to.
+    func upcomingRings(_ record: AlarmRecord, limit: Int) -> [Date] {
+        guard record.phase != .finished else { return [] }
+        var rings: [Date] = []
+        if record.phase == .snoozed, let followUp = record.followUp, followUp.at > now {
+            rings.append(followUp.at)
+        }
+        if record.isOneTime {
+            if record.mainDue > now { rings.append(record.mainDue) }
+        } else {
+            var last = now
+            while rings.count < limit, let due = nextDue(record.plan, after: last) {
+                rings.append(due)
+                last = due
+            }
+        }
+        return Array(rings.sorted().prefix(limit))
+    }
+
     // MARK: - Opening the app
 
     struct SyncResult {

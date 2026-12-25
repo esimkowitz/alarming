@@ -1,0 +1,1 @@
+../../packages/expo-alarm/ios/Shared/AlarmDetails.swift

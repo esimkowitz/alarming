@@ -31,12 +31,34 @@ beforeEach(() => {
   jest.mocked(requestAuthorization).mockResolvedValue('authorized');
 });
 
-test('only alarms that are on are passed to the system', async () => {
+test('every alarm is passed to the system, so that one that is off can be switched on', async () => {
   jest.mocked(syncNative).mockResolvedValueOnce(['done']);
 
   expect(await syncAlarms([on, off])).toEqual(['done']);
-  expect(syncNative).toHaveBeenCalledWith([expect.objectContaining({ id: on.id })]);
+  expect(syncNative).toHaveBeenCalledWith([
+    expect.objectContaining({ id: on.id, enabled: true }),
+    expect.objectContaining({ id: off.id, enabled: false }),
+  ]);
   expect(alert).not.toHaveBeenCalled();
+});
+
+test.each([
+  ['its name', { label: 'Gym' }, 'Gym'],
+  [
+    'its challenges when it has no name',
+    {
+      challenges: [
+        { type: 'math' as const, level: 'easy' as const, targetIds: [] },
+        { type: 'qr' as const, level: 'easy' as const, targetIds: [] },
+      ],
+    },
+    'Math, Scan',
+  ],
+  ['just Alarm with neither', { label: ' ' }, 'Alarm'],
+])('widgets call an alarm by %s', async (_, changes, title) => {
+  await syncAlarms([{ ...on, ...changes }]);
+
+  expect(syncNative).toHaveBeenCalledWith([expect.objectContaining({ title })]);
 });
 
 test('the user is warned when alarms that are on cannot ring', async () => {

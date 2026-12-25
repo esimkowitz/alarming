@@ -3,12 +3,7 @@ import AlarmKit
 import AppIntents
 import SwiftUI
 import UIKit
-
-/// Saved by AlarmKit with each alarm, for a Live Activity to use.
-struct AlarmDetails: AlarmMetadata {
-    var alarmId: String
-    var ring: Ring
-}
+import WidgetKit
 
 /// What the app should be showing because of an alarm, if anything.
 struct AlarmSession: Equatable {
@@ -42,6 +37,8 @@ final class AlarmEngine {
     static let shared = AlarmEngine()
 
     var onSessionChange: ((AlarmSession?) -> Void)?
+    /// An alarm was switched outside the app.
+    var onSwitch: (() -> Void)?
 
     private let manager = AlarmManager.shared
     private let store = AlarmStore()
@@ -89,34 +86,45 @@ final class AlarmEngine {
 
     // MARK: - Alarms
 
-    func set(_ plan: AlarmPlan) async throws {
-        try await withSounds(for: [plan]) {
+    /// The user saved an alarm in the app, switched on or off.
+    func save(_ entry: BookEntry) async throws {
+        try await withSounds(for: entry.isOn ? [entry.plan] : []) {
             try await self.inOrder {
-                let index = self.records.firstIndex { $0.plan.id == plan.id }
-                let result = self.rules.set(plan, replacing: index.map { self.records[$0] })
-                // Save only once iOS has the alarm, so a failure leaves the old one in place
-                try await self.run(result.effects)
-                self.records.removeAll { $0.plan.id == plan.id }
-                self.records.append(result.record)
+                if entry.isOn {
+                    try await self.schedule(entry.plan)
+                } else {
+                    try await self.unschedule(entry.plan.id)
+                }
+                // Only once iOS has it, so a failure leaves what widgets show as it was
+                self.store.book.save(entry)
             }
         }
     }
 
+    /// The user deleted an alarm.
     func remove(_ id: String) async throws {
         try await inOrder {
-            guard let record = self.records.first(where: { $0.plan.id == id }) else { return }
-            self.records.removeAll { $0.plan.id == id }
-            try await self.run(self.rules.remove(record))
+            try await self.unschedule(id)
+            self.store.book.delete(id)
         }
     }
 
-    /// Returns the one-time alarms that are done and should be switched off.
-    func sync(_ plans: [AlarmPlan]) async throws -> [String] {
-        let finished = try await withSounds(for: plans) {
+    /// Takes every alarm the app has, switched off too.
+    ///
+    /// - Returns: The one-time alarms that are done and should be switched off.
+    func sync(_ entries: [BookEntry]) async throws -> [String] {
+        var book = store.book
+        book.replace(with: entries)
+        let finished = try await withSounds(for: book.entries.filter(\.isOn).map(\.plan)) {
             try await self.inOrder {
+                // Read again: a switch may have come in while the sounds were written
+                var book = self.store.book
+                book.replace(with: entries)
+                self.store.book = book
+
                 let alarms = try self.manager.alarms.filter { $0.id != self.test?.id }
                 let result = self.rules.sync(
-                    plans: plans, records: self.records,
+                    plans: book.entries.filter(\.isOn).map(\.plan), records: self.records,
                     live: Set(alarms.map(\.id)),
                     ringing: Set(alarms.filter { $0.state == .alerting }.map(\.id)))
                 self.records = result.records
@@ -129,6 +137,83 @@ final class AlarmEngine {
             sounds.removeAll(except: Set(used + [test?.sound].compactMap(\.self)))
         }
         return finished
+    }
+
+    private func schedule(_ plan: AlarmPlan) async throws {
+        let index = records.firstIndex { $0.plan.id == plan.id }
+        let result = rules.set(plan, replacing: index.map { records[$0] })
+        // Save only once iOS has the alarm, so a failure leaves the old one in place
+        try await run(result.effects)
+        records.removeAll { $0.plan.id == plan.id }
+        records.append(result.record)
+    }
+
+    private func unschedule(_ id: String) async throws {
+        guard let record = records.first(where: { $0.plan.id == id }) else { return }
+        records.removeAll { $0.plan.id == id }
+        try await run(rules.remove(record))
+    }
+
+    // MARK: - Outside the app
+
+    /// The switch in Control Center. Switching off is refused while the alarm's morning is under
+    /// way, and the control then shows it as still on.
+    func switchAlarm(_ id: String, on: Bool) async throws {
+        guard let plan = store.book[id]?.plan else { return }
+        try await withSounds(for: on ? [plan] : []) {
+            try await self.inOrder {
+                let record = self.records.first { $0.plan.id == id }
+                if on {
+                    // Setting it again would forget a snooze or a challenge
+                    if record == nil || record?.phase == .finished { try await self.schedule(plan) }
+                } else {
+                    if let record, !self.rules.canSwitchOff(record, ringing: self.isRinging(record)) {
+                        // The control shows what was pressed until it is told otherwise
+                        ControlCenter.shared.reloadAllControls()
+                        return
+                    }
+                    try await self.unschedule(id)
+                }
+                self.store.book.switchFromOutside(id, on: on)
+                self.onSwitch?()
+            }
+        }
+    }
+
+    /// Switches made outside the app, until `switchesSaved`.
+    var switches: [String: Bool] { store.book.changes }
+
+    func switchesSaved(_ saved: [String: Bool]) {
+        store.book.saved(saved)
+    }
+
+    func setStreak(_ streak: Streak) {
+        store.streak = streak
+        publishWidgets()
+    }
+
+    /// Writes what the widgets and the control show, and redraws them if that changed.
+    private func publishWidgets() {
+        let book = store.book
+        let now = Date.now
+        var snapshot = WidgetSnapshot(streak: store.streak.adding(store.log))
+        for entry in book.entries {
+            let record = records.first { $0.plan.id == entry.plan.id }
+            snapshot.alarms.append(
+                .init(
+                    id: entry.plan.id, title: entry.title, hour: entry.plan.hour, minute: entry.plan.minute,
+                    isOn: entry.isOn && record?.phase != .finished))
+            guard entry.isOn, let record else { continue }
+            snapshot.rings += AlarmRules(now: now).upcomingRings(record, limit: 30).map {
+                .init(title: entry.title, at: $0)
+            }
+        }
+        snapshot.rings = Array(snapshot.rings.sorted { $0.at < $1.at }.prefix(60))
+
+        guard snapshot != store.snapshot else { return }
+        store.snapshot = snapshot
+        WidgetCenter.shared.reloadAllTimelines()
+        ControlCenter.shared.reloadAllControls()
     }
 
     /// Writes the sounds before anything is scheduled with them. Not part of
@@ -169,7 +254,7 @@ final class AlarmEngine {
                 // It may have been stopped while the sound was written
                 guard self.test?.id == id else { return }
                 try await self.schedule(
-                    id, .fixed(.now + Self.testDelay), plan, ring: .main, .none, plan.steadySound)
+                    id, .at(.fixed(.now + Self.testDelay)), plan, ring: .main, .none, plan.steadySound)
                 if self.test?.id != id { self.end(id) }
             }
         }
@@ -276,6 +361,7 @@ final class AlarmEngine {
     /// The app has these in its database now.
     func removeFromLog(_ ids: Set<String>) {
         store.log.removeAll { ids.contains($0.id.uuidString) }
+        publishWidgets()
     }
 
     // MARK: - Doing the work
@@ -302,6 +388,7 @@ final class AlarmEngine {
             defer {
                 store.save(records)
                 publishSession()
+                publishWidgets()
             }
             return try await work()
         }
@@ -318,13 +405,13 @@ final class AlarmEngine {
                 let time = Alarm.Schedule.Relative.Time(hour: plan.hour, minute: plan.minute)
                 let days = plan.repeatDays.compactMap { Self.weekdays.indices.contains($0) ? Self.weekdays[$0] : nil }
                 let schedule = Alarm.Schedule.Relative(time: time, repeats: days.isEmpty ? .never : .weekly(days))
-                try await self.schedule(id, .relative(schedule), plan, ring: .main, button, sound)
+                try await self.schedule(id, .at(.relative(schedule)), plan, ring: .main, button, sound)
             case .scheduleFollowUp(let followUp, let plan, let button, let sound):
-                try await self.schedule(followUp.id, .fixed(followUp.at), plan, ring: .followUp, button, sound)
+                try await self.schedule(followUp.id, .countdown(to: followUp.at), plan, ring: .followUp, button, sound)
             case .scheduleBackup(let backup, let plan, let button):
                 do {
                     try await self.schedule(
-                        backup.id, Self.schedule(backup, repeats: !plan.repeatDays.isEmpty), plan,
+                        backup.id, .at(Self.schedule(backup, repeats: !plan.repeatDays.isEmpty)), plan,
                         ring: backup.ring, button, plan.steadySound)
                 } catch {
                     NSLog("[ExpoAlarm] Could not set a backup alarm: %@", String(describing: error))
@@ -358,8 +445,14 @@ final class AlarmEngine {
                 repeats: repeats ? .weekly([weekdays[(parts.weekday ?? 1) - 1]]) : .never))
     }
 
+    /// When to ring. Counting down to it shows a Live Activity, drawn by the widget extension.
+    private enum RingTime {
+        case at(Alarm.Schedule)
+        case countdown(to: Date)
+    }
+
     private func schedule(
-        _ id: UUID, _ schedule: Alarm.Schedule, _ plan: AlarmPlan, ring: Ring, _ button: SecondButton,
+        _ id: UUID, _ time: RingTime, _ plan: AlarmPlan, ring: Ring, _ button: SecondButton,
         _ sound: RingSound
     ) async throws {
         let stop: any LiveActivityIntent =
@@ -384,15 +477,37 @@ final class AlarmEngine {
         let alert = AlarmPresentation.Alert(
             title: button == .wakeCheck ? "Still up?" : "\(plan.label)", secondaryButton: secondButton,
             secondaryButtonBehavior: secondButton == nil ? nil : .custom)
+        var presentation = AlarmPresentation(alert: alert)
+        if case .countdown = time {
+            presentation.countdown = .init(title: Self.countdownTitle(plan, button))
+        }
         let attributes = AlarmAttributes(
-            presentation: AlarmPresentation(alert: alert),
-            metadata: AlarmDetails(alarmId: plan.id, ring: ring), tintColor: Self.red)
+            presentation: presentation, metadata: AlarmDetails(alarmId: plan.id, ring: ring.rawValue),
+            tintColor: Self.red)
+        let alertSound: AlertConfiguration.AlertSound = sounds.playableName(sound).map { .named($0) } ?? .default
 
-        _ = try await manager.schedule(
-            id: id,
-            configuration: .alarm(
+        let configuration: AlarmManager.AlarmConfiguration<AlarmDetails>
+        switch time {
+        case .at(let schedule):
+            configuration = .alarm(
                 schedule: schedule, attributes: attributes, stopIntent: stop, secondaryIntent: secondIntent,
-                sound: sounds.playableName(sound).map { .named($0) } ?? .default))
+                sound: alertSound)
+        case .countdown(let date):
+            configuration = .timer(
+                duration: max(1, date.timeIntervalSinceNow), attributes: attributes, stopIntent: stop,
+                secondaryIntent: secondIntent, sound: alertSound)
+        }
+        _ = try await manager.schedule(id: id, configuration: configuration)
+    }
+
+    /// What the countdown is waiting for.
+    private static func countdownTitle(_ plan: AlarmPlan, _ button: SecondButton) -> LocalizedStringResource {
+        switch button {
+        case .wakeCheck: "Checking you’re up"
+        case .startChallenge: "Rings again soon"
+        case .snooze: "\(plan.label) · Snoozed"
+        case .none: "\(plan.label)"
+        }
     }
 
     // MARK: - Leaving and returning

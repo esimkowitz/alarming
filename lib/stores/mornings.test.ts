@@ -3,6 +3,7 @@ import {
   getWakeLog,
   readMotion,
   removeFromWakeLog,
+  setStreak,
   type WakeEvent,
 } from 'expo-alarm';
 
@@ -49,6 +50,21 @@ test('copies what happened, then removes it from the native log', async () => {
   expect(rows()).toHaveLength(2);
   expect(removeFromWakeLog).toHaveBeenCalledWith(['1', '2']);
   expect(store().mornings).toMatchObject([{ outcome: 'up' }]);
+});
+
+test('the widgets are told the streak, and told again when the history is deleted', async () => {
+  native.mockResolvedValueOnce([event('1', {}), event('2', { kind: 'up' })]);
+  await store().importLog();
+
+  expect(setStreak).toHaveBeenLastCalledWith({
+    current: 1,
+    longest: 1,
+    day: '2026-12-01',
+    dayUp: true,
+  });
+
+  await store().deleteHistory();
+  expect(setStreak).toHaveBeenLastCalledWith({ current: 0, longest: 0, day: null, dayUp: false });
 });
 
 test('an event that comes twice is kept once', async () => {

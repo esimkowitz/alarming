@@ -29,6 +29,7 @@ import {
   exportOptions,
   findArchiveProblems,
   findProblems,
+  signingSettings,
   type ArchiveInfo,
 } from './checks';
 
@@ -90,13 +91,13 @@ async function together(steps: Promise<void>[]) {
   if (failures.length > 0) throw new Stopped(failures.map(({ message }) => message).join('\n\n'));
 }
 
-/** Reads what was really built, rather than what was asked for. */
-function inspect(app: string): ArchiveInfo {
+/** The identity, version and App Groups that a built app or extension really has. */
+function identityOf(bundle: string) {
   const plist = JSON.parse(
-    read('plutil', '-convert', 'json', '-o', '-', join(app, 'Info.plist'))
+    read('plutil', '-convert', 'json', '-o', '-', join(bundle, 'Info.plist'))
   ) as Record<string, string>;
-  const entitlements = join(dirname(app), 'entitlements.plist');
-  execFileSync('codesign', ['-d', '--entitlements', entitlements, '--xml', app], {
+  const entitlements = join(dirname(bundle), 'entitlements.plist');
+  execFileSync('codesign', ['-d', '--entitlements', entitlements, '--xml', bundle], {
     stdio: 'ignore',
   });
   const groups = JSON.parse(read('plutil', '-convert', 'json', '-o', '-', entitlements))[
@@ -104,12 +105,36 @@ function inspect(app: string): ArchiveInfo {
   ];
   rmSync(entitlements);
   return {
-    bundleId: plist.CFBundleIdentifier,
     name: plist.CFBundleDisplayName,
+    bundleId: plist.CFBundleIdentifier,
     version: plist.CFBundleShortVersionString,
     build: plist.CFBundleVersion,
-    appGroups: groups ?? [],
+    appGroups: (groups ?? []) as string[],
+  };
+}
+
+/** Reads what was really built, rather than what was asked for. */
+function inspect(app: string): ArchiveInfo {
+  const { name, bundleId, version, build, appGroups } = identityOf(app);
+  const extension = join(app, 'PlugIns', 'widgets.appex');
+  let widgets: ArchiveInfo['widgets'] = null;
+  if (existsSync(extension)) {
+    const found = identityOf(extension);
+    widgets = {
+      bundleId: found.bundleId,
+      version: found.version,
+      build: found.build,
+      appGroups: found.appGroups,
+    };
+  }
+  return {
+    bundleId,
+    name,
+    version,
+    build,
+    appGroups,
     sounds: readdirSync(app).filter((file) => file.endsWith('.wav')).length,
+    widgets,
   };
 }
 
@@ -193,22 +218,24 @@ async function buildAndUpload(work: string, expo: AppConfig, head: string, build
   // Set by the release workflow, from the certificate and profile it installed. Xcode cannot
   // pick a profile itself without asking Apple, so the signing is spelled out here.
   const profile = process.env.PROVISIONING_PROFILE_NAME;
+  const widgetsProfile = process.env.WIDGETS_PROFILE_NAME;
   const identity = process.env.SIGNING_IDENTITY;
-  if (!dryRun && (!profile || !identity)) {
-    throw new Stopped('Set PROVISIONING_PROFILE_NAME and SIGNING_IDENTITY to sign the build.');
+  if (!dryRun && (!profile || !widgetsProfile || !identity)) {
+    throw new Stopped(
+      'Set PROVISIONING_PROFILE_NAME, WIDGETS_PROFILE_NAME and SIGNING_IDENTITY to sign the build.'
+    );
   }
+  const workspace = globSync(join(copy, 'ios', '*.xcworkspace'))[0];
+  const target = basename(workspace, '.xcworkspace');
   const signing = dryRun
     ? []
-    : [
-        'CODE_SIGN_STYLE=Manual',
-        `DEVELOPMENT_TEAM=${expo.ios.appleTeamId}`,
-        `CODE_SIGN_IDENTITY=${identity}`,
-        `PROVISIONING_PROFILE_SPECIFIER=${profile}`,
-      ];
-  const workspace = globSync(join(copy, 'ios', '*.xcworkspace'))[0];
+    : signingSettings(expo.ios.appleTeamId, identity!, {
+        [target]: profile!,
+        widgets: widgetsProfile!,
+      });
   const archive = join(work, `${expo.name} ${expo.version} (${build}).xcarchive`);
   await step('Build', log('build'), copy, 'xcodebuild', [
-    ...['-workspace', workspace, '-scheme', basename(workspace, '.xcworkspace')],
+    ...['-workspace', workspace, '-scheme', target],
     ...['-configuration', 'Release', '-destination', 'generic/platform=iOS'],
     ...['-derivedDataPath', join(work, 'derived'), '-archivePath', archive],
     ...signIn,
@@ -227,6 +254,12 @@ async function buildAndUpload(work: string, expo: AppConfig, head: string, build
       globSync(join(copy, 'assets', 'sounds', '*.wav')).length,
       expo.plugins
     ),
+    widgets: {
+      bundleId: `${expo.ios.bundleIdentifier}.widgets`,
+      version: expo.version,
+      build,
+      appGroups: [`group.${expo.ios.bundleIdentifier}`],
+    },
   });
   if (mistakes.length > 0) throw new Stopped(list('The wrong app was built:', mistakes));
   console.log('  ✓ It is the right app');
@@ -234,7 +267,11 @@ async function buildAndUpload(work: string, expo: AppConfig, head: string, build
   if (dryRun) return;
 
   const options = join(work, 'ExportOptions.plist');
-  writeFileSync(options, exportOptions(expo.ios.appleTeamId, profile!, identity!));
+  const profiles = {
+    [expo.ios.bundleIdentifier]: profile!,
+    [`${expo.ios.bundleIdentifier}.widgets`]: widgetsProfile!,
+  };
+  writeFileSync(options, exportOptions(expo.ios.appleTeamId, profiles, identity!));
   await step('Sign and upload to TestFlight', log('upload'), copy, 'xcodebuild', [
     ...['-exportArchive', '-archivePath', archive, '-exportOptionsPlist', options],
     ...['-exportPath', join(work, 'export'), ...signIn],

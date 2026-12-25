@@ -59,3 +59,16 @@ test('the splash screen has the background of the app', () => {
     dark: { backgroundColor: Colors.dark.background },
   });
 });
+
+/** The extension works the group out from its own bundle ID, so the two have to match. */
+test('the widgets share the group of the app', () => {
+  // The plugin reads this file with require, as it is plain JavaScript
+  // oxlint-disable-next-line typescript/no-require-imports
+  const widgets = require('./targets/widgets/expo-target.config');
+
+  for (const config of [configFor(), configFor('production')]) {
+    expect(widgets(config).entitlements['com.apple.security.application-groups']).toEqual([
+      `group.${config.ios?.bundleIdentifier}`,
+    ]);
+  }
+});

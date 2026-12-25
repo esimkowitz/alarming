@@ -1,3 +1,4 @@
+import { getSwitches, switchesSaved } from 'expo-alarm';
 import { create } from 'zustand';
 import { eq, inArray } from 'drizzle-orm';
 import { randomUUID } from 'expo-crypto';
@@ -20,6 +21,8 @@ interface AlarmsState {
   toggleAlarm: (id: string) => void;
   /** Record that one-time alarms are done. The system has already removed them. */
   switchOff: (ids: string[]) => void;
+  /** Save the switches made outside the app, such as in Control Center (iOS). */
+  importSwitches: () => Promise<void>;
 }
 
 /** Pass an alarm on to the system. If that fails, show it as off, because it is. */
@@ -54,9 +57,7 @@ export const useAlarmsStore = create<AlarmsState>((set, get) => ({
 
     set((state) => ({ alarms: [...state.alarms, alarm] }));
 
-    if (alarm.enabled) {
-      void apply(alarm);
-    }
+    void apply(alarm);
 
     return alarm;
   },
@@ -110,5 +111,19 @@ export const useAlarmsStore = create<AlarmsState>((set, get) => ({
     set((state) => ({
       alarms: state.alarms.map((a) => (ids.includes(a.id) ? { ...a, enabled: false } : a)),
     }));
+  },
+
+  importSwitches: async () => {
+    const switches = await getSwitches();
+    const changes = Object.entries(switches);
+    if (changes.length === 0) return;
+
+    for (const [id, enabled] of changes) {
+      db.update(schema.alarms).set({ enabled }).where(eq(schema.alarms.id, id)).run();
+    }
+    set((state) => ({
+      alarms: state.alarms.map((a) => (a.id in switches ? { ...a, enabled: switches[a.id] } : a)),
+    }));
+    await switchesSaved(switches);
   },
 }));

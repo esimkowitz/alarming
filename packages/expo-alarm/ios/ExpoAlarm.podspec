@@ -22,7 +22,7 @@ Pod::Spec.new do |s|
     'DEFINES_MODULE' => 'YES'
   }
 
-  s.source_files = "*.swift", "Core/*.swift"
+  s.source_files = "*.swift", "Core/*.swift", "Shared/*.swift"
 
   s.frameworks = 'AlarmKit', 'CoreMotion'
 end

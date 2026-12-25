@@ -56,7 +56,7 @@ jobs:
           fi
 
           tasks=(typecheck lint format:check test generate:check doctor)
-          if changed 'packages/expo-alarm/(ios/|Package\.swift$|\.swift-format$)'; then
+          if changed 'targets/|packages/expo-alarm/(ios/|Package\.swift$|\.swift-format$)'; then
             tasks+=(lint:swift test:swift)
           fi
           if changed 'packages/expo-alarm/android/|\.editorconfig$'; then
