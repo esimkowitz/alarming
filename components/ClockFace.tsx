@@ -19,7 +19,14 @@ import Svg, {
 } from 'react-native-svg';
 
 import { turnTo } from '@/lib/utils/turn';
-import { type Accessory, AccessoryFace, AccessoryGear, coversEyes, type Gaze } from './ClockGear';
+import {
+  type Accessory,
+  AccessoryFace,
+  AccessoryGear,
+  AccessorySilhouette,
+  coversEyes,
+  type Gaze,
+} from './ClockGear';
 
 /** How much of its square stays empty at each side, as a share of the size */
 export const CLOCK_EMPTY = { side: 0.145 };
@@ -100,8 +107,8 @@ export function ClockDrawing({
 
       {mood === 'startled' && (
         <>
-          <Ghost side={-1} />
-          <Ghost side={1} />
+          <Ghost side={-1} accessory={accessory} />
+          <Ghost side={1} accessory={accessory} />
         </>
       )}
 
@@ -224,7 +231,7 @@ function Shine({
 }
 
 /** One of the icon's two shifted copies: red to the left, teal to the right. */
-function Ghost({ side }: { side: -1 | 1 }) {
+function Ghost({ side, accessory }: { side: -1 | 1; accessory?: Accessory }) {
   const { color, opacity } =
     side < 0 ? { color: '#EE4438', opacity: 0.7 } : { color: '#1E93A5', opacity: 0.88 };
 
@@ -243,6 +250,7 @@ function Ghost({ side }: { side: -1 | 1 }) {
           <Path d={BELL} />
         </G>
       ))}
+      {accessory && <AccessorySilhouette accessory={accessory} color={color} />}
     </G>
   );
 }
