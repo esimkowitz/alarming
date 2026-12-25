@@ -1,4 +1,5 @@
 import {
+  getAuthorizationStatus,
   getScreenAccess,
   isAlarmVolumeVeryLow,
   openScreenSettings,
@@ -39,6 +40,7 @@ const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.mocked(getAuthorizationStatus).mockResolvedValue('authorized');
   jest.mocked(requestAuthorization).mockResolvedValue('authorized');
 });
 
@@ -70,6 +72,89 @@ test.each([
   await syncAlarms([{ ...on, ...changes }]);
 
   expect(syncNative).toHaveBeenCalledWith([expect.objectContaining({ title })]);
+});
+
+describe('permission to set alarms', () => {
+  beforeEach(() => {
+    jest.mocked(getAuthorizationStatus).mockResolvedValue('notDetermined');
+  });
+
+  test.each([
+    ['there are no alarms', []],
+    ['every alarm is off', [off]],
+  ])('is not asked for at the start when %s', async (_, alarms) => {
+    expect(await syncAlarms(alarms)).toEqual([]);
+    expect(requestAuthorization).not.toHaveBeenCalled();
+    expect(syncNative).not.toHaveBeenCalled();
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  // Such as on a phone restored from a backup
+  test('is asked for at the start when an alarm is on', async () => {
+    await syncAlarms([off, on]);
+    expect(requestAuthorization).toHaveBeenCalledTimes(1);
+    expect(syncNative).toHaveBeenCalled();
+  });
+
+  /** iOS refuses an alarm until the user has allowed them. */
+  const refuseUntil = (answer: Promise<'authorized' | 'denied'>) => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    jest.mocked(scheduleAlarm).mockRejectedValueOnce(new Error('not allowed'));
+    jest.mocked(requestAuthorization).mockImplementation(async () => {
+      const status = await answer;
+      jest.mocked(getAuthorizationStatus).mockResolvedValue(status);
+      return status;
+    });
+  };
+
+  test('is asked for when the first alarm is set, which is then set', async () => {
+    refuseUntil(Promise.resolve('authorized'));
+
+    expect(await applyAlarm(on)).toBe(true);
+    expect(requestAuthorization).toHaveBeenCalledTimes(1);
+    expect(scheduleAlarm).toHaveBeenCalledTimes(2);
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  test('is not asked for when an alarm is switched off', async () => {
+    expect(await applyAlarm(off)).toBe(true);
+    expect(requestAuthorization).not.toHaveBeenCalled();
+  });
+
+  test('is explained after a no, and the alarm is not set', async () => {
+    refuseUntil(Promise.resolve('denied'));
+
+    expect(await applyAlarm(on)).toBe(false);
+    await new Promise(process.nextTick);
+    expect(scheduleAlarm).toHaveBeenCalledTimes(1);
+    expect(alert.mock.calls).toEqual([
+      ['Alarm not set', expect.stringContaining('Allow alarms in'), expect.any(Array)],
+    ]);
+  });
+
+  // Closing the system's question makes the app active, which syncs while the alarm is still on
+  test('is explained only once when the app syncs during the question', async () => {
+    let answer = (_: 'denied') => {};
+    refuseUntil(new Promise((resolve) => (answer = resolve)));
+
+    const applied = applyAlarm(on);
+    const synced = syncAlarms([on]);
+    answer('denied');
+    await Promise.all([applied, synced]);
+    await new Promise(process.nextTick);
+
+    expect(alert.mock.calls.map(([title]) => title)).toEqual(['Alarm not set']);
+  });
+});
+
+// Or an alarm that was switched on and quickly off would ring
+test('changes to an alarm reach the system in the order they were made', () => {
+  void applyAlarm(on);
+  void applyAlarm({ ...on, enabled: false });
+  expect(jest.mocked(scheduleAlarm).mock.calls.map(([{ enabled }]) => enabled)).toEqual([
+    true,
+    false,
+  ]);
 });
 
 test('the user is warned when alarms that are on cannot ring', async () => {
