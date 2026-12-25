@@ -26,7 +26,7 @@ struct AlarmRules {
 
         if record.isChecking {
             record.phase = .asking
-        } else if record.plan.hasChallenge {
+        } else if record.challengeCount > 0 {
             record.phase = .challenge
         } else {
             return finishOrCheck(&record, log: previous.log)
@@ -81,7 +81,7 @@ struct AlarmRules {
         guard record.phase == .challenge, number == record.challengesDone else { return [] }
         let solved = log(record, .solved, number: number, details: details)
         record.challengesDone += 1
-        return record.challengesDone < record.plan.challengeCount
+        return record.challengesDone < record.challengeCount
             ? extendChallenge(&record) + solved : finishOrCheck(&record, log: solved)
     }
 
@@ -358,7 +358,7 @@ struct AlarmRules {
     private func nextButton(_ record: AlarmRecord) -> SecondButton {
         if record.isChecking { return .wakeCheck }
         if record.phase != .challenge, record.snoozesUsed < record.plan.maxSnoozes { return .snooze }
-        return record.plan.hasChallenge ? .startChallenge : .none
+        return record.challengeCount > 0 ? .startChallenge : .none
     }
 
     private func nextDue(_ plan: AlarmPlan) -> Date { nextDue(plan, after: now) ?? now }
