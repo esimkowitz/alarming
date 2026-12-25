@@ -19,6 +19,7 @@ import expo.modules.alarm.core.sessionOf
 import expo.modules.alarm.core.soundOf
 import java.time.Instant
 import java.time.ZoneId
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Carries out in Android what `AlarmRules` decides, and remembers where each alarm is. The only thing
@@ -39,12 +40,13 @@ class AlarmEngine private constructor(private val context: Context) {
         }
     }
 
-    @Volatile
-    var onSessionChange: ((AlarmSession?) -> Unit)? = null
+    // An old screen may be destroyed after the next one was created. So whoever stops following uses
+    // `compareAndSet`, which leaves the next one's callback alone.
+
+    val onSessionChange = AtomicReference<((AlarmSession?) -> Unit)?>()
 
     /** Follows `needsUser`, for the app's window. */
-    @Volatile
-    var onNeedsUserChange: ((Boolean) -> Unit)? = null
+    val onNeedsUserChange = AtomicReference<((Boolean) -> Unit)?>()
 
     private val alarmManager = context.getSystemService(AlarmManager::class.java)
     private val store = AlarmStore(context)
@@ -168,8 +170,8 @@ class AlarmEngine private constructor(private val context: Context) {
         if (session != lastSession) {
             val neededUser = lastSession.needsUser
             lastSession = session
-            onSessionChange?.invoke(session)
-            if (session.needsUser != neededUser) onNeedsUserChange?.invoke(session.needsUser)
+            onSessionChange.get()?.invoke(session)
+            if (session.needsUser != neededUser) onNeedsUserChange.get()?.invoke(session.needsUser)
         }
     }
 
