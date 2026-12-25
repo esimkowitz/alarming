@@ -43,7 +43,7 @@ struct NextAlarmWidget: Widget {
 struct NextAlarmCountdownWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "NextAlarmCountdown", provider: NextAlarmProvider()) { entry in
-      NextAlarmCountdownView(ring: entry.ring)
+      NextAlarmCountdownView(entry: entry)
         .containerBackground(Color("$widgetBackground"), for: .widget)
     }
     .configurationDisplayName("Next alarm in")
@@ -53,19 +53,33 @@ struct NextAlarmCountdownWidget: Widget {
 }
 
 private struct NextAlarmCountdownView: View {
-  let ring: WidgetSnapshot.Ring?
+  @Environment(\.isLuminanceReduced) private var isDimmed
+  let entry: NextAlarmEntry
 
   var body: some View {
-    if let ring {
+    if let ring = entry.ring {
       // The line shares its room with nothing else, but long weekday names or large text can
       // still leave too little
       ViewThatFits {
-        label(Text("Next alarm in \(wait(until: ring.at))"))
-        label(Text("In \(wait(until: ring.at))"))
+        if isDimmed {
+          // iOS shows dashes for a countdown on a dimmed screen
+          label(Text("Next alarm \(time(ring))"))
+          label(Text(time(ring)))
+        } else {
+          label(Text("Next alarm in \(wait(until: ring.at))"))
+          label(Text("In \(wait(until: ring.at))"))
+        }
       }
     } else {
       label(Text("No alarm"))
     }
+  }
+
+  /// With the weekday when it is a day or more away.
+  private func time(_ ring: WidgetSnapshot.Ring) -> String {
+    ring.at.timeIntervalSince(entry.date) < 86_400
+      ? ring.at.formatted(date: .omitted, time: .shortened)
+      : ring.at.formatted(.dateTime.weekday(.abbreviated).hour().minute())
   }
 
   private func label(_ text: Text) -> some View {
