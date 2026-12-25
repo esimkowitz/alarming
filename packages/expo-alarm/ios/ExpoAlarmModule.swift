@@ -45,6 +45,32 @@ public class ExpoAlarmModule: Module {
             await AlarmEngine.shared.switchesSaved(switches)
         }
 
+        AsyncFunction("setNewAlarmTemplate") { (config: AlarmConfigRecord) in
+            await AlarmEngine.shared.setTemplate(config.plan)
+        }
+
+        AsyncFunction("getCreatedAlarms") { () -> [[String: Any]] in
+            await AlarmEngine.shared.created.map(\.createdDictionary)
+        }
+
+        AsyncFunction("createdAlarmsSaved") { (ids: [String]) in
+            await AlarmEngine.shared.createdSaved(ids)
+        }
+
+        AsyncFunction("getOutsideChanges") { () -> [String: Any] in
+            let changes = await AlarmEngine.shared.outsideChanges
+            return [
+                "edited": changes.edited.map { edit in
+                    edit.entry.createdDictionary.merging(["revision": edit.revision]) { _, new in new }
+                },
+                "deleted": changes.deleted,
+            ]
+        }
+
+        AsyncFunction("outsideChangesSaved") { (edited: [String: Int], deleted: [String]) in
+            await AlarmEngine.shared.changesSaved(edited: edited, deleted: deleted)
+        }
+
         AsyncFunction("setStreak") { (streak: StreakRecord) in
             await AlarmEngine.shared.setStreak(streak.streak)
         }
@@ -119,6 +145,20 @@ extension AlarmSession {
             "challengesDone": challengesDone,
             "deadline": deadline.map { $0.timeIntervalSince1970 * 1000 } as Any,
             "soundIsQuiet": soundIsQuiet,
+        ]
+    }
+}
+
+extension BookEntry {
+    var createdDictionary: [String: Any] {
+        [
+            "id": plan.id,
+            "hour": plan.hour,
+            "minute": plan.minute,
+            "repeatDays": plan.repeatDays,
+            "name": (plan.label == AlarmPlan.unnamed ? nil : plan.label) as Any,
+            "maxSnoozes": plan.maxSnoozes,
+            "enabled": isOn,
         ]
     }
 }

@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import * as ExpoAlarm from 'expo-alarm';
 import { Alert, Linking, Platform } from 'react-native';
 import { CHALLENGE_INFO } from '../challenges/info';
-import { NEW_ALARM, type Alarm } from '../types';
+import { alarmDefaults, type Alarm, type AppSettings, NEW_ALARM } from '../types';
 
 /** What widgets call an alarm: its name, or what stops it if nobody named it. */
 function titleOf({ label, challenges }: Alarm): string {
@@ -32,6 +32,20 @@ function toConfig(alarm: Alarm): ExpoAlarm.AlarmConfig {
     soundInChallenge: !alarm.muteWhileSolving,
     wakeCheckMinutes: alarm.wakeCheckMinutes,
   };
+}
+
+/** Tell the system what a new alarm is like, for one made with Siri or Shortcuts (iOS). */
+export async function sendNewAlarmTemplate(settings: AppSettings): Promise<void> {
+  await ExpoAlarm.setNewAlarmTemplate(
+    toConfig({
+      ...NEW_ALARM,
+      ...alarmDefaults(settings),
+      id: 'template',
+      enabled: true,
+      createdAt: '',
+      updatedAt: '',
+    })
+  );
 }
 
 /**
