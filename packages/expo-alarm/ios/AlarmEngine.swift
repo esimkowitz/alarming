@@ -667,8 +667,7 @@ final class AlarmEngine {
                 duration: max(1, date.timeIntervalSinceNow), attributes: attributes, stopIntent: stop,
                 secondaryIntent: secondIntent, sound: alertSound)
         }
-        // Tells Siri which alarm this is. Xcode 26 cannot say it.
-        #if compiler(>=6.4)
+        // Tells Siri which alarm this is
         if #available(iOS 27.0, *), test?.id != id {
             let entity = EntityIdentifier(for: ClockAlarmEntity.self, identifier: plan.id)
             switch time {
@@ -682,7 +681,6 @@ final class AlarmEngine {
                     appEntityIdentifier: entity, stopIntent: stop, secondaryIntent: secondIntent, sound: alertSound)
             }
         }
-        #endif
         _ = try await manager.schedule(id: id, configuration: configuration)
     }
 

@@ -1,4 +1,5 @@
 import {
+  clockActionsIn,
   countBundledSounds,
   exportOptions,
   findArchiveProblems,
@@ -50,6 +51,7 @@ const archive = {
   build: '87',
   appGroups: ['group.app.alarming'],
   sounds: 48,
+  clockActions: ['ClockCreateAlarmIntent', 'ClockDeleteAlarmIntent'],
   widgets: {
     bundleId: 'app.alarming.widget',
     version: '1.0.0',
@@ -79,6 +81,30 @@ test('the archive must have the widgets, with the version and group of the app',
   expect(
     findArchiveProblems({ ...archive, widgets: { ...archive.widgets, build: '1' } }, archive)
   ).toHaveLength(1);
+});
+
+/** Without them, Siri sends "create an alarm" to Apple's Clock, and nothing else would tell. */
+test('the archive must have every clock action for Siri', () => {
+  expect(findArchiveProblems({ ...archive, clockActions: [] }, archive)).toEqual([
+    'clockActions is [] instead of ["ClockCreateAlarmIntent","ClockDeleteAlarmIntent"]',
+  ]);
+});
+
+test('the clock actions are the intents of the schema in the Swift code, in order', () => {
+  const swift = `
+    @AppEntity(schema: .clock.alarm)
+    public struct ClockAlarmEntity {
+    @available(iOS 27.0, *)
+    @AppIntent(schema: .clock.deleteAlarm)
+    public struct ClockDeleteAlarmIntent {
+    @AppIntent(schema: .clock.createAlarm)
+    public struct ClockCreateAlarmIntent {`;
+
+  expect(clockActionsIn(swift)).toEqual(['ClockCreateAlarmIntent', 'ClockDeleteAlarmIntent']);
+});
+
+test('finding no clock actions in the Swift code is an error, not an empty list', () => {
+  expect(() => clockActionsIn('import AppIntents')).toThrow(/No clock actions/);
 });
 
 test('each target is signed with its own profile', () => {
