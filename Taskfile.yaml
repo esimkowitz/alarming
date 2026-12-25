@@ -103,6 +103,7 @@ tasks:
     deps:
       - generate
       - build:plugin
+      - clean:derived
     cmds:
       - pnpm expo run:ios {{.CLI_ARGS}}
 
@@ -112,6 +113,7 @@ tasks:
     deps:
       - generate
       - build:plugin
+      - clean:derived
     cmds:
       - pnpm expo run:ios --device {{.CLI_ARGS}}
 
@@ -120,6 +122,7 @@ tasks:
     deps:
       - generate
       - build:plugin
+      - clean:derived
     cmds:
       - pnpm expo prebuild --clean --platform ios
       - pnpm expo run:ios {{.CLI_ARGS}}
@@ -129,6 +132,7 @@ tasks:
     deps:
       - generate
       - build:plugin
+      - clean:derived
     cmds:
       - pnpm expo prebuild --clean --platform ios
       - pnpm expo run:ios --device {{.CLI_ARGS}}
@@ -191,6 +195,11 @@ tasks:
     desc: Clean native builds and regenerate with expo prebuild
     cmds:
       - pnpm expo prebuild --clean {{.CLI_ARGS}}
+
+  clean:derived:
+    desc: Remove Xcode build folders left by deleted worktrees (task clean:derived -- --dry-run)
+    cmds:
+      - pnpm tsx scripts/clean-derived.ts {{.CLI_ARGS}}
 
   site:dev:
     desc: Run the alarming.app website on this computer

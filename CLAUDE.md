@@ -327,6 +327,7 @@ Available tasks from `Taskfile.yaml` are automatically indexed on session start 
 
 - `task ios` / `task android` - Build and run the dev app
 - `task release -- --dry-run` - Check that a release would work
+- `task clean:derived` - Remove Xcode build folders left by deleted worktrees (`task ios` also does it)
 - `task typecheck` - Run TypeScript type checking
 - `task test` - Run unit tests
 - `task test:swift` - Test the iOS alarm rules (no simulator needed)
@@ -342,6 +343,9 @@ Available tasks from `Taskfile.yaml` are automatically indexed on session start 
 `task ios` and `task android` build **Alarming Dev** (`app.alarming.dev`), so they never replace the
 real app. Only `task release` builds the real one. Never run `task release` without being asked:
 it uploads to TestFlight. `task release -- --dry-run` is safe.
+
+Delete any simulator you create (`xcrun simctl delete <udid>`) once you have finished with it: each one takes
+several GB and outlives the worktree.
 
 Run `pnpm expo prebuild --platform ios` after adding a file to `targets/widgets/` or changing its
 `expo-target.config.js`.
