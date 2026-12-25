@@ -25,6 +25,7 @@ import { basename, dirname, join, resolve, sep } from 'path';
 import { fileURLToPath } from 'url';
 
 import {
+  clockActionsIn,
   countBundledSounds,
   exportOptions,
   findArchiveProblems,
@@ -113,6 +114,16 @@ function identityOf(bundle: string) {
   };
 }
 
+/** The actions for Apple's `clock` schema that iOS will find in a built app. */
+function clockActionsOf(app: string): string[] {
+  const metadata = join(app, 'Metadata.appintents', 'extract.actionsdata');
+  if (!existsSync(metadata)) return [];
+  const { actions } = JSON.parse(readFileSync(metadata, 'utf8')) as { actions: object };
+  return Object.keys(actions)
+    .filter((name) => name.startsWith('Clock'))
+    .sort();
+}
+
 /** Reads what was really built, rather than what was asked for. */
 function inspect(app: string): ArchiveInfo {
   const { name, bundleId, version, build, appGroups } = identityOf(app);
@@ -134,6 +145,7 @@ function inspect(app: string): ArchiveInfo {
     build,
     appGroups,
     sounds: readdirSync(app).filter((file) => file.endsWith('.wav')).length,
+    clockActions: clockActionsOf(app),
     widgets,
   };
 }
@@ -253,6 +265,9 @@ async function buildAndUpload(work: string, expo: AppConfig, head: string, build
     sounds: countBundledSounds(
       globSync(join(copy, 'assets', 'sounds', '*.wav')).length,
       expo.plugins
+    ),
+    clockActions: clockActionsIn(
+      readFileSync(join(copy, 'packages', 'expo-alarm', 'ios', 'ClockIntents.swift'), 'utf8')
     ),
     widgets: {
       bundleId: `${expo.ios.bundleIdentifier}.widget`,

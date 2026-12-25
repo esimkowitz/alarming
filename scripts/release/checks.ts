@@ -57,6 +57,8 @@ export interface ArchiveInfo {
   build: string;
   appGroups: string[];
   sounds: number;
+  /** What Siri can do through Apple's `clock` schema, sorted */
+  clockActions: string[];
   /** The widget extension, or null without one */
   widgets: { bundleId: string; version: string; build: string; appGroups: string[] } | null;
 }
@@ -68,6 +70,14 @@ export function countBundledSounds(files: number, plugins: Plugin[]): number {
   const alarm = plugins.find((plugin) => Array.isArray(plugin) && plugin[0] === 'expo-alarm');
   const { soundAliases = {} } = (alarm as [string, { soundAliases?: object }])[1];
   return files + Object.keys(soundAliases).length;
+}
+
+/** The names of the actions for Apple's `clock` schema in our Swift code, sorted. */
+export function clockActionsIn(swift: string): string[] {
+  const intents = swift.matchAll(/@AppIntent\(schema: \.clock\.\w+\)\s+public struct (\w+)/g);
+  const names = [...intents].map(([, name]) => name).sort();
+  if (names.length === 0) throw new Error('No clock actions found in the Swift code.');
+  return names;
 }
 
 /** What is wrong with a finished build. The last chance to notice before Apple has it. */

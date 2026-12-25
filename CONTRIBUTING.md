@@ -11,7 +11,7 @@ what their license is.
 
 - **Node.js** 24 or later
 - **pnpm** 10+ (installed via Corepack)
-- **Xcode** 26.4+ (for iOS development, macOS only)
+- **Xcode** 27+ (for iOS development, macOS only)
 - **Android Studio** with Android SDK (for Android development)
 - **[Task](https://taskfile.dev)** to run project commands
 
