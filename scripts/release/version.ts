@@ -26,6 +26,17 @@ export function parseTag(tag: string): { version: string; prerelease: boolean } 
   return match ? { version: match[1], prerelease: match[2] !== undefined } : undefined;
 }
 
+/**
+ * The build number of a commit, from its time in seconds: the date and time in UTC, such as
+ * 202612252330. App Store Connect only takes a higher one than the last of the same version. The
+ * number of commits is not always higher, as a beta may come from a branch that is squashed later.
+ *
+ * Too large for Android, which allows 2100000000.
+ */
+export function buildNumber(committedAt: string): string {
+  return new Date(Number(committedAt) * 1000).toISOString().replace(/\D/g, '').slice(0, 12);
+}
+
 export interface Release {
   /** What app.json should say, such as 1.1.0. TestFlight only ever sees this. */
   version: string;

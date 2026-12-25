@@ -7,7 +7,14 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
 import { sep } from 'node:path';
 
-import { keepBranch, keepWorktree, parseWorktrees, type IsMerged, type Worktree } from './stale';
+import {
+  keepBranch,
+  keepWorktree,
+  parseStatus,
+  parseWorktrees,
+  type IsMerged,
+  type Worktree,
+} from './stale';
 
 const apply = process.argv.includes('--apply');
 
@@ -53,7 +60,7 @@ const worktrees: Worktree[] = parseWorktrees(git('worktree', 'list', '--porcelai
     return {
       ...worktree,
       inUse: directories.some((cwd) => cwd === path || cwd.startsWith(path + sep)),
-      changed: git('-C', worktree.path, 'status', '--porcelain') !== '',
+      ...parseStatus(git('-C', worktree.path, 'status', '--porcelain', '-z', '--ignored=matching')),
     };
   });
 
@@ -69,7 +76,8 @@ for (const worktree of worktrees) {
     continue;
   }
   console.log(`${verb} worktree ${worktree.path} (${worktree.branch})`);
-  // Without --force, git refuses if something changed since it was looked at
+  // Without --force, git refuses if something changed since it was looked at. Ignored files it
+  // would delete without a word, so `keepWorktree` looks at those.
   if (apply) git('worktree', 'remove', worktree.path);
 }
 if (apply) git('worktree', 'prune');
