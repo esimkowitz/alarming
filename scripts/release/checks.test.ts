@@ -51,7 +51,7 @@ const archive = {
   appGroups: ['group.app.alarming'],
   sounds: 48,
   widgets: {
-    bundleId: 'app.alarming.widgets',
+    bundleId: 'app.alarming.widget',
     version: '1.0.0',
     build: '87',
     appGroups: ['group.app.alarming'],
@@ -95,7 +95,7 @@ test('each target is signed with its own profile', () => {
 test('the export uploads to App Store Connect and leaves the build number alone', () => {
   const options = exportOptions(
     'TEAM',
-    { 'app.alarming': 'Alarming App Store', 'app.alarming.widgets': 'Widgets App Store' },
+    { 'app.alarming': 'Alarming App Store', 'app.alarming.widget': 'Widgets App Store' },
     'iPhone Distribution: Someone (TEAM)'
   );
 
@@ -105,5 +105,5 @@ test('the export uploads to App Store Connect and leaves the build number alone'
   expect(options).toContain('<key>manageAppVersionAndBuildNumber</key><false/>');
   expect(options).toContain('<key>signingStyle</key><string>manual</string>');
   expect(options).toContain('<key>app.alarming</key><string>Alarming App Store</string>');
-  expect(options).toContain('<key>app.alarming.widgets</key><string>Widgets App Store</string>');
+  expect(options).toContain('<key>app.alarming.widget</key><string>Widgets App Store</string>');
 });

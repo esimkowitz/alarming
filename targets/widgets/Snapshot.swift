@@ -4,7 +4,7 @@ extension WidgetSnapshot {
   /// What the app last wrote. The group is named after the app, whose ID this extension's starts
   /// with, so that the dev app and the real one each read their own.
   static var current: WidgetSnapshot {
-    let app = Bundle.main.bundleIdentifier?.replacingOccurrences(of: ".widgets", with: "") ?? ""
+    let app = Bundle.main.bundleIdentifier?.replacingOccurrences(of: ".widget", with: "") ?? ""
     return load(from: UserDefaults(suiteName: "group.\(app)"))
   }
 

@@ -255,7 +255,7 @@ async function buildAndUpload(work: string, expo: AppConfig, head: string, build
       expo.plugins
     ),
     widgets: {
-      bundleId: `${expo.ios.bundleIdentifier}.widgets`,
+      bundleId: `${expo.ios.bundleIdentifier}.widget`,
       version: expo.version,
       build,
       appGroups: [`group.${expo.ios.bundleIdentifier}`],
@@ -269,7 +269,7 @@ async function buildAndUpload(work: string, expo: AppConfig, head: string, build
   const options = join(work, 'ExportOptions.plist');
   const profiles = {
     [expo.ios.bundleIdentifier]: profile!,
-    [`${expo.ios.bundleIdentifier}.widgets`]: widgetsProfile!,
+    [`${expo.ios.bundleIdentifier}.widget`]: widgetsProfile!,
   };
   writeFileSync(options, exportOptions(expo.ios.appleTeamId, profiles, identity!));
   await step('Sign and upload to TestFlight', log('upload'), copy, 'xcodebuild', [

@@ -12,7 +12,7 @@ module.exports = (config) => {
     type: 'widget',
     name: 'widgets',
     displayName: config.name,
-    bundleIdentifier: '.widgets',
+    bundleIdentifier: '.widget',
     deploymentTarget: '26.1',
     frameworks: ['AlarmKit', 'AppIntents', 'SwiftUI', 'WidgetKit'],
     // Drawn by `task generate:icons` from the clock of the app icon
