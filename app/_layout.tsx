@@ -10,6 +10,7 @@ import { useStatusBarStore } from '@/components/LightStatusBar';
 import { ThemeWrapper } from '@/components/ThemeWrapper';
 import { initializeDatabase } from '@/lib/db';
 import { useAlarmsStore, useMorningsStore, useTargetsStore, useSettingsStore } from '@/lib/stores';
+import { useWelcome } from '@/components/useWelcome';
 import { useAlarmRouting } from '@/lib/scheduling/useAlarmRouting';
 
 export { ErrorBoundary } from 'expo-router';
@@ -47,16 +48,13 @@ export default function RootLayout() {
     if (dbError) throw dbError;
   }, [dbError]);
 
-  useEffect(() => {
-    if (dbReady) SplashScreen.hide();
-  }, [dbReady]);
-
   return dbReady ? <RootLayoutNav /> : null;
 }
 
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
   const isLight = useStatusBarStore((state) => state.isLight);
+  const isFirstTime = useWelcome();
 
   // Covers the whole screen, and keeps the page below attached. With `fullScreenModal` iOS takes that
   // page away, so it does not notice that an iPhone Duo is turned or folded: the safe area stays
@@ -81,6 +79,16 @@ function RootLayoutNav() {
           options={{
             headerShown: false,
             ...(Platform.OS === 'ios' && { statusBarStyle: isLight ? 'light' : 'auto' }),
+          }}
+        />
+        <Stack.Screen
+          name="welcome"
+          options={{
+            headerShown: false,
+            presentation: overThePage,
+            gestureEnabled: false,
+            // Already there when the splash screen goes
+            animation: isFirstTime ? 'none' : 'default',
           }}
         />
         <Stack.Screen name="alarm" options={editorOptions} />
