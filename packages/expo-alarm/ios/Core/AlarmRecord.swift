@@ -110,6 +110,8 @@ struct AlarmRecord: Codable, Equatable, Sendable {
     var morning: UUID?
     /// The last ring that is in the log, or when the alarm was set.
     var loggedUntil: Date
+    /// The time zone that `mainDue` and `loggedUntil` were worked out in. Nil from older versions.
+    var zone: String?
 
     var isOneTime: Bool { plan.repeatDays.isEmpty }
 
@@ -141,7 +143,8 @@ extension AlarmRecord {
             followUp: try values.decodeIfPresent(FollowUp.self, forKey: .followUp),
             backup: try values.decodeIfPresent(Backup.self, forKey: .backup),
             morning: try values.decodeIfPresent(UUID.self, forKey: .morning),
-            loggedUntil: try values.decodeIfPresent(Date.self, forKey: .loggedUntil) ?? .now)
+            loggedUntil: try values.decodeIfPresent(Date.self, forKey: .loggedUntil) ?? .now,
+            zone: try values.decodeIfPresent(String.self, forKey: .zone))
     }
 }
 
