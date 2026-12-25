@@ -20,7 +20,14 @@ import Animated, {
 
 import Colors, { Brand } from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
-import { sentenceFor, type, wordsDone, type Typed } from '@/lib/challenges/typing';
+import {
+  isStuck,
+  refusalsAfter,
+  sentenceFor,
+  type,
+  wordsDone,
+  type Typed,
+} from '@/lib/challenges/typing';
 import { useColorScheme } from '../useColorScheme';
 import type { ChallengeProps } from './types';
 
@@ -35,18 +42,28 @@ const UNTYPED = '9E';
 /** How far apart the ghosts of what is still to type start */
 const BLUR = 5;
 
+const NOTHING: Typed = { field: '', typed: '', problem: null };
+
 /** Copy a sentence exactly. It comes into focus word by word, with the phone's own keyboard. */
-export function TypingChallenge({ challenge, done, total, onStep, onMistake }: ChallengeProps) {
+export function TypingChallenge({
+  challenge,
+  done,
+  total,
+  onStep,
+  onMistake,
+  onFallback,
+}: ChallengeProps) {
   const scheme = useColorScheme();
   const { wake } = Colors[scheme];
 
   const [sentence] = useState(() => sentenceFor(challenge));
-  const [typed, setTyped] = useState('');
-  const [problem, setProblem] = useState<Typed['problem']>(null);
-  // Counted up to draw again, which puts back what was right in the field
-  const [refusals, setRefusals] = useState(0);
+  // A new object after each change, which also puts back what was right in the field
+  const [{ field, typed, problem }, setNow] = useState<Typed>(NOTHING);
+  // Stays once it is there, so that it does not go away under a finger
+  const [hasWayOut, setHasWayOut] = useState(false);
   // Two letters can both come before the screen has updated
-  const latest = useRef('');
+  const latest = useRef(NOTHING);
+  const refusals = useRef(0);
   const reported = useRef(0);
   const input = useRef<TextInputInstance>(null);
 
@@ -54,13 +71,14 @@ export function TypingChallenge({ challenge, done, total, onStep, onMistake }: C
   const shake = useAnimatedStyle(() => ({ transform: [{ translateX: shift.get() }] }));
 
   const change = (text: string) => {
-    const next = type(sentence, latest.current, text);
-    latest.current = next.typed;
-    setTyped(next.typed);
-    setProblem(next.problem);
+    const before = latest.current;
+    const next = type(sentence, before.field, text);
+    latest.current = next;
+    setNow(next);
+    refusals.current = refusalsAfter(refusals.current, before.typed, next);
+    if (isStuck(refusals.current)) setHasWayOut(true);
 
     if (next.problem) {
-      setRefusals(refusals + 1);
       onMistake();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(console.error);
       shift.set(withSequence(...[-10, 8, -5, 0].map((to) => withTiming(to, { duration: 60 }))));
@@ -126,12 +144,23 @@ export function TypingChallenge({ challenge, done, total, onStep, onMistake }: C
         <Text style={[styles.hint, { color: wake.text }]} accessibilityLiveRegion="polite">
           {problem ? PROBLEMS[problem] : 'Autocorrect and paste are off.'}
         </Text>
+        {hasWayOut && (
+          <Pressable
+            style={({ pressed }) => [styles.link, pressed && styles.pressed]}
+            onPress={() => onFallback('cannotType')}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.linkText, { color: wake.text }]} maxFontSizeMultiplier={1.4}>
+              Can’t type it? Solve five sums instead
+            </Text>
+          </Pressable>
+        )}
       </ScrollView>
       {/* Out of sight: the sentence itself shows what is typed */}
       <View style={styles.field}>
         <TextInput
           ref={input}
-          value={typed}
+          value={field}
           onChangeText={change}
           autoFocus
           autoCapitalize="sentences"
@@ -175,6 +204,17 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.regular,
     fontSize: 17,
     marginTop: 18,
+  },
+  link: {
+    minHeight: 48,
+    justifyContent: 'center',
+  },
+  linkText: {
+    fontFamily: Fonts.bold,
+    fontSize: 17,
+  },
+  pressed: {
+    opacity: 0.6,
   },
   field: {
     height: 1,

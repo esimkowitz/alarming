@@ -2,11 +2,12 @@ import * as Haptics from 'expo-haptics';
 import { useRef, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
+import { countStep, doneIn, NO_STEPS, type Run } from '@/lib/challenges/steps';
 import { describeToGo } from '@/lib/utils/challengeProgress';
 
 interface UseStepsProps {
-  /** Which challenge. Counting starts over with another one. */
-  number: number;
+  /** What is being solved. Counting starts over with something else. */
+  run: Run;
   total: number;
   /** After every step but the last */
   onProgress?: () => void;
@@ -16,18 +17,18 @@ interface UseStepsProps {
 }
 
 /** Counts what was right in a challenge, and lets people feel and hear it. */
-export function useSteps({ number, total, onProgress, onFinish, isQuiet }: UseStepsProps) {
-  const [steps, setSteps] = useState({ number, done: 0 });
+export function useSteps({ run, total, onProgress, onFinish, isQuiet }: UseStepsProps) {
+  const [steps, setSteps] = useState(NO_STEPS);
   // A second step can come before the screen has updated
-  const counted = useRef({ number, done: 0 });
+  const counted = useRef(NO_STEPS);
 
   const onStep = () => {
-    if (counted.current.number !== number) counted.current = { number, done: 0 };
-    if (counted.current.done >= total) return;
+    const next = countStep(counted.current, run, total);
+    if (!next) return;
 
-    counted.current.done += 1;
-    const { done } = counted.current;
-    setSteps({ number, done });
+    counted.current = next;
+    const { done } = next;
+    setSteps(next);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(console.error);
     const toGo = describeToGo(done, total);
     if (toGo && !isQuiet) AccessibilityInfo.announceForAccessibility(toGo);
@@ -36,5 +37,5 @@ export function useSteps({ number, total, onProgress, onFinish, isQuiet }: UseSt
     else onFinish();
   };
 
-  return { done: steps.number === number ? steps.done : 0, onStep };
+  return { done: doneIn(steps, run), onStep };
 }

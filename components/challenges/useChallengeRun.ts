@@ -28,7 +28,7 @@ export function useChallengeRun({ challenge, number, onProgress, onFinish }: Use
   const kind = current && CHALLENGE_KINDS[current.type];
   const total = isSums ? SUMS_INSTEAD : current && kind ? kind.steps(current) : 1;
   const { done, onStep } = useSteps({
-    number,
+    run: { number, isSums },
     total,
     // It would talk over the letters being typed
     isQuiet: current?.type === 'typing',
