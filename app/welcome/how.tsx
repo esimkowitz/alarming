@@ -1,6 +1,7 @@
 import { getAuthorizationStatus, getScreenAccess } from 'expo-alarm';
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { useColorScheme } from '@/components/useColorScheme';
@@ -30,6 +31,7 @@ const STEPS = [
 export default function HowScreen() {
   const router = useRouter();
   const { wake } = Colors[useColorScheme()];
+  const insets = useSafeAreaInsets();
   const { close } = useWelcomeSteps();
 
   const goOn = async () => {
@@ -43,49 +45,47 @@ export default function HowScreen() {
       main={{ title: 'Continue', onPress: () => void goOn().catch(console.error) }}
       onClose={close}
     >
-      <View style={styles.steps}>
-        {STEPS.map(({ title, text, icon }, index) => (
-          <View
-            key={title}
-            accessible
-            // It cools like the screen does while a challenge is solved
-            style={[styles.step, { backgroundColor: wake.steps[index] }]}
-          >
-            <Svg width={42} height={42} viewBox="0 0 28 28">
-              <Path
-                d={icon}
-                fill="none"
-                stroke={wake.text}
-                strokeWidth={2.6}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </Svg>
-            <View style={styles.words}>
-              <Text style={[styles.title, { color: wake.text }]} maxFontSizeMultiplier={1.4}>
-                {title}
-              </Text>
-              <Text style={[styles.text, { color: wake.text }]} maxFontSizeMultiplier={2}>
-                {text}
-              </Text>
-            </View>
+      {STEPS.map(({ title, text, icon }, index) => (
+        <View
+          key={title}
+          accessible
+          // It cools like the screen does while a challenge is solved
+          style={[
+            styles.step,
+            { backgroundColor: wake.steps[index], paddingRight: insets.right + 24 },
+          ]}
+        >
+          <Svg width={42} height={42} viewBox="0 0 28 28">
+            <Path
+              d={icon}
+              fill="none"
+              stroke={wake.text}
+              strokeWidth={2.6}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </Svg>
+          <View style={styles.words}>
+            <Text style={[styles.title, { color: wake.text }]} maxFontSizeMultiplier={1.4}>
+              {title}
+            </Text>
+            <Text style={[styles.text, { color: wake.text }]} maxFontSizeMultiplier={2}>
+              {text}
+            </Text>
           </View>
-        ))}
-      </View>
+        </View>
+      ))}
     </WelcomePage>
   );
 }
 
 const styles = StyleSheet.create({
-  steps: {
-    marginTop: 20,
-  },
   step: {
     minHeight: 104,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 18,
-    paddingHorizontal: 24,
+    paddingLeft: 24,
     paddingVertical: 12,
   },
   words: {
