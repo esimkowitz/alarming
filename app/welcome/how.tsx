@@ -1,6 +1,6 @@
 import { getAuthorizationStatus, getScreenAccess } from 'expo-alarm';
 import { useRouter } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
@@ -13,7 +13,10 @@ import { displayText, Fonts } from '@/constants/Fonts';
 const STEPS = [
   {
     title: 'I ring',
-    text: 'Also when your phone is silent or in a Focus.',
+    text:
+      Platform.OS === 'ios'
+        ? 'Also when your phone is silent or in a Focus.'
+        : 'Also when your phone is silent or on Do Not Disturb.',
     icon: 'M6 20c0-9 3-13 8-13s8 4 8 13zM14 7V4M11 23q3 3 6 0',
   },
   {
