@@ -201,6 +201,11 @@ tasks:
     cmds:
       - pnpm tsx scripts/clean-derived.ts {{.CLI_ARGS}}
 
+  clean:stale:
+    desc: List finished worktrees, merged branches and old build folders (task clean:stale -- --apply removes them)
+    cmds:
+      - pnpm tsx scripts/clean-stale.ts {{.CLI_ARGS}}
+
   site:dev:
     desc: Run the alarming.app website on this computer
     dir: site
