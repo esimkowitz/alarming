@@ -56,6 +56,9 @@ const light = {
     indicator: '#FFD36B',
   },
 
+  /** Over the editor, for a new user */
+  tip: { background: INK, text: '#FFFFFF', button: GOLD, buttonText: INK },
+
   /** Ringing, challenges and the wake-up check */
   wake: {
     text: INK,
@@ -110,6 +113,8 @@ const dark: typeof light = {
     selected: '#FFD9D1',
     indicator: '#6B2A22',
   },
+
+  tip: { background: '#FFD36B', text: INK, button: INK, buttonText: '#FFFFFF' },
 
   wake: {
     text: '#FFD98A',

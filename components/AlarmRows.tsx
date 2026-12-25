@@ -1,3 +1,5 @@
+import { type LayoutChangeEvent, View } from 'react-native';
+
 import { getSoundLabel } from '@/lib/sounds';
 import type { AlarmDefaults } from '@/lib/types';
 import { count } from '@/lib/utils/time';
@@ -32,10 +34,11 @@ interface AlarmRowsProps {
   values: AlarmDefaults;
   onChange: (changes: Partial<AlarmDefaults>) => void;
   onOpenSound: () => void;
+  onVolumeLayout?: (event: LayoutChangeEvent) => void;
 }
 
 /** How an alarm rings. The same for one alarm and for what new ones start with. */
-export function AlarmRows({ values, onChange, onOpenSound }: AlarmRowsProps) {
+export function AlarmRows({ values, onChange, onOpenSound, onVolumeLayout }: AlarmRowsProps) {
   return (
     <>
       <SettingRow
@@ -44,7 +47,9 @@ export function AlarmRows({ values, onChange, onOpenSound }: AlarmRowsProps) {
         opens="screen"
         onPress={onOpenSound}
       />
-      <VolumeRow volume={values.volume} onChange={(volume) => onChange({ volume })} />
+      <View onLayout={onVolumeLayout}>
+        <VolumeRow volume={values.volume} onChange={(volume) => onChange({ volume })} />
+      </View>
       <Select
         label="Fade in"
         value={String(values.fadeInSeconds)}
