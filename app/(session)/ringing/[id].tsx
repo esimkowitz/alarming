@@ -58,6 +58,10 @@ export default function RingingScreen() {
   const snoozesLeft =
     activeAlarm?.snoozesLeft ?? (alarm ? alarm.maxSnoozes - (activeAlarm?.snoozeCount ?? 0) : 0);
   const canSnooze = snoozesLeft > 0 && !activeAlarm?.inChallengeMode;
+  // With its snoozes used up, even an alarm without a challenge asks for one. Only iOS counts them.
+  const needsChallenge =
+    !!alarm &&
+    (alarm.challenges.length > 0 || (alarm.maxSnoozes > 0 && activeAlarm?.snoozesLeft === 0));
 
   const { time } = splitTime(now.getHours(), now.getMinutes());
 
@@ -89,7 +93,7 @@ export default function RingingScreen() {
         alarm && (
           <View style={styles.buttons}>
             <BigButton
-              title={alarm.challenges.length > 0 ? 'Wake up and stop it' : 'Stop'}
+              title={needsChallenge ? 'Wake up and stop it' : 'Stop'}
               onPress={handleStop}
             />
             {canSnooze && (

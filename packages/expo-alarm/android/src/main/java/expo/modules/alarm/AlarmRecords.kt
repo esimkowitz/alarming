@@ -31,4 +31,7 @@ class AlarmConfigRecord : Record {
 
     @Field
     var snoozeDurationMinutes: Int? = null
+
+    @Field
+    var challengeCount: Int = 0
 }

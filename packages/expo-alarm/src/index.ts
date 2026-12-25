@@ -16,6 +16,7 @@ type ExpoAlarmEvents = {
   onSessionChange: (event: { session: AlarmSession | null }) => void;
   onAlarmFired: (event: AlarmFiredEvent) => void;
   onChallengeStarted: (event: ChallengeStartedEvent) => void;
+  onWakeLogChange: () => void;
 };
 
 interface ExpoAlarmModuleType {
@@ -26,26 +27,24 @@ interface ExpoAlarmModuleType {
   snoozeAlarm(id: string, durationMinutes?: number): Promise<void>;
   stopAlarm(id: string, hasChallenge?: boolean): Promise<void>;
   extendChallengeDeadline(id: string): Promise<void>;
-  // iOS
-  syncAlarms(configs: AlarmConfig[]): Promise<string[]>;
+  /** Android returns nothing */
+  syncAlarms(configs: AlarmConfig[]): Promise<string[] | null>;
   finishChallenge(id: string, number: number, details: string): Promise<void>;
+  getWakeLog(): Promise<WakeEvent[]>;
+  removeFromWakeLog(ids: string[]): Promise<void>;
+  // iOS
   confirmAwake(id: string): Promise<void>;
   startTestAlarm(config: Pick<AlarmConfig, 'label' | 'soundId' | 'volume'>): Promise<void>;
   stopTestAlarm(): Promise<void>;
   getSession(): Promise<AlarmSession | null>;
   getSoundUri(soundId: string): string | null;
-  getWakeLog(): Promise<WakeEvent[]>;
-  removeFromWakeLog(ids: string[]): Promise<void>;
   getMotionStatus(): Promise<MotionStatus>;
   requestMotion(): Promise<MotionStatus>;
   readMotion(rangAt: number, upAt: number): Promise<MotionResult>;
   // Android
-  cancelAllAlarms(): Promise<void>;
-  dismissAlarm(id: string): Promise<void>;
   scheduleChallengeSnooze(id: string, soundId: string): Promise<void>;
   getRingingAlarmId(): string | null;
   getPendingChallengeAlarmId(): string | null;
-  clearChallengeState(): void;
   addListener<K extends keyof ExpoAlarmEvents>(
     eventName: K,
     listener: ExpoAlarmEvents[K]
@@ -83,19 +82,12 @@ export async function cancelAlarm(id: string): Promise<void> {
 /**
  * Bring the system in line with these alarms, which should be all the enabled ones.
  *
- * On iOS this changes only what is wrong, and leaves an alarm that is ringing,
- * snoozed or in a challenge alone. Android sets every alarm again.
+ * Leaves an alarm that is ringing, snoozed or in a challenge alone, unless it was changed.
  *
  * @returns The IDs of one-time alarms that are done and should be switched off (iOS).
  */
 export async function syncAlarms(configs: AlarmConfig[]): Promise<string[]> {
-  if (isIOS) return ExpoAlarmModule.syncAlarms(configs);
-
-  await ExpoAlarmModule.cancelAllAlarms();
-  for (const config of configs) {
-    await ExpoAlarmModule.scheduleAlarm(config);
-  }
-  return [];
+  return (await ExpoAlarmModule.syncAlarms(configs)) ?? [];
 }
 
 /**
@@ -129,6 +121,27 @@ export async function extendChallengeDeadline(id: string): Promise<void> {
   return ExpoAlarmModule.extendChallengeDeadline(id);
 }
 
+/**
+ * One challenge is finished. The last one ends the alarm.
+ *
+ * @param number - Which one, counting from 0. Finishing the same one twice does nothing.
+ * @param details - To keep with it in the wake log
+ */
+export async function finishChallenge(id: string, number: number, details: string): Promise<void> {
+  return ExpoAlarmModule.finishChallenge(id, number, details);
+}
+
+// MARK: Wake log
+
+/** What happened to the alarms, oldest first, until `removeFromWakeLog`. */
+export async function getWakeLog(): Promise<WakeEvent[]> {
+  return ExpoAlarmModule.getWakeLog();
+}
+
+export async function removeFromWakeLog(ids: string[]): Promise<void> {
+  return ExpoAlarmModule.removeFromWakeLog(ids);
+}
+
 // MARK: iOS
 
 /**
@@ -151,28 +164,9 @@ export async function getSession(): Promise<AlarmSession | null> {
   return ExpoAlarmModule.getSession();
 }
 
-/**
- * One challenge is finished. The last one ends the alarm.
- *
- * @param number - Which one, counting from 0. Finishing the same one twice does nothing.
- * @param details - To keep with it in the wake log
- */
-export async function finishChallenge(id: string, number: number, details: string): Promise<void> {
-  return ExpoAlarmModule.finishChallenge(id, number, details);
-}
-
 /** The user answered the wake-up check. */
 export async function confirmAwake(id: string): Promise<void> {
   return ExpoAlarmModule.confirmAwake(id);
-}
-
-/** What happened to the alarms, oldest first, until `removeFromWakeLog`. */
-export async function getWakeLog(): Promise<WakeEvent[]> {
-  return ExpoAlarmModule.getWakeLog();
-}
-
-export async function removeFromWakeLog(ids: string[]): Promise<void> {
-  return ExpoAlarmModule.removeFromWakeLog(ids);
 }
 
 export function addSessionListener(
@@ -205,9 +199,9 @@ export async function readMotion(rangAt: number, upAt: number): Promise<MotionRe
 
 // MARK: Android
 
-/** The alarm is over. A repeating alarm rings again at its next time. */
-export async function dismissAlarm(id: string): Promise<void> {
-  return ExpoAlarmModule.dismissAlarm(id);
+/** There is something new for `getWakeLog`. iOS sends `onSessionChange` then. */
+export function addWakeLogListener(callback: () => void): EventSubscription {
+  return ExpoAlarmModule.addListener('onWakeLogChange', callback);
 }
 
 export function addAlarmFiredListener(callback: (event: AlarmFiredEvent) => void) {
@@ -231,9 +225,4 @@ export function getRingingAlarmId(): string | null {
 /** The alarm whose challenge was started and is not finished, if any. */
 export function getPendingChallengeAlarmId(): string | null {
   return ExpoAlarmModule.getPendingChallengeAlarmId();
-}
-
-/** The challenge is finished, so the alarm does not ring again for it. */
-export function clearChallengeState(): void {
-  ExpoAlarmModule.clearChallengeState();
 }

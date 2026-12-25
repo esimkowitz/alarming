@@ -100,6 +100,9 @@ Lock Screen buttons must work while the app is closed. In `packages/expo-alarm/i
 - `AlarmIntents.swift` holds the Lock Screen buttons.
 - `ChallengeSound.swift` plays the sound while a challenge is open, since AlarmKit stops at Stop.
 
+An alarm without a challenge asks for easy math once its snoozes are used up. The engine decides that
+(`AlarmRecord.challengeCount`), and `challengesFor` says what to show.
+
 AlarmKit has no volume or fade-in, so `Core/SoundLibrary.swift` writes a changed copy of the sound to
 `Library/Sounds` when an alarm is saved. A new field in `AlarmPlan` or `AlarmRecord` needs a default in
 its `init(from:)`, or an app update forgets every alarm that is already set.
@@ -125,7 +128,7 @@ past mornings. `details.ts` beside it has the stats per alarm and challenge, and
 
 On iOS the rules in `Core/` write it, as `.log` effects, because an alarm can ring and be stopped while the app
 is closed. `importLog` copies it into the database. iOS never says that nobody answered, so the rules find those
-rings later, from `loggedUntil`. Android does not record anything yet, and hides the Mornings tab.
+rings later, from `loggedUntil`. On Android `WakeLog.kt` keeps the same events, and `AlarmScheduler` says what happened.
 
 `morning_motion` holds what the phone's motion said about a morning, if the user allowed it (iOS). `MotionReader` reads it,
 `Core/MotionRules.swift` decides what it means, and only the result is saved. No steps is **unknown**, never

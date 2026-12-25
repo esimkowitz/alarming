@@ -113,6 +113,13 @@ struct AlarmRecord: Codable, Equatable, Sendable {
 
     var isOneTime: Bool { plan.repeatDays.isEmpty }
 
+    /// How many challenges stand between a ring and the end of the alarm. One without any asks for an
+    /// easy one once its snoozes are used up. An alarm with snooze off has none to use up.
+    var challengeCount: Int {
+        if plan.hasChallenge { return plan.challengeCount }
+        return plan.maxSnoozes > 0 && snoozesUsed >= plan.maxSnoozes ? 1 : 0
+    }
+
     /// Whether the app is waiting for the user to do something on screen.
     var needsAnswer: Bool { phase == .challenge || phase == .asking }
 

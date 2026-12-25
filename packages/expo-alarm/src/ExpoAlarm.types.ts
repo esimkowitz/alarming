@@ -16,7 +16,7 @@ export interface AlarmConfig {
   snoozeDurationMinutes: number;
   /** iOS only */
   maxSnoozes: number;
-  /** iOS only. How many challenges have to be finished, one after the other. */
+  /** How many challenges have to be finished, one after the other */
   challengeCount: number;
   /** iOS only. 0 to 1, relative to the system's alarm volume. Never fully silent. */
   volume: number;
@@ -67,7 +67,7 @@ export interface ChallengeStartedEvent {
   alarmId: string;
 }
 
-/** One thing that happened to an alarm (iOS). `WakeEvent.swift` explains the kinds. */
+/** One thing that happened to an alarm. `WakeEvent.swift` explains the kinds. */
 export interface WakeEvent {
   id: string;
   /** The same for everything from the first ring until the alarm is over */

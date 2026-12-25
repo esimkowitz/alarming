@@ -33,6 +33,8 @@ const light = {
     qr: { background: '#FFD36B', text: INK },
     memory: { background: '#4DB5C4', text: INK },
     nfc: { background: '#F28A6A', text: INK },
+    typing: { background: '#7CCFD0', text: INK },
+    maze: { background: '#F6B7A6', text: INK },
   } satisfies Record<ChallengeType, { background: string; text: string }>,
   /** Codes and tags take turns in their list */
   codes: [
@@ -91,6 +93,8 @@ const dark: typeof light = {
     qr: { background: '#85580F', text: '#FFF1CC' },
     memory: { background: '#287080', text: '#FFFFFF' },
     nfc: { background: '#8A3B2A', text: '#FFFFFF' },
+    typing: { background: '#17505B', text: '#FFFFFF' },
+    maze: { background: '#6E3040', text: '#FFFFFF' },
   },
   codes: [
     { background: '#85580F', text: '#FFF1CC' },

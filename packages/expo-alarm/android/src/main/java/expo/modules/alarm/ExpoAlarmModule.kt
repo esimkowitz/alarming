@@ -17,10 +17,14 @@ class ExpoAlarmModule : Module() {
         AlarmStorage(context)
     }
 
+    private val wakeLog: WakeLog by lazy {
+        WakeLog(context)
+    }
+
     override fun definition() = ModuleDefinition {
         Name("ExpoAlarm")
 
-        Events("onAlarmFired", "onChallengeStarted")
+        Events("onAlarmFired", "onChallengeStarted", "onWakeLogChange")
 
         OnCreate {
             AlarmEventEmitter.initialize(this@ExpoAlarmModule)
@@ -46,21 +50,15 @@ class ExpoAlarmModule : Module() {
             scheduler.cancelAlarm(id)
         }
 
-        AsyncFunction("cancelAllAlarms") {
-            scheduler.cancelAllAlarms()
+        AsyncFunction("syncAlarms") { configs: List<AlarmConfigRecord> ->
+            scheduler.syncAlarms(configs)
         }
 
-        // MARK: - Snooze / Dismiss
+        // MARK: - While an alarm rings
 
         AsyncFunction("snoozeAlarm") { id: String, durationMinutes: Int ->
             scheduler.snoozeAlarm(id, durationMinutes)
         }
-
-        AsyncFunction("dismissAlarm") { id: String ->
-            scheduler.dismissAlarm(id)
-        }
-
-        // MARK: - Challenge
 
         AsyncFunction("stopAlarm") { id: String, hasChallenge: Boolean ->
             scheduler.stopAlarm(id, hasChallenge)
@@ -69,6 +67,10 @@ class ExpoAlarmModule : Module() {
 
         AsyncFunction("extendChallengeDeadline") { id: String ->
             scheduler.extendChallengeDeadline(id)
+        }
+
+        AsyncFunction("finishChallenge") { id: String, number: Int, details: String? ->
+            scheduler.finishChallenge(id, number, details)
         }
 
         AsyncFunction("scheduleChallengeSnooze") { id: String, soundId: String ->
@@ -83,9 +85,19 @@ class ExpoAlarmModule : Module() {
             storage.getPendingChallengeAlarmId()
         }
 
-        Function("clearChallengeState") {
-            scheduler.clearChallengeState()
+        // MARK: - Wake log
+
+        AsyncFunction("getWakeLog") {
+            wakeLog.events.map { it.toMap() }
         }
+
+        AsyncFunction("removeFromWakeLog") { ids: List<String> ->
+            wakeLog.remove(ids)
+        }
+    }
+
+    fun emitWakeLogChange() {
+        sendEvent("onWakeLogChange")
     }
 
     fun emitAlarmFired(alarmId: String) {
@@ -93,7 +105,7 @@ class ExpoAlarmModule : Module() {
     }
 }
 
-/** Lets AlarmReceiver tell JavaScript about an alarm, if the app is running. */
+/** Lets the other classes tell JavaScript about an alarm, if the app is running. */
 object AlarmEventEmitter {
     private var module: ExpoAlarmModule? = null
 
@@ -103,5 +115,9 @@ object AlarmEventEmitter {
 
     fun emitAlarmFired(alarmId: String) {
         module?.emitAlarmFired(alarmId)
+    }
+
+    fun emitWakeLogChange() {
+        module?.emitWakeLogChange()
     }
 }

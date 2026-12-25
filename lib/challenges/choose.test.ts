@@ -1,5 +1,5 @@
 import type { Challenge, ChallengeType } from '../types';
-import { placeOf, putChallenge, removeChallenge } from './choose';
+import { challengesFor, placeOf, putChallenge, removeChallenge } from './choose';
 
 const make = (type: ChallengeType, level: Challenge['level'] = 'easy'): Challenge => ({
   type,
@@ -36,4 +36,12 @@ test('the ones after a removed one move up', () => {
     '2nd',
     undefined,
   ]);
+});
+
+test('an alarm without a challenge gets easy math, and one with them keeps them', () => {
+  expect(challengesFor({ challenges: [] })).toEqual([
+    { type: 'math', level: 'easy', targetIds: [] },
+  ]);
+  const own = [{ type: 'memory' as const, level: 'hard' as const, targetIds: [] }];
+  expect(challengesFor({ challenges: own })).toBe(own);
 });

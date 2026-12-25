@@ -68,6 +68,11 @@ describe('time to get up', () => {
     expect(timeToGetUp(details(missed, backToBed))).toBeNull();
   });
 
+  test('is not known if the history was deleted after the first ring', () => {
+    expect(timeToGetUp(details(morning(1, ['7:03 stopped', '7:04 up'])))).toBeNull();
+    expect(timeToGetUp(details(morning(1, ['7:04 up'])))).toBeNull();
+  });
+
   test('is the same after a flight', () => {
     const [rang, up] = morning(1, ['7:00 rang', '7:04 up'], { utcOffsetMinutes: 60 });
     expect(timeToGetUp(details([rang, { ...up, utcOffsetMinutes: -300 }]))).toBe(4 * MINUTE);

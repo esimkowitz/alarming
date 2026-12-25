@@ -2,6 +2,7 @@ import * as ExpoAlarm from 'expo-alarm';
 import { router } from 'expo-router';
 
 import { useActiveAlarmStore } from '../stores/activeAlarm';
+import type { ChallengeResult } from '../types';
 
 export async function giveMoreTime(alarmId: string): Promise<void> {
   await ExpoAlarm.extendChallengeDeadline(alarmId);
@@ -10,18 +11,18 @@ export async function giveMoreTime(alarmId: string): Promise<void> {
 
 export async function finishChallenge(
   alarmId: string,
-  _number: number,
-  isLast: boolean
+  number: number,
+  isLast: boolean,
+  result: ChallengeResult
 ): Promise<void> {
+  await ExpoAlarm.finishChallenge(alarmId, number, JSON.stringify(result));
+
   const store = useActiveAlarmStore.getState();
   if (!isLast) {
-    await ExpoAlarm.extendChallengeDeadline(alarmId);
     store.finishChallenge();
     return;
   }
 
-  await ExpoAlarm.dismissAlarm(alarmId);
-  ExpoAlarm.clearChallengeState();
   store.dismiss();
   if (router.canDismiss()) router.dismissAll();
   router.replace('/');

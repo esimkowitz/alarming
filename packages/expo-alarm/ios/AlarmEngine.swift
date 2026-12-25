@@ -363,7 +363,7 @@ final class AlarmEngine {
         _ sound: RingSound
     ) async throws {
         let stop: any LiveActivityIntent =
-            plan.hasChallenge || button == .wakeCheck
+            plan.hasChallenge || button == .startChallenge || button == .wakeCheck
             ? StartChallengeIntent(alarmId: plan.id, ring: ring)
             : StopAlarmIntent(alarmId: plan.id, ring: ring)
 

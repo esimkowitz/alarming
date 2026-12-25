@@ -48,6 +48,8 @@ interface ChallengeFrameProps {
   /** How many of its steps are right */
   done: number;
   total: number;
+  /** Says what to do, in place of how much is left */
+  heading?: string;
   /** When the alarm rings again, if it does (ISO timestamp) */
   deadline?: string | null;
   soundIsQuiet?: boolean;
@@ -62,6 +64,7 @@ export function ChallengeFrame({
   count,
   done,
   total,
+  heading,
   deadline,
   soundIsQuiet,
   onClose,
@@ -89,7 +92,7 @@ export function ChallengeFrame({
       ),
   }));
 
-  const toGo = describeToGo(done, total);
+  const toGo = heading ?? describeToGo(done, total);
 
   return (
     <Animated.View

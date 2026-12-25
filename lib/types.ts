@@ -1,6 +1,6 @@
 import type { Alarm as DbAlarm, ScanTarget as DbScanTarget } from './db/schema';
 
-export type ChallengeType = 'math' | 'memory' | 'qr' | 'nfc';
+export type ChallengeType = 'math' | 'memory' | 'qr' | 'nfc' | 'typing' | 'maze';
 export type ChallengeLevel = 'easy' | 'medium' | 'hard';
 export type ScanTargetType = 'qr' | 'barcode' | 'nfc';
 
@@ -8,6 +8,7 @@ export interface Challenge {
   type: ChallengeType;
   level: ChallengeLevel;
   targetIds: string[]; // Accepted scan targets, for QR and NFC
+  text?: string; // For typing: the user's own sentence, in place of a built-in one
 }
 
 /** Why a challenge could not be done */
@@ -17,7 +18,9 @@ export type FallbackReason =
   | 'noCodeLeft'
   | 'tagMissing' // Or it can't be read
   | 'nfcOff'
-  | 'noTagLeft';
+  | 'noTagLeft'
+  | 'screenReader' // The maze cannot be seen
+  | 'cannotDrag';
 
 /** How a challenge was solved, for the wake log */
 export interface ChallengeResult {
