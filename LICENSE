@@ -1,3 +1,26 @@
+Alarming
+Copyright (C) 2026 Evan Simkowitz
+
+The source code of Alarming is free software, licensed under the GNU Affero General Public License
+version 3 only, with the additional permission in APP-STORE-EXCEPTION.md. The text of that license
+follows this notice, unchanged.
+
+Some material in this repository is not covered by that license. All of it is copyright (C) 2026
+Evan Simkowitz. All rights reserved:
+
+1. The artwork: the app icon and every other image, illustration and graphic in this repository,
+   including the files in assets/images and the images on the website, and anything made from them.
+   Artwork licensed to us by someone else is excluded and keeps its own license.
+2. The name "Alarming".
+3. The website: the content, text and design of alarming.app, including everything in site/.
+
+The license gives you no right to copy, modify, distribute or otherwise use this material. Only the
+copyright holder can give that permission, and only in writing.
+
+Sounds, fonts and other third-party material keep their own licenses, as the app's Licenses page lists.
+
+================================================================================
+
                     GNU AFFERO GENERAL PUBLIC LICENSE
                        Version 3, 19 November 2007
 
