@@ -7,6 +7,7 @@ import { useActiveAlarmStore } from '../stores/activeAlarm';
 import { useAlarmsStore } from '../stores/alarms';
 import { useMorningsStore } from '../stores/mornings';
 import { useSettingsStore } from '../stores/settings';
+import { useSnoozesStore } from '../stores/snoozes';
 import { followTimeZone } from '../utils/timeZone';
 import { sendNewAlarmTemplate, syncAlarms } from './alarms';
 
@@ -51,6 +52,7 @@ export function useAlarmRouting(ready: boolean): void {
     const { alarms, switchOff } = useAlarmsStore.getState();
     switchOff(await syncAlarms(alarms));
     show(await getSession());
+    await useSnoozesStore.getState().load();
     await useMorningsStore.getState().importLog();
   });
 

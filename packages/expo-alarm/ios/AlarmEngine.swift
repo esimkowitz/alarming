@@ -442,6 +442,18 @@ final class AlarmEngine {
         try await update(id) { $0.snooze(&$1, ring: ring ?? self.currentRing($1)) }
     }
 
+    /// The alarms that are snoozed, soonest first.
+    var snoozes: [(alarmId: String, until: Date)] {
+        records.compactMap { record in
+            rules.snoozedUntil(record).map { (alarmId: record.plan.id, until: $0) }
+        }.sorted { $0.until < $1.until }
+    }
+
+    /// The button on a countdown. A waiting challenge only needs the app to open.
+    func dismissEarly(_ id: String) async throws {
+        try await update(id) { $0.dismissEarly(&$1) }
+    }
+
     func extendChallenge(_ id: String) async throws {
         try await update(id) { $0.extendChallenge(&$1) }
     }
@@ -637,8 +649,10 @@ final class AlarmEngine {
         if case .countdown = time {
             presentation.countdown = .init(title: Self.countdownTitle(plan, button))
         }
+        // Dismissing early must not skip the wake-up check
+        let details = AlarmDetails(alarmId: plan.id, ring: ring.rawValue, canDismiss: button != .wakeCheck)
         let attributes = AlarmAttributes(
-            presentation: presentation, metadata: AlarmDetails(alarmId: plan.id, ring: ring.rawValue),
+            presentation: presentation, metadata: details,
             tintColor: Self.red)
         let alertSound: AlertConfiguration.AlertSound = sounds.playableName(sound).map { .named($0) } ?? .default
 
