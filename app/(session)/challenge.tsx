@@ -25,10 +25,7 @@ export default function ChallengeScreen() {
     challenge: challenges?.at(number),
     number,
     onProgress: () => void giveMoreTime(alarmId).catch(console.error),
-    onFinish: (result) =>
-      void finishChallenge(alarmId, number, number + 1 === challenges?.length, result).catch(
-        console.error
-      ),
+    onFinish: (result) => void finishChallenge(alarmId, number, result).catch(console.error),
   });
 
   if (!challenges || !Component || !props) return null;

@@ -34,12 +34,29 @@ export async function applyAlarm(alarm: Alarm): Promise<boolean> {
     await (alarm.enabled
       ? ExpoAlarm.scheduleAlarm(toConfig(alarm))
       : ExpoAlarm.cancelAlarm(alarm.id));
+    if (alarm.enabled) warnIfQuiet().catch(console.error);
     return true;
   } catch (error) {
     console.error('Could not set alarm', error);
     void explainFailure();
     return false;
   }
+}
+
+/** Every alarm follows the phone's alarm volume, and Android may not let us raise it at night. */
+async function warnIfQuiet(): Promise<void> {
+  if (!(await ExpoAlarm.isAlarmVolumeVeryLow())) return;
+  Alert.alert(
+    'Your alarm volume is very low',
+    'This alarm may not wake you. You can turn up your phone’s alarm volume now.',
+    [
+      { text: 'Leave it', style: 'cancel' },
+      {
+        text: 'Turn it up',
+        onPress: () => void ExpoAlarm.raiseAlarmVolume().catch(console.error),
+      },
+    ]
+  );
 }
 
 async function explainFailure(): Promise<void> {
@@ -101,7 +118,6 @@ export async function syncAlarms(alarms: Alarm[]): Promise<string[]> {
     const status = await ExpoAlarm.requestAuthorization();
     if (status === 'authorized') return await ExpoAlarm.syncAlarms(enabled.map(toConfig));
 
-    // Android reports `notDetermined` when it has just opened Settings itself
     if (status === 'denied' && enabled.length > 0) {
       askForPermission('Your alarms won’t ring', ' to turn them back on.');
     }

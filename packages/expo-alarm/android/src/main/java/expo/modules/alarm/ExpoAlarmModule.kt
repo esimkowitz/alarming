@@ -1,123 +1,120 @@
 package expo.modules.alarm
 
+import android.app.Activity
+import android.app.Application
 import android.content.Context
-import expo.modules.kotlin.Promise
+import android.os.Bundle
+import android.util.Log
+import expo.modules.alarm.core.AlarmSession
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
+/** Connects JavaScript to `AlarmEngine`, which does all the work. */
 class ExpoAlarmModule : Module() {
     private val context: Context
         get() = appContext.reactContext ?: throw IllegalStateException("React context not available")
 
-    private val scheduler: AlarmScheduler by lazy {
-        AlarmScheduler(context)
-    }
+    private val engine by lazy { AlarmEngine.get(context) }
+    private val volume by lazy { PhoneVolume(context) }
 
-    private val storage: AlarmStorage by lazy {
-        AlarmStorage(context)
-    }
-
-    private val wakeLog: WakeLog by lazy {
-        WakeLog(context)
-    }
+    private val application get() = context.applicationContext as Application
+    private val visibility by lazy { Visibility(engine) }
 
     override fun definition() = ModuleDefinition {
         Name("ExpoAlarm")
 
-        Events("onAlarmFired", "onChallengeStarted", "onWakeLogChange")
+        Events("onSessionChange")
 
         OnCreate {
-            AlarmEventEmitter.initialize(this@ExpoAlarmModule)
+            engine.onSessionChange = { session ->
+                sendEvent("onSessionChange", mapOf("session" to session?.toMap()))
+            }
+            application.registerActivityLifecycleCallbacks(visibility)
+            // The app was just opened
+            visibility.tell { returnToApp() }
         }
 
-        // MARK: - Authorization
-
-        AsyncFunction("getAuthorizationStatus") {
-            scheduler.getAuthorizationStatus()
+        OnDestroy {
+            engine.onSessionChange = null
+            application.unregisterActivityLifecycleCallbacks(visibility)
         }
 
-        AsyncFunction("requestAuthorization") { promise: Promise ->
-            scheduler.requestAuthorization(promise)
-        }
+        // Android gives this permission itself, or takes it back in Settings. There is nothing to ask.
+        AsyncFunction("getAuthorizationStatus") { authorization }
+        AsyncFunction("requestAuthorization") { authorization }
 
-        // MARK: - Alarm Management
+        AsyncFunction("scheduleAlarm") { config: AlarmConfigRecord -> engine.set(config.plan) }
 
-        AsyncFunction("scheduleAlarm") { config: AlarmConfigRecord ->
-            scheduler.scheduleAlarm(config)
-        }
-
-        AsyncFunction("cancelAlarm") { id: String ->
-            scheduler.cancelAlarm(id)
-        }
+        AsyncFunction("cancelAlarm") { id: String -> engine.remove(id) }
 
         AsyncFunction("syncAlarms") { configs: List<AlarmConfigRecord> ->
-            scheduler.syncAlarms(configs)
+            engine.sync(configs.map { it.plan })
         }
 
-        // MARK: - While an alarm rings
+        AsyncFunction("getSession") { engine.session?.toMap() }
 
-        AsyncFunction("snoozeAlarm") { id: String, durationMinutes: Int ->
-            scheduler.snoozeAlarm(id, durationMinutes)
-        }
+        AsyncFunction("snoozeAlarm") { id: String -> engine.snooze(id) }
 
-        AsyncFunction("stopAlarm") { id: String, hasChallenge: Boolean ->
-            scheduler.stopAlarm(id, hasChallenge)
-            if (hasChallenge) sendEvent("onChallengeStarted", mapOf("alarmId" to id))
-        }
-
-        AsyncFunction("extendChallengeDeadline") { id: String ->
-            scheduler.extendChallengeDeadline(id)
-        }
+        AsyncFunction("stopAlarm") { id: String -> engine.stop(id) }
 
         AsyncFunction("finishChallenge") { id: String, number: Int, details: String? ->
-            scheduler.finishChallenge(id, number, details)
+            engine.finishChallenge(id, number, details)
         }
 
-        AsyncFunction("scheduleChallengeSnooze") { id: String, soundId: String ->
-            scheduler.scheduleChallengeSnooze(id, soundId)
-        }
+        AsyncFunction("confirmAwake") { id: String -> engine.confirmAwake(id) }
 
-        Function("getRingingAlarmId") {
-            AlarmService.ringingAlarmId
-        }
+        AsyncFunction("extendChallengeDeadline") { id: String -> engine.extendChallenge(id) }
 
-        Function("getPendingChallengeAlarmId") {
-            storage.getPendingChallengeAlarmId()
-        }
+        AsyncFunction("getWakeLog") { engine.log.map { it.toMap() } }
 
-        // MARK: - Wake log
+        AsyncFunction("removeFromWakeLog") { ids: List<String> -> engine.removeFromLog(ids.toSet()) }
 
-        AsyncFunction("getWakeLog") {
-            wakeLog.events.map { it.toMap() }
-        }
+        AsyncFunction("isAlarmVolumeVeryLow") { volume.isVeryLow }
 
-        AsyncFunction("removeFromWakeLog") { ids: List<String> ->
-            wakeLog.remove(ids)
-        }
+        AsyncFunction("raiseAlarmVolume") { volume.raiseToHalf() }
     }
 
-    fun emitWakeLogChange() {
-        sendEvent("onWakeLogChange")
-    }
-
-    fun emitAlarmFired(alarmId: String) {
-        sendEvent("onAlarmFired", mapOf("id" to alarmId))
-    }
+    private val authorization get() = if (engine.isAllowed) "authorized" else "denied"
 }
 
-/** Lets the other classes tell JavaScript about an alarm, if the app is running. */
-object AlarmEventEmitter {
-    private var module: ExpoAlarmModule? = null
+private fun AlarmSession.toMap() = mapOf(
+    "alarmId" to alarmId,
+    "phase" to phase.name.lowercase(),
+    "snoozesLeft" to snoozesLeft,
+    "challengesDone" to challengesDone,
+    "deadline" to deadline?.toEpochMilli()?.toDouble(),
+    // The sound of a challenge plays at the alarm volume, which was raised when it rang
+    "soundIsQuiet" to false
+)
 
-    fun initialize(module: ExpoAlarmModule) {
-        this.module = module
+/**
+ * Tells the engine when the app is left. Stopped, not only paused, so that a question about a
+ * permission in the middle of a challenge does not count.
+ */
+private class Visibility(private val engine: AlarmEngine) : Application.ActivityLifecycleCallbacks {
+    fun tell(what: AlarmEngine.() -> Unit) {
+        try {
+            engine.what()
+        } catch (e: Exception) {
+            Log.e("ExpoAlarm", "Could not follow the app", e)
+        }
     }
 
-    fun emitAlarmFired(alarmId: String) {
-        module?.emitAlarmFired(alarmId)
+    override fun onActivityStarted(activity: Activity) {
+        if (activity !is AlarmActivity) tell { returnToApp() }
     }
 
-    fun emitWakeLogChange() {
-        module?.emitWakeLogChange()
+    override fun onActivityStopped(activity: Activity) {
+        if (activity !is AlarmActivity && !activity.isChangingConfigurations) tell { leaveApp() }
     }
+
+    override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+
+    override fun onActivityResumed(activity: Activity) = Unit
+
+    override fun onActivityPaused(activity: Activity) = Unit
+
+    override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+
+    override fun onActivityDestroyed(activity: Activity) = Unit
 }

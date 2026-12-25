@@ -1,8 +1,14 @@
-import { requestAuthorization, startTestAlarm, syncAlarms as syncNative } from 'expo-alarm';
+import {
+  isAlarmVolumeVeryLow,
+  raiseAlarmVolume,
+  requestAuthorization,
+  startTestAlarm,
+  syncAlarms as syncNative,
+} from 'expo-alarm';
 import { Alert } from 'react-native';
 
 import type { Alarm } from '../types';
-import { syncAlarms, testAlarm } from './alarms';
+import { applyAlarm, syncAlarms, testAlarm } from './alarms';
 
 const on: Alarm = {
   id: 'on',
@@ -68,6 +74,23 @@ test('the user is warned when alarms could not be set again', async () => {
     expect.any(String),
     expect.any(Array)
   );
+});
+
+test('a very low alarm volume is pointed out when an alarm is set, and can be raised', async () => {
+  jest.mocked(isAlarmVolumeVeryLow).mockResolvedValue(true);
+
+  expect(await applyAlarm(off)).toBe(true);
+  expect(alert).not.toHaveBeenCalled();
+
+  expect(await applyAlarm(on)).toBe(true);
+  await Promise.resolve();
+  expect(alert).toHaveBeenCalledWith(
+    'Your alarm volume is very low',
+    expect.any(String),
+    expect.any(Array)
+  );
+  alert.mock.calls[0][2]?.find(({ text }) => text === 'Turn it up')?.onPress?.();
+  expect(raiseAlarmVolume).toHaveBeenCalled();
 });
 
 test('a test rings with the chosen sound and volume', async () => {

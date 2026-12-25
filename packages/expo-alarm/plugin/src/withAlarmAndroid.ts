@@ -27,10 +27,13 @@ export const withAlarmAndroid: ConfigPlugin<ExpoAlarmPluginProps> = (config, pro
       'android.permission.SCHEDULE_EXACT_ALARM',
       'android.permission.RECEIVE_BOOT_COMPLETED',
       'android.permission.FOREGROUND_SERVICE',
-      'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
+      // Meant for apps that set exact alarms. Other kinds may not start after a restart.
+      'android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED',
       'android.permission.WAKE_LOCK',
       'android.permission.VIBRATE',
       'android.permission.USE_FULL_SCREEN_INTENT',
+      // Without it, Android 13 and later show neither the notification nor the ringing screen
+      'android.permission.POST_NOTIFICATIONS',
     ]);
 
     if (!mainApplication.receiver) {
@@ -46,12 +49,10 @@ export const withAlarmAndroid: ConfigPlugin<ExpoAlarmPluginProps> = (config, pro
         $: {
           'android:name': 'expo.modules.alarm.AlarmReceiver',
           'android:enabled': 'true',
-          'android:exported': 'true',
+          // Android itself can still call it
+          'android:exported': 'false',
         },
         'intent-filter': [
-          {
-            action: [{ $: { 'android:name': 'expo.modules.alarm.ALARM_FIRED' } }],
-          },
           {
             action: [{ $: { 'android:name': 'android.intent.action.BOOT_COMPLETED' } }],
           },
@@ -81,7 +82,7 @@ export const withAlarmAndroid: ConfigPlugin<ExpoAlarmPluginProps> = (config, pro
       mainApplication.service.push({
         $: {
           'android:name': 'expo.modules.alarm.AlarmService',
-          'android:foregroundServiceType': 'mediaPlayback',
+          'android:foregroundServiceType': 'systemExempted',
           'android:exported': 'false',
         },
       });
@@ -129,7 +130,7 @@ export const withAlarmAndroid: ConfigPlugin<ExpoAlarmPluginProps> = (config, pro
           const absoluteSoundPath = path.resolve(projectRoot, source);
 
           if (fs.existsSync(absoluteSoundPath)) {
-            // Resource names allow no capitals or hyphens. AlarmService.getSoundUri does the same.
+            // Resource names allow no capitals or hyphens. AlarmPlayer.soundUri does the same.
             const fileName = name.toLowerCase().replace(/-/g, '_');
             const destPath = path.join(androidResRaw, fileName);
             fs.copyFileSync(absoluteSoundPath, destPath);

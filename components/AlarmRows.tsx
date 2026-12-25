@@ -1,5 +1,3 @@
-import { Platform } from 'react-native';
-
 import { getSoundLabel } from '@/lib/sounds';
 import type { AlarmDefaults } from '@/lib/types';
 import { count } from '@/lib/utils/time';
@@ -47,15 +45,12 @@ export function AlarmRows({ values, onChange, onOpenSound }: AlarmRowsProps) {
         onPress={onOpenSound}
       />
       <VolumeRow volume={values.volume} onChange={(volume) => onChange({ volume })} />
-      {/* Android does not support fading in or the wake-up check yet */}
-      {Platform.OS === 'ios' && (
-        <Select
-          label="Fade in"
-          value={String(values.fadeInSeconds)}
-          onValueChange={(value) => onChange({ fadeInSeconds: Number(value) })}
-          options={FADE_IN_OPTIONS}
-        />
-      )}
+      <Select
+        label="Fade in"
+        value={String(values.fadeInSeconds)}
+        onValueChange={(value) => onChange({ fadeInSeconds: Number(value) })}
+        options={FADE_IN_OPTIONS}
+      />
       <Select
         label="Snooze"
         value={String(values.snoozeDurationMinutes)}
@@ -68,14 +63,12 @@ export function AlarmRows({ values, onChange, onOpenSound }: AlarmRowsProps) {
         onValueChange={(value) => onChange({ maxSnoozes: Number(value) })}
         options={SNOOZE_LIMIT_OPTIONS}
       />
-      {Platform.OS === 'ios' && (
-        <Select
-          label="Check I stayed up"
-          value={String(values.wakeCheckMinutes)}
-          onValueChange={(value) => onChange({ wakeCheckMinutes: Number(value) })}
-          options={WAKE_CHECK_OPTIONS}
-        />
-      )}
+      <Select
+        label="Check I stayed up"
+        value={String(values.wakeCheckMinutes)}
+        onValueChange={(value) => onChange({ wakeCheckMinutes: Number(value) })}
+        options={WAKE_CHECK_OPTIONS}
+      />
     </>
   );
 }

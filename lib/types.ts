@@ -42,13 +42,11 @@ export type ScanTarget = DbScanTarget;
 /** The alarm that is ringing, or waiting for something. Not saved. */
 export interface ActiveAlarmState {
   alarmId: string;
-  /** iOS only: counted by the native engine */
-  snoozesLeft?: number;
+  snoozesLeft: number;
   /** iOS only: the challenge's sound is playing, but the media volume is very low */
-  soundIsQuiet?: boolean;
-  /** iOS only: when the wake-up check rings, while waiting for it (ISO timestamp) */
-  wakeCheckAt?: string | null;
-  snoozeCount: number;
+  soundIsQuiet: boolean;
+  /** When the wake-up check rings, while waiting for it (ISO timestamp) */
+  wakeCheckAt: string | null;
   /** Stop was pressed and its challenges are not finished */
   inChallengeMode: boolean;
   /** When it rings again (ISO timestamp) */

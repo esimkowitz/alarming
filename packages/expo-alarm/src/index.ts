@@ -1,10 +1,8 @@
 import { Platform, requireNativeModule, type EventSubscription } from 'expo-modules-core';
 import type {
   AlarmConfig,
-  AlarmFiredEvent,
   AlarmSession,
   AuthorizationStatus,
-  ChallengeStartedEvent,
   MotionResult,
   MotionStatus,
   WakeEvent,
@@ -14,9 +12,6 @@ export * from './ExpoAlarm.types';
 
 type ExpoAlarmEvents = {
   onSessionChange: (event: { session: AlarmSession | null }) => void;
-  onAlarmFired: (event: AlarmFiredEvent) => void;
-  onChallengeStarted: (event: ChallengeStartedEvent) => void;
-  onWakeLogChange: () => void;
 };
 
 interface ExpoAlarmModuleType {
@@ -24,27 +19,25 @@ interface ExpoAlarmModuleType {
   requestAuthorization(): Promise<AuthorizationStatus>;
   scheduleAlarm(config: AlarmConfig): Promise<void>;
   cancelAlarm(id: string): Promise<void>;
-  snoozeAlarm(id: string, durationMinutes?: number): Promise<void>;
-  stopAlarm(id: string, hasChallenge?: boolean): Promise<void>;
+  snoozeAlarm(id: string): Promise<void>;
+  stopAlarm(id: string): Promise<void>;
   extendChallengeDeadline(id: string): Promise<void>;
-  /** Android returns nothing */
-  syncAlarms(configs: AlarmConfig[]): Promise<string[] | null>;
+  syncAlarms(configs: AlarmConfig[]): Promise<string[]>;
   finishChallenge(id: string, number: number, details: string): Promise<void>;
   getWakeLog(): Promise<WakeEvent[]>;
   removeFromWakeLog(ids: string[]): Promise<void>;
-  // iOS
   confirmAwake(id: string): Promise<void>;
+  getSession(): Promise<AlarmSession | null>;
+  // iOS
   startTestAlarm(config: Pick<AlarmConfig, 'label' | 'soundId' | 'volume'>): Promise<void>;
   stopTestAlarm(): Promise<void>;
-  getSession(): Promise<AlarmSession | null>;
   getSoundUri(soundId: string): string | null;
   getMotionStatus(): Promise<MotionStatus>;
   requestMotion(): Promise<MotionStatus>;
   readMotion(rangAt: number, upAt: number): Promise<MotionResult>;
   // Android
-  scheduleChallengeSnooze(id: string, soundId: string): Promise<void>;
-  getRingingAlarmId(): string | null;
-  getPendingChallengeAlarmId(): string | null;
+  isAlarmVolumeVeryLow(): Promise<boolean>;
+  raiseAlarmVolume(): Promise<void>;
   addListener<K extends keyof ExpoAlarmEvents>(
     eventName: K,
     listener: ExpoAlarmEvents[K]
@@ -60,10 +53,7 @@ export async function getAuthorizationStatus(): Promise<AuthorizationStatus> {
   return ExpoAlarmModule.getAuthorizationStatus();
 }
 
-/**
- * Ask to schedule alarms. iOS shows a prompt the first time. Android 12+ opens
- * the system settings if needed.
- */
+/** Ask to schedule alarms. iOS shows a prompt the first time. Only Android's settings can change it. */
 export async function requestAuthorization(): Promise<AuthorizationStatus> {
   return ExpoAlarmModule.requestAuthorization();
 }
@@ -84,10 +74,10 @@ export async function cancelAlarm(id: string): Promise<void> {
  *
  * Leaves an alarm that is ringing, snoozed or in a challenge alone, unless it was changed.
  *
- * @returns The IDs of one-time alarms that are done and should be switched off (iOS).
+ * @returns The IDs of one-time alarms that are done and should be switched off.
  */
 export async function syncAlarms(configs: AlarmConfig[]): Promise<string[]> {
-  return (await ExpoAlarmModule.syncAlarms(configs)) ?? [];
+  return ExpoAlarmModule.syncAlarms(configs);
 }
 
 /**
@@ -101,19 +91,17 @@ export function getSoundUri(soundId: string): string | null {
 
 // MARK: While an alarm rings
 
-/** @param durationMinutes - Android only. iOS uses the alarm's own setting. */
-export async function snoozeAlarm(id: string, durationMinutes: number): Promise<void> {
-  return isIOS ? ExpoAlarmModule.snoozeAlarm(id) : ExpoAlarmModule.snoozeAlarm(id, durationMinutes);
+/** Rings again after the alarm's own snooze time. Does nothing if no snooze is left. */
+export async function snoozeAlarm(id: string): Promise<void> {
+  return ExpoAlarmModule.snoozeAlarm(id);
 }
 
 /**
  * Stop the ringing alarm. With a challenge, it rings again after 60 seconds
  * unless all of its challenges are finished first.
- *
- * @param hasChallenge - Android only. iOS knows this from the alarm.
  */
-export async function stopAlarm(id: string, hasChallenge: boolean): Promise<void> {
-  return isIOS ? ExpoAlarmModule.stopAlarm(id) : ExpoAlarmModule.stopAlarm(id, hasChallenge);
+export async function stopAlarm(id: string): Promise<void> {
+  return ExpoAlarmModule.stopAlarm(id);
 }
 
 /** The user made progress in the challenge, so give them 60 seconds again. */
@@ -129,6 +117,22 @@ export async function extendChallengeDeadline(id: string): Promise<void> {
  */
 export async function finishChallenge(id: string, number: number, details: string): Promise<void> {
   return ExpoAlarmModule.finishChallenge(id, number, details);
+}
+
+/** The alarm that is ringing or waiting for its challenge, if any. */
+export async function getSession(): Promise<AlarmSession | null> {
+  return ExpoAlarmModule.getSession();
+}
+
+/** The user answered the wake-up check. */
+export async function confirmAwake(id: string): Promise<void> {
+  return ExpoAlarmModule.confirmAwake(id);
+}
+
+export function addSessionListener(
+  callback: (session: AlarmSession | null) => void
+): EventSubscription {
+  return ExpoAlarmModule.addListener('onSessionChange', ({ session }) => callback(session));
 }
 
 // MARK: Wake log
@@ -159,22 +163,6 @@ export async function stopTestAlarm(): Promise<void> {
   return ExpoAlarmModule.stopTestAlarm();
 }
 
-/** The alarm that is ringing or waiting for its challenge, if any. */
-export async function getSession(): Promise<AlarmSession | null> {
-  return ExpoAlarmModule.getSession();
-}
-
-/** The user answered the wake-up check. */
-export async function confirmAwake(id: string): Promise<void> {
-  return ExpoAlarmModule.confirmAwake(id);
-}
-
-export function addSessionListener(
-  callback: (session: AlarmSession | null) => void
-): EventSubscription {
-  return ExpoAlarmModule.addListener('onSessionChange', ({ session }) => callback(session));
-}
-
 // MARK: Motion
 
 /** Whether the app may read the phone's motion. Always `unavailable` on Android. */
@@ -199,30 +187,12 @@ export async function readMotion(rangAt: number, upAt: number): Promise<MotionRe
 
 // MARK: Android
 
-/** There is something new for `getWakeLog`. iOS sends `onSessionChange` then. */
-export function addWakeLogListener(callback: () => void): EventSubscription {
-  return ExpoAlarmModule.addListener('onWakeLogChange', callback);
+/** Whether the phone's alarm volume may be too low to wake anyone. iOS does not say. */
+export async function isAlarmVolumeVeryLow(): Promise<boolean> {
+  return !isIOS && ExpoAlarmModule.isAlarmVolumeVeryLow();
 }
 
-export function addAlarmFiredListener(callback: (event: AlarmFiredEvent) => void) {
-  return ExpoAlarmModule.addListener('onAlarmFired', callback);
-}
-
-export function addChallengeStartedListener(callback: (event: ChallengeStartedEvent) => void) {
-  return ExpoAlarmModule.addListener('onChallengeStarted', callback);
-}
-
-/** Ring again in 60 seconds. Call after `onChallengeStarted`. */
-export async function scheduleChallengeSnooze(id: string, soundId: string): Promise<void> {
-  return ExpoAlarmModule.scheduleChallengeSnooze(id, soundId);
-}
-
-/** The alarm that sounds now, if any. */
-export function getRingingAlarmId(): string | null {
-  return ExpoAlarmModule.getRingingAlarmId();
-}
-
-/** The alarm whose challenge was started and is not finished, if any. */
-export function getPendingChallengeAlarmId(): string | null {
-  return ExpoAlarmModule.getPendingChallengeAlarmId();
+/** Turn it up to half. */
+export async function raiseAlarmVolume(): Promise<void> {
+  return ExpoAlarmModule.raiseAlarmVolume();
 }

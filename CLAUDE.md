@@ -113,25 +113,25 @@ not in the wake log.
 
 Always schedule the next ring before silencing the current one, so a failure never leaves an alarm
 silent. Every ring also has a backup a minute later, because locking an unlocked phone cuts an alarm's
-sound without telling the app. `lib/scheduling/useAlarmRouting.ios.ts` opens the screen for the state the engine reports.
+sound without telling the app. `lib/scheduling/useAlarmRouting.ts` opens the screen for the state the engine reports.
 
 ### Android Alarm Engine
 
-The same rules are written in Kotlin in `packages/expo-alarm/android/src/main/java/expo/modules/alarm/core/`,
-without Android imports, so change both. Test them with `task test:kotlin`. **The app does not use them yet.** They
-differ from iOS in a few places:
+Android (9 or later) works the same way, in `packages/expo-alarm/android/src/main/java/expo/modules/alarm/`:
 
-- Android says when an alarm rings (`due`), so nothing has to find missed rings later.
-- A ring that nobody answers ends after 15 minutes. Its backup checks every minute that it still sounds.
-- Leaving the app while it rings changes nothing, since the sound goes on.
-- `restore` sets everything again after a restart, or when the time zone changes.
+- `core/` holds the same rules in plain Kotlin, without Android imports. Change both, and test with `task test:kotlin`.
+- `AlarmEngine.kt` carries out what they decide, one thing at a time. Nothing else changes an alarm.
+- `AlarmService.kt` is told what should be heard now, and works out what to start or stop.
+
+The rules differ from iOS in a few places. Android says when an alarm rings (`due`), so nothing has to find missed
+rings later. A ring that nobody answers ends after 15 minutes, and its backup checks every minute that it still
+sounds. Leaving the app while it rings changes nothing, since the sound goes on. `restore` sets everything again
+after a restart.
 
 A new field in `AlarmPlan` or `AlarmRecord` needs a default in `AlarmJson.kt`, for alarms that are already saved.
 
-Until the app uses them, JavaScript keeps track of this itself, in `lib/scheduling/androidSession.ts`. An
-event can come before anything listens, and Android may start all screens again at any time. So at the
-start the app asks which alarm is ringing (`getRingingAlarmId`) or waiting for its challenge, and goes on
-from there.
+An alarm rings at a share of the phone's alarm volume. If that is very low, the app warns when an alarm is set, and
+the ring raises it for a while (`PhoneVolume`).
 
 ### Wake Log
 
@@ -142,7 +142,7 @@ past mornings. `details.ts` beside it has the stats per alarm and challenge, and
 
 On iOS the rules in `Core/` write it, as `.log` effects, because an alarm can ring and be stopped while the app
 is closed. `importLog` copies it into the database. iOS never says that nobody answered, so the rules find those
-rings later, from `loggedUntil`. On Android `WakeLog.kt` keeps the same events, and `AlarmScheduler` says what happened.
+rings later, from `loggedUntil`. Android knows, and logs `missed` when a ring ends unanswered.
 
 `morning_motion` holds what the phone's motion said about a morning, if the user allowed it (iOS). `MotionReader` reads it,
 `Core/MotionRules.swift` decides what it means, and only the result is saved. No steps is **unknown**, never

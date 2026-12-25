@@ -14,21 +14,20 @@ export interface AlarmConfig {
   /** Name of a bundled sound, without its extension */
   soundId: string;
   snoozeDurationMinutes: number;
-  /** iOS only */
   maxSnoozes: number;
   /** How many challenges have to be finished, one after the other */
   challengeCount: number;
-  /** iOS only. 0 to 1, relative to the system's alarm volume. Never fully silent. */
+  /** 0 to 1, relative to the system's alarm volume. Never fully silent. */
   volume: number;
-  /** iOS only. How long the sound takes to reach `volume`. 0 for no fade. */
+  /** How long the sound takes to reach `volume`. 0 for no fade. */
   fadeInSeconds: number;
-  /** iOS only. Keep playing while the challenge is open, at the media volume. */
+  /** Keep playing while the challenge is open. iOS plays it at the media volume. */
   soundInChallenge: boolean;
-  /** iOS only. How long after the alarm is over to ask "Are you awake?". 0 to not ask. */
+  /** How long after the alarm is over to ask "Are you awake?". 0 to not ask. */
   wakeCheckMinutes: number;
 }
 
-/** What the app should be showing because of an alarm (iOS). */
+/** What the app should be showing because of an alarm. */
 export interface AlarmSession {
   alarmId: string;
   /**
@@ -41,7 +40,7 @@ export interface AlarmSession {
   challengesDone: number;
   /** When it rings again unless the user answers (Unix ms) */
   deadline: number | null;
-  /** The challenge's sound is playing, but the media volume is very low */
+  /** The challenge's sound is playing, but the media volume is very low (iOS) */
   soundIsQuiet: boolean;
 }
 
@@ -55,16 +54,6 @@ export interface MotionResult {
   /** Milliseconds since 1970 */
   firstStepsAt: number | null;
   wentBackAt: number | null;
-}
-
-/** Sent when an alarm starts ringing (Android). */
-export interface AlarmFiredEvent {
-  id: string;
-}
-
-/** Sent when Stop is pressed on an alarm with a challenge (Android). */
-export interface ChallengeStartedEvent {
-  alarmId: string;
 }
 
 /** One thing that happened to an alarm. `WakeEvent.swift` explains the kinds. */

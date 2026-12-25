@@ -1,6 +1,6 @@
 import { snoozeAlarm, stopAlarm } from 'expo-alarm';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BigButton } from '@/components/BigButton';
 import { DoubleVision } from '@/components/DoubleVision';
@@ -13,55 +13,18 @@ import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
 import { useAlarmsStore } from '@/lib/stores/alarms';
 import { formatTime, splitTime } from '@/lib/utils/time';
 
+/** Only asks the native engine, which says what happens next. useAlarmRouting then changes the screen. */
 export default function RingingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const router = useRouter();
   const { wake } = Colors[useColorScheme()];
   const now = useNow();
 
   const alarm = useAlarmsStore((state) => state.alarms.find((a) => a.id === id));
-  const { activeAlarm, snooze: storeSnooze, dismiss: storeDismiss } = useActiveAlarmStore();
+  const snoozesLeft = useActiveAlarmStore((state) => state.activeAlarm?.snoozesLeft) ?? 0;
 
-  // On iOS the native engine reports what happens next, and useAlarmRouting
-  // changes the screen. On Android this screen does both.
-  const isAndroid = Platform.OS === 'android';
-
-  const goHome = () => {
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      router.replace('/');
-    }
-  };
-
-  const handleSnooze = async () => {
-    if (!alarm) return;
-
-    await snoozeAlarm(alarm.id, alarm.snoozeDurationMinutes);
-    if (isAndroid) {
-      storeSnooze();
-      goHome();
-    }
-  };
-
-  const handleStop = async () => {
-    if (!alarm) return;
-
-    const hasChallenge = alarm.challenges.length > 0;
-    await stopAlarm(alarm.id, hasChallenge);
-    if (isAndroid && !hasChallenge) {
-      storeDismiss();
-      goHome();
-    }
-  };
-
-  const snoozesLeft =
-    activeAlarm?.snoozesLeft ?? (alarm ? alarm.maxSnoozes - (activeAlarm?.snoozeCount ?? 0) : 0);
-  const canSnooze = snoozesLeft > 0 && !activeAlarm?.inChallengeMode;
-  // With its snoozes used up, even an alarm without a challenge asks for one. Only iOS counts them.
+  // With its snoozes used up, even an alarm without a challenge asks for one
   const needsChallenge =
-    !!alarm &&
-    (alarm.challenges.length > 0 || (alarm.maxSnoozes > 0 && activeAlarm?.snoozesLeft === 0));
+    !!alarm && (alarm.challenges.length > 0 || (alarm.maxSnoozes > 0 && snoozesLeft === 0));
 
   const { time } = splitTime(now.getHours(), now.getMinutes());
 
@@ -94,10 +57,14 @@ export default function RingingScreen() {
           <View style={styles.buttons}>
             <BigButton
               title={needsChallenge ? 'Wake up and stop it' : 'Stop'}
-              onPress={handleStop}
+              onPress={() => void stopAlarm(id).catch(console.error)}
             />
-            {canSnooze && (
-              <Pressable style={styles.snooze} onPress={handleSnooze} accessibilityRole="button">
+            {snoozesLeft > 0 && (
+              <Pressable
+                style={styles.snooze}
+                onPress={() => void snoozeAlarm(id).catch(console.error)}
+                accessibilityRole="button"
+              >
                 <Text style={[styles.snoozeText, { color: wake.text }]}>
                   Snooze {alarm.snoozeDurationMinutes} min, {snoozesLeft} left
                 </Text>
