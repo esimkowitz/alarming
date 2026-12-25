@@ -328,6 +328,7 @@ Available tasks from `Taskfile.yaml` are automatically indexed on session start 
 - `task ios` / `task android` - Build and run the dev app
 - `task release -- --dry-run` - Check that a release would work
 - `task clean:derived` - Remove Xcode build folders left by deleted worktrees (`task ios` also does it)
+- `task clean:stale` - List finished worktrees and merged branches; `/clean-stale` removes them
 - `task typecheck` - Run TypeScript type checking
 - `task test` - Run unit tests
 - `task test:swift` - Test the iOS alarm rules (no simulator needed)
