@@ -128,8 +128,6 @@ public struct ClockCreateAlarmIntent {
 @AppIntent(schema: .clock.updateAlarm)
 public struct ClockUpdateAlarmIntent {
     public static let isAssistantOnly: Bool = true
-    /// It can move or switch off a morning, which someone else must not do from a locked phone.
-    public static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     public var alarm: ClockAlarmEntity
     public var isEnabled: Bool?

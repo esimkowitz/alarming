@@ -56,8 +56,6 @@ public struct TurnOnAlarmIntent: AppIntent {
 public struct TurnOffAlarmIntent: AppIntent {
     public static let title: LocalizedStringResource = "Turn Off Alarm"
     public static let description = IntentDescription("Turns one of your alarms off.")
-    /// Someone else must not be able to switch off a morning from a locked phone.
-    public static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
     public static var parameterSummary: some ParameterSummary { Summary("Turn off \(\.$alarm)") }
 
     @Parameter(title: "Alarm") public var alarm: AlarmEntity
