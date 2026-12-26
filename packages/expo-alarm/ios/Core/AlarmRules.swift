@@ -189,6 +189,13 @@ struct AlarmRules {
         return entry
     }
 
+    /// Whether Stop leads to a challenge on this ring.
+    func asksForChallenge(_ record: AlarmRecord, ring: Ring) -> Bool {
+        var trial = record
+        _ = stop(&trial, ring: ring)
+        return trial.phase == .challenge
+    }
+
     /// Siri can snooze only what the button on a ringing alarm can.
     func snoozeRefusal(_ record: AlarmRecord, ringing: Ring?) -> AnswerRefusal? {
         guard let ringing else { return .notRinging }

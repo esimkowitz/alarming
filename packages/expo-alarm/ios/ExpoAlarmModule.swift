@@ -137,6 +137,7 @@ extension AlarmSession {
             "challengesDone": challengesDone,
             "deadline": deadline.map { $0.timeIntervalSince1970 * 1000 } as Any,
             "soundIsQuiet": soundIsQuiet,
+            "asksForChallenge": asksForChallenge,
         ]
     }
 }

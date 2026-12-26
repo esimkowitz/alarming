@@ -21,10 +21,32 @@ class AlarmSessionTest {
     }
 
     @Test
+    fun `ringing says whether Stop asks for a challenge`() {
+        fun asks(alarm: Alarm) = session(alarm)?.asksForChallenge
+        assertEquals(false, asks(Alarm(plan()).rings()))
+        assertEquals(true, asks(Alarm(plan(challenges = 1)).rings()))
+
+        val lastSnooze = Alarm(plan()).rings().snooze(0).ringsAgain(300).snooze(300).ringsAgain(600).snooze(600)
+        assertEquals(true, asks(lastSnooze.ringsAgain(900)))
+    }
+
+    @Test
+    fun `the check asks for no challenge`() {
+        val alarm = Alarm(plan(challenges = 1, check = 5)).rings().stop(0).solve(10).ringsAgain(310)
+        assertEquals(AlarmSession("a", Phase.CHECK), session(alarm))
+    }
+
+    @Test
     fun `a challenge has a deadline`() {
         val alarm = Alarm(plan(challenges = 2)).rings().stop(0).solve(10)
         assertEquals(
-            AlarmSession("a", Phase.CHALLENGE, challengesDone = 1, deadline = sevenAM.plusSeconds(70)),
+            AlarmSession(
+                "a",
+                Phase.CHALLENGE,
+                challengesDone = 1,
+                deadline = sevenAM.plusSeconds(70),
+                asksForChallenge = true
+            ),
             session(alarm)
         )
     }
@@ -32,7 +54,7 @@ class AlarmSessionTest {
     @Test
     fun `an ignored challenge rings, and keeps what is done`() {
         val alarm = Alarm(plan(challenges = 2)).rings().stop(0).solve(10).ringsAgain(70)
-        assertEquals(AlarmSession("a", Phase.RINGING, challengesDone = 1), session(alarm))
+        assertEquals(AlarmSession("a", Phase.RINGING, challengesDone = 1, asksForChallenge = true), session(alarm))
     }
 
     @Test

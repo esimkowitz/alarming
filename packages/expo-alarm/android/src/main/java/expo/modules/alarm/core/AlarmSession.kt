@@ -10,7 +10,9 @@ data class AlarmSession(
     /** How many of its challenges are finished. */
     val challengesDone: Int = 0,
     /** When the alarm rings again unless the user answers. */
-    val deadline: Instant? = null
+    val deadline: Instant? = null,
+    /** A challenge comes before the end of the alarm. */
+    val asksForChallenge: Boolean = false
 ) {
     enum class Phase {
         RINGING,
@@ -44,6 +46,7 @@ fun sessionOf(records: List<AlarmRecord>): AlarmSession? {
         },
         snoozesLeft = record.snoozesLeft,
         challengesDone = if (record.isChecking) 0 else record.challengesDone,
-        deadline = record.followUpAt
+        deadline = record.followUpAt,
+        asksForChallenge = !record.isChecking && record.challengeCount > 0
     )
 }

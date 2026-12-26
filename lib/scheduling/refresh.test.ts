@@ -11,6 +11,7 @@ const ringing = {
   challengesDone: 0,
   deadline: null,
   soundIsQuiet: false,
+  asksForChallenge: false,
 };
 const lastNight = { ...ringing, phase: 'challenge' as const, deadline: Date.now() - 9 * 3_600_000 };
 

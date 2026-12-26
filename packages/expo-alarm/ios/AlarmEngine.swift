@@ -24,6 +24,8 @@ struct AlarmSession: Equatable {
     var deadline: Date?
     /// The app's own sound is playing, but the media volume is very low.
     var soundIsQuiet = false
+    /// A challenge comes before the end of the alarm.
+    var asksForChallenge = false
 }
 
 /// What came of changing or switching an alarm from outside the app.
@@ -449,13 +451,14 @@ final class AlarmEngine {
             let canSnooze = ring == .main || record.phase != .challenge
             return AlarmSession(
                 alarmId: record.plan.id, phase: .ringing,
-                snoozesLeft: canSnooze ? max(0, record.plan.maxSnoozes - used) : 0)
+                snoozesLeft: canSnooze ? max(0, record.plan.maxSnoozes - used) : 0,
+                asksForChallenge: rules.asksForChallenge(record, ring: ring))
         }
         if let record = records.first(where: \.needsAnswer) {
             return AlarmSession(
                 alarmId: record.plan.id, phase: record.phase == .asking ? .check : .challenge, snoozesLeft: 0,
                 challengesDone: record.challengesDone, deadline: record.followUp?.at,
-                soundIsQuiet: challengeSound.isQuiet)
+                soundIsQuiet: challengeSound.isQuiet, asksForChallenge: record.phase == .challenge)
         }
         guard let record = records.first(where: { $0.phase == .check }) else { return nil }
         return AlarmSession(

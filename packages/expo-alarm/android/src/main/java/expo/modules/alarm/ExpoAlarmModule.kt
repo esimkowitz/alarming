@@ -118,7 +118,8 @@ private fun AlarmSession.toMap() = mapOf(
     "challengesDone" to challengesDone,
     "deadline" to deadline?.toEpochMilli()?.toDouble(),
     // The sound of a challenge plays at the alarm volume, which was raised when it rang
-    "soundIsQuiet" to false
+    "soundIsQuiet" to false,
+    "asksForChallenge" to asksForChallenge
 )
 
 /**

@@ -21,11 +21,8 @@ export default function RingingScreen() {
   const now = useNow();
 
   const alarm = useAlarmsStore((state) => state.alarms.find((a) => a.id === id));
-  const snoozesLeft = useActiveAlarmStore(({ session }) => session?.snoozesLeft) ?? 0;
-
-  // With its snoozes used up, even an alarm without a challenge asks for one
-  const needsChallenge =
-    !!alarm && (alarm.challenges.length > 0 || (alarm.maxSnoozes > 0 && snoozesLeft === 0));
+  const session = useActiveAlarmStore((state) => state.session);
+  const snoozesLeft = session?.snoozesLeft ?? 0;
 
   const { time } = splitTime(now.getHours(), now.getMinutes());
 
@@ -57,7 +54,7 @@ export default function RingingScreen() {
         alarm && (
           <View style={styles.buttons}>
             <BigButton
-              title={needsChallenge ? 'Wake up and stop it' : 'Stop'}
+              title={session?.asksForChallenge ? 'Wake up and stop it' : 'Stop'}
               onPress={() => void stopAlarm(id).catch(console.error)}
             />
             {snoozesLeft > 0 && (

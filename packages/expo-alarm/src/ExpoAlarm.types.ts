@@ -46,6 +46,8 @@ export interface AlarmSession {
   deadline: number | null;
   /** The challenge's sound is playing, but the media volume is very low (iOS) */
   soundIsQuiet: boolean;
+  /** A challenge comes before the end of the alarm */
+  asksForChallenge: boolean;
 }
 
 /** The streak as the app counted it, for a widget (iOS). */
