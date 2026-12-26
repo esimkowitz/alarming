@@ -79,6 +79,7 @@ export default function SettingsScreen() {
               values={defaults}
               onChange={(changes) => updateSettings(toSettings(changes))}
               onOpenSound={() => router.push('/settings/sound')}
+              showsSilence
             />
           </View>
           <View style={[styles.half, { width }]}>

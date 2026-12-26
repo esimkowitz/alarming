@@ -26,8 +26,6 @@ import { DeleteRow } from './DeleteRow';
 import { HeaderButton } from './HeaderButton';
 import { HeadlineInput } from './HeadlineInput';
 import { RepeatDaysPicker } from './RepeatDaysPicker';
-import { SettingRow } from './SettingRow';
-import { Switch } from './ui';
 import { checkCamera } from './useCameraAccess';
 import { useColorScheme } from './useColorScheme';
 import { useEditorTips } from './useEditorTips';
@@ -222,24 +220,13 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
       <AlarmRows
         values={form}
         onChange={update}
+        showsSilence={form.challenges.length > 0}
         onOpenSound={() => {
           useSoundChoiceStore.getState().open({ soundId: form.soundId, volume: form.volume });
           router.push('/alarm/sound');
         }}
         onVolumeLayout={tips.measure('volume')}
       />
-      {/* It comes and goes with the challenge, so it is last, where it moves nothing else */}
-      {form.challenges.length > 0 && (
-        <SettingRow label="Silent while solving">
-          <View style={styles.switch}>
-            <Switch
-              value={form.muteWhileSolving}
-              onValueChange={(muteWhileSolving) => update({ muteWhileSolving })}
-              accessibilityLabel="Silent while solving"
-            />
-          </View>
-        </SettingRow>
-      )}
       {alarmId && <DeleteRow title="Delete alarm" onPress={() => confirmDelete(alarmId)} />}
     </View>
   );
@@ -308,8 +295,5 @@ const styles = StyleSheet.create({
   },
   rows: {
     paddingHorizontal: 24,
-  },
-  switch: {
-    marginLeft: 'auto',
   },
 });
