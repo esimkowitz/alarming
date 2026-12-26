@@ -12,6 +12,7 @@ import Svg, {
   G,
   Line,
   LinearGradient,
+  Mask,
   Path,
   RadialGradient,
   Rect,
@@ -106,12 +107,7 @@ export function ClockDrawing({
         </LinearGradient>
       </Defs>
 
-      {mood === 'startled' && (
-        <>
-          <Ghost side={-1} accessory={accessory} />
-          <Ghost side={1} accessory={accessory} />
-        </>
-      )}
+      {mood === 'startled' && <Ghosts id={`${id}overlap`} accessory={accessory} />}
 
       <Path
         d="M-165 268L-218 352M165 268L218 352"
@@ -231,13 +227,34 @@ function Shine({
   );
 }
 
-/** One of the icon's two shifted copies: red to the left, teal to the right. */
-function Ghost({ side, accessory }: { side: -1 | 1; accessory?: Accessory }) {
-  const { color, opacity } =
-    side < 0 ? { color: '#EE4438', opacity: 0.7 } : { color: '#1E93A5', opacity: 0.88 };
-
+/**
+ * The icon's two shifted copies: red to the left, teal to the right. Where they cross is painted plum,
+ * as see-through red and teal only make grey.
+ */
+function Ghosts({ id, accessory }: { id: string; accessory?: Accessory }) {
   return (
-    <G transform={`translate(${82 * side} 4) rotate(${5 * side})`} opacity={opacity} fill={color}>
+    <>
+      <G opacity={0.7}>
+        <Copy side={-1} color="#EE4438" accessory={accessory} />
+      </G>
+      <G opacity={0.88}>
+        <Copy side={1} color="#1E93A5" accessory={accessory} />
+      </G>
+      {/* The right copy again, only where the left one is */}
+      <Mask id={id} maskUnits="userSpaceOnUse" x={-600} y={-600} width={1200} height={1200}>
+        <Copy side={-1} color="#fff" accessory={accessory} />
+      </Mask>
+      <G mask={`url(#${id})`}>
+        <Copy side={1} color="#7C3263" accessory={accessory} />
+      </G>
+    </>
+  );
+}
+
+/** The outline of the clock and what he wears, in one color and a little to one side */
+function Copy({ side, color, accessory }: { side: -1 | 1; color: string; accessory?: Accessory }) {
+  return (
+    <G transform={`translate(${82 * side} 4) rotate(${5 * side})`} fill={color}>
       <Path
         d="M-165 268L-218 352M165 268L218 352"
         stroke={color}

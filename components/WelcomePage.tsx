@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
@@ -37,6 +37,8 @@ interface WelcomePageProps {
 const SMALLEST_CLOCK = 120;
 /** Its square is partly empty, so it may be larger than its place */
 const CLOCK_OVERLAP = 1.12;
+/** How far the buttons reach into the space above the home indicator, to leave more for the clock */
+const BUTTONS_SINK = 16;
 
 /**
  * A page of the welcome: the clock says something, and there is one main button. Stacked, or side by
@@ -57,9 +59,12 @@ export function WelcomePage(props: WelcomePageProps) {
   const rowsTop = insets.right > 0 ? belowSideStatus(isWide) : 0;
   const clockSize = Math.min(place.width * 1.05, place.height * CLOCK_OVERLAP, 520);
 
+  // Android has its navigation buttons there
+  const sink = Platform.OS === 'ios' ? Math.min(insets.bottom, BUTTONS_SINK) : 0;
+
   const clock = (
     <View
-      style={[styles.clock, !isWide && { marginRight: insets.right }]}
+      style={[styles.clock, !isWide && [styles.stackedClock, { marginRight: insets.right }]]}
       onLayout={({ nativeEvent }) => setPlace(nativeEvent.layout)}
       pointerEvents="none"
     >
@@ -113,7 +118,7 @@ export function WelcomePage(props: WelcomePageProps) {
         <View
           style={[
             styles.actions,
-            { paddingBottom: insets.bottom, paddingRight: insets.right + 24 },
+            { paddingBottom: insets.bottom - sink, paddingRight: insets.right + 24 },
           ]}
         >
           <BigButton title={main.title} onPress={main.onPress} />
@@ -161,6 +166,11 @@ const styles = StyleSheet.create({
   clock: {
     flex: 1,
     minHeight: 0,
+  },
+  // With the padding above the buttons, as much room below him as above
+  stackedClock: {
+    marginTop: 16,
+    marginBottom: 8,
   },
   actions: {
     paddingHorizontal: 24,
