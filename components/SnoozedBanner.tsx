@@ -6,6 +6,7 @@ import { Fonts } from '@/constants/Fonts';
 import { useAlarmsStore } from '@/lib/stores/alarms';
 import { useSnoozesStore } from '@/lib/stores/snoozes';
 import { formatSeconds } from '@/lib/utils/time';
+import { nameOf } from '@/lib/types';
 import { useColorScheme } from './useColorScheme';
 import { useSecondsUntil } from './useSecondsUntil';
 
@@ -18,20 +19,16 @@ export function SnoozedBanner() {
 function SnoozedRow({ alarmId, until }: { alarmId: string; until: number }) {
   const { wake } = Colors[useColorScheme()];
   const insets = useSafeAreaInsets();
-  const label = useAlarmsStore(
-    (state) => state.alarms.find((alarm) => alarm.id === alarmId)?.label
-  );
+  const alarm = useAlarmsStore((state) => state.alarms.find(({ id }) => id === alarmId));
   const dismiss = useSnoozesStore((state) => state.dismiss);
   const seconds = useSecondsUntil(until);
   if (!seconds) return null;
-
-  const name = label || 'Alarm';
 
   return (
     <View style={[styles.row, { backgroundColor: wake.check, paddingRight: insets.right + 24 }]}>
       <View style={styles.text} accessible>
         <Text style={[styles.name, { color: wake.text }]} numberOfLines={1}>
-          {name} · Snoozed
+          {nameOf(alarm ?? { label: '' })} · Snoozed
         </Text>
         <Text style={[styles.left, { color: wake.text }]}>
           Rings again in {formatSeconds(seconds)}

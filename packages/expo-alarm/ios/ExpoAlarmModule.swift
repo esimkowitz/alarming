@@ -148,7 +148,7 @@ extension BookEntry {
             "hour": plan.hour,
             "minute": plan.minute,
             "repeatDays": plan.repeatDays,
-            "name": (plan.label == AlarmPlan.unnamed ? nil : plan.label) as Any,
+            "name": plan.label,
             "maxSnoozes": plan.maxSnoozes,
             "enabled": isOn,
         ]

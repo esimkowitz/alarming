@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { eq, inArray } from 'drizzle-orm';
 import { randomUUID } from 'expo-crypto';
 import { db, schema } from '../db';
-import { type Alarm, alarmDefaults, NEW_ALARM, parseAlarm, serializeAlarm } from '../types';
+import { type Alarm, alarmDefaults, nameOf, NEW_ALARM, parseAlarm, serializeAlarm } from '../types';
 import { applyAlarm, cancelAlarm } from '../scheduling';
 import { useSettingsStore } from './settings';
 
@@ -37,39 +37,32 @@ function erase(id: string): void {
 
 /** Put what happened to an alarm outside the app in the database. */
 function saveOutside(change: OutsideChange): void {
-  const { alarms } = schema;
   if (change.kind === 'deleted') return erase(change.id);
 
-  const { id, kind, hour, minute, name, maxSnoozes, enabled } = change;
-  const updatedAt = new Date().toISOString();
-  const all = {
-    hour,
-    minute,
-    repeatDays: JSON.stringify(change.repeatDays),
-    label: name ?? NEW_ALARM.label,
-    maxSnoozes,
-    enabled,
-    updatedAt,
-  };
-  if (kind === 'created') {
-    const alarm: Alarm = {
-      ...NEW_ALARM,
-      ...alarmDefaults(useSettingsStore.getState().settings),
-      ...all,
-      id,
-      repeatDays: change.repeatDays,
-      createdAt: updatedAt,
-    };
-    db.insert(alarms)
-      .values(serializeAlarm(alarm))
-      .onConflictDoUpdate({ target: alarms.id, set: all })
-      .run();
-  } else {
-    db.update(alarms)
-      .set(kind === 'edited' ? all : { enabled })
-      .where(eq(alarms.id, id))
-      .run();
-  }
+  const { id, kind, name, enabled, hour, minute, repeatDays, maxSnoozes } = change;
+  const { alarms } = schema;
+  const row = db.select().from(alarms).where(eq(alarms.id, id)).get();
+  // A new one may be here already, if it changed again since
+  if (!row && kind !== 'created') return;
+
+  const now = new Date().toISOString();
+  const alarm: Alarm = row
+    ? parseAlarm(row)
+    : {
+        ...NEW_ALARM,
+        ...alarmDefaults(useSettingsStore.getState().settings),
+        id,
+        enabled,
+        createdAt: now,
+        updatedAt: now,
+      };
+  // The system calls one without a name Alarm too
+  const label = nameOf(alarm) === name ? alarm.label : name;
+  const news = kind === 'switched' ? {} : { label, hour, minute, repeatDays, maxSnoozes };
+  const values = serializeAlarm({ ...alarm, ...news, enabled, updatedAt: now });
+
+  if (row) db.update(alarms).set(values).where(eq(alarms.id, id)).run();
+  else db.insert(alarms).values(values).run();
 }
 
 /** Pass an alarm on to the system. If that fails, show it as off, because it is. */

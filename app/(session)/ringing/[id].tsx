@@ -12,6 +12,7 @@ import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
 import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
 import { useAlarmsStore } from '@/lib/stores/alarms';
+import { nameOf } from '@/lib/types';
 import { formatTime, splitTime } from '@/lib/utils/time';
 
 /** Only asks the native engine, which says what happens next. useAlarmRouting then changes the screen. */
@@ -37,7 +38,7 @@ export default function RingingScreen() {
         return (
           <View style={styles.text}>
             <Text style={[styles.label, { color: wake.text }]} numberOfLines={2}>
-              {alarm?.label ?? 'Alarm not found'}
+              {alarm ? nameOf(alarm) : 'Alarm not found'}
             </Text>
             <DoubleVision
               size={timeSize}

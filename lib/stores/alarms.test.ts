@@ -224,10 +224,24 @@ describe('what happened outside the app', () => {
   });
 
   test('a new alarm can have no name and be off', async () => {
-    outside({ ...siri, name: null, enabled: false });
+    outside({ ...siri, name: 'Alarm', enabled: false });
     await store().importOutside();
 
-    expect(reloaded('siri')).toMatchObject({ label: 'Alarm', enabled: false });
+    expect(reloaded('siri')).toMatchObject({ label: '', enabled: false });
+  });
+
+  // The system calls one without a name Alarm
+  test.each([
+    ['one without a name still has none', '', 'Alarm', ''],
+    ['one that is called Alarm keeps its name', 'Alarm', 'Alarm', 'Alarm'],
+    ['one can be renamed to Alarm', 'Gym', 'Alarm', 'Alarm'],
+    ['one can get a name', '', 'Work', 'Work'],
+  ])('after an edit, %s', async (_, label, name, expected) => {
+    const { id } = store().createAlarm({ label });
+    outside({ ...told, id, kind: 'edited', name });
+    await store().importOutside();
+
+    expect(reloaded(id)?.label).toBe(expected);
   });
 
   test('an edit is saved, and leaves the rest', async () => {

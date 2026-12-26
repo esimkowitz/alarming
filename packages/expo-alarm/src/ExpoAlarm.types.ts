@@ -80,7 +80,8 @@ export interface OutsideAlarm {
   hour: number;
   minute: number;
   repeatDays: number[];
-  name: string | null;
+  /** "Alarm" for one without a name */
+  name: string;
   maxSnoozes: number;
   enabled: boolean;
 }

@@ -1,12 +1,12 @@
 import { ActionSheetIOS, Alert, Platform } from 'react-native';
 
-import type { Alarm } from '@/lib/types';
+import { type Alarm, nameOf } from '@/lib/types';
 import { formatTime } from '@/lib/utils/time';
 
 /** Ask before an alarm is deleted from the list: an action sheet on iPhone, a dialog on Android. */
 export function confirmDeleteAlarm(alarm: Alarm, onDelete: () => void, onCancel?: () => void) {
   const title = 'Delete this alarm?';
-  const message = `${formatTime(alarm.hour, alarm.minute)}, ${alarm.label}`;
+  const message = `${formatTime(alarm.hour, alarm.minute)}, ${nameOf(alarm)}`;
 
   if (Platform.OS === 'ios') {
     ActionSheetIOS.showActionSheetWithOptions(

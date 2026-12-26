@@ -206,6 +206,16 @@ test.each(['bugle', 'man_laughing', 'quest'])(
   }
 );
 
+test('an alarm that was called Alarm for want of a name has none now', async () => {
+  const db = openExisting();
+  insertOldAlarm(db, 'none');
+  db.raw.exec("UPDATE alarms SET label = 'Alarm'");
+
+  await db.migrate();
+
+  expect(readAlarm(db).label).toBe('');
+});
+
 test('a new alarm row gets the default sound', async () => {
   const db = openEmpty();
 
@@ -228,6 +238,17 @@ test('a new install and an upgraded one end up with the same tables', async () =
   expect(columnsOf(fresh, 'wake_log')).not.toEqual([]);
   expect(columnsOf(fresh, 'morning_motion')).toEqual(columnsOf(upgraded, 'morning_motion'));
   expect(columnsOf(fresh, 'morning_motion')).not.toEqual([]);
+});
+
+test('an alarm that is called Alarm later keeps its name', async () => {
+  const db = openExisting();
+  insertOldAlarm(db, 'none');
+  await db.migrate();
+  db.raw.exec("UPDATE alarms SET label = 'Alarm'");
+
+  await db.migrate();
+
+  expect(readAlarm(db).label).toBe('Alarm');
 });
 
 test('migrating again changes nothing', async () => {
