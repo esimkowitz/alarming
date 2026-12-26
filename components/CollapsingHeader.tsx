@@ -16,8 +16,9 @@ import { scheduleOnRN } from 'react-native-worklets';
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
 import { belowTopEdge } from '@/constants/Layout';
-import { CLOCK_EMPTY, ClockFace, type Mood } from './ClockFace';
+import { CLOCK_EMPTY, type Mood } from './ClockFace';
 import type { Accessory } from './ClockGear';
+import { LivelyClock } from './LivelyClock';
 import type { ClockAntics } from './useClockAntics';
 import { useColorScheme } from './useColorScheme';
 import { useNow } from './useNow';
@@ -307,9 +308,6 @@ export function CollapsingHeader({
     return { transform: [{ translateY: -lifted * share }] };
   });
 
-  const { face, gazeX, gazeY, tilt, poke } = antics;
-  const shake = useAnimatedStyle(() => ({ transform: [{ rotate: `${tilt.get()}deg` }] }));
-
   return (
     <Animated.View
       style={[styles.header, { backgroundColor: colors.background }, frame]}
@@ -317,16 +315,14 @@ export function CollapsingHeader({
     >
       <Animated.View style={[styles.contents, contents]} pointerEvents="none">
         <Animated.View style={[styles.clock, { top, right }, clock]}>
-          <Animated.View style={shake}>
-            <ClockFace
-              mood={face ?? mood}
-              accessory={accessory}
-              gaze={{ x: gazeX, y: gazeY }}
-              hour={shown.getHours()}
-              minute={shown.getMinutes()}
-              size={size}
-            />
-          </Animated.View>
+          <LivelyClock
+            antics={antics}
+            mood={mood}
+            accessory={accessory}
+            hour={shown.getHours()}
+            minute={shown.getMinutes()}
+            size={size}
+          />
         </Animated.View>
         <Animated.View style={[styles.contents, text]}>
           {/* Not when the page opens, only when the text is about something else */}
@@ -367,7 +363,7 @@ export function CollapsingHeader({
         </Animated.View>
       </Animated.View>
       {isCollapsed && (
-        <ClockTarget size={smallSize} top={smallTop} right={smallRight} onPress={poke} />
+        <ClockTarget size={smallSize} top={smallTop} right={smallRight} onPress={antics.poke} />
       )}
     </Animated.View>
   );

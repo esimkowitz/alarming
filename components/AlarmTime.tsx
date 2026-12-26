@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
 import { formatTime, splitTime } from '@/lib/utils/time';
-import { CLOCK_EMPTY, ClockFace } from './ClockFace';
+import { CLOCK_EMPTY } from './ClockFace';
+import { LivelyClock } from './LivelyClock';
 import { TimePicker } from './ui';
 import { useClockAntics } from './useClockAntics';
 import { useColorScheme } from './useColorScheme';
@@ -37,8 +37,7 @@ export function AlarmTime({ hour, minute, onChange, width }: AlarmTimeProps) {
   );
   const clockSize = fontScale > 1.35 || roomForClock < 80 ? 0 : roomForClock;
   const wheelScale = clockSize > 0 ? WHEEL.scale : 1;
-  const { face, gazeX, gazeY, tilt, poke } = useClockAntics(true);
-  const shake = useAnimatedStyle(() => ({ transform: [{ rotate: `${tilt.get()}deg` }] }));
+  const antics = useClockAntics(true);
 
   return (
     <View style={styles.time}>
@@ -46,21 +45,13 @@ export function AlarmTime({ hour, minute, onChange, width }: AlarmTimeProps) {
         <Pressable
           // Decoration only, so VoiceOver passes it by
           accessible={false}
-          onPress={poke}
+          onPress={antics.poke}
           style={{
             marginLeft: PAGE_MARGIN - clockSize * CLOCK_EMPTY.side,
             marginRight: GAP - clockSize * CLOCK_EMPTY.side,
           }}
         >
-          <Animated.View style={shake}>
-            <ClockFace
-              mood={face ?? 'awake'}
-              gaze={{ x: gazeX, y: gazeY }}
-              hour={hour}
-              minute={minute}
-              size={clockSize}
-            />
-          </Animated.View>
+          <LivelyClock antics={antics} mood="awake" hour={hour} minute={minute} size={clockSize} />
         </Pressable>
       )}
       <View style={styles.control}>
