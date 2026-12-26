@@ -22,6 +22,7 @@ enum SiriError: Error, CustomLocalizedStringResourceConvertible {
         case .refused(.snoozed): "That alarm is snoozed. Finish it in the app first."
         case .refused(.challenge): "That alarm is waiting for its challenge. Finish it in the app first."
         case .refused(.wakeCheck): "That alarm still has to check that you’re up."
+        case .refused(.unanswered): "That alarm rang, and nobody answered it. Stop it first."
         case .cannotAnswer(.notRinging): "That alarm isn’t ringing."
         case .cannotAnswer(.cannotSnooze): "That alarm has no snooze left."
         }
@@ -56,8 +57,6 @@ public struct TurnOnAlarmIntent: AppIntent {
 public struct TurnOffAlarmIntent: AppIntent {
     public static let title: LocalizedStringResource = "Turn Off Alarm"
     public static let description = IntentDescription("Turns one of your alarms off.")
-    /// Someone else must not be able to switch off a morning from a locked phone.
-    public static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
     public static var parameterSummary: some ParameterSummary { Summary("Turn off \(\.$alarm)") }
 
     @Parameter(title: "Alarm") public var alarm: AlarmEntity

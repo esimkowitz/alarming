@@ -96,6 +96,49 @@ private func entry(_ id: String = "a", isOn: Bool = true) -> BookEntry {
     }
 }
 
+/// iOS counts an alarm as ringing until its card is closed, long after it went quiet.
+@Suite struct SwitchingOnFromOutside {
+    private let minute: TimeInterval = 60
+
+    private func switchOn(_ record: AlarmRecord?, at now: Date, ringing: Bool) -> SwitchOn {
+        rules(now).switchOn(record, ringing: ringing)
+    }
+
+    @Test func setsOneThatIsOff() {
+        #expect(switchOn(nil, at: sevenAM, ringing: false) == .set)
+    }
+
+    /// Setting it again would forget a snooze or a challenge.
+    @Test func leavesOneThatIsStillToComeOrJustRang() {
+        #expect(switchOn(made(plan()), at: sevenAM - minute, ringing: false) == .isSet)
+        #expect(switchOn(made(plan()), at: sevenAM + minute, ringing: true) == .isSet)
+    }
+
+    @Test(arguments: [false, true]) func setsOneThatNobodyAnswered(ringing: Bool) {
+        #expect(switchOn(made(plan()), at: sevenAM + 21 * minute, ringing: ringing) == .set)
+    }
+
+    /// Or switching it on would be a way out of the challenge.
+    @Test(arguments: [plan(challenges: 1), plan(check: 5)])
+    func isRefusedWhileOneThatNeedsAnAnswerCountsAsRinging(plan: AlarmPlan) {
+        #expect(switchOn(made(plan), at: sevenAM + 21 * minute, ringing: true) == .refused(.unanswered))
+        #expect(switchOn(made(plan), at: sevenAM + 21 * minute, ringing: false) == .set)
+    }
+
+    /// With its snoozes used up, an alarm without a challenge asks for one.
+    @Test func isRefusedOnceTheSnoozesAreUsedUp() {
+        var record = made(plan())
+        record.snoozesUsed = 3
+        #expect(switchOn(record, at: sevenAM + 21 * minute, ringing: true) == .refused(.unanswered))
+    }
+
+    @Test func setsOneWhoseMorningIsOver() {
+        var record = made(plan(challenges: 1))
+        record.phase = .finished
+        #expect(switchOn(record, at: sevenAM + minute, ringing: true) == .set)
+    }
+}
+
 /// Why Siri says it cannot switch an alarm off.
 @Suite struct WhySwitchingOffIsRefused {
     private func refusal(_ record: AlarmRecord, ringing: Bool = false) -> SwitchRefusal? {
@@ -196,5 +239,74 @@ private func entry(_ id: String = "a", isOn: Bool = true) -> BookEntry {
 
         #expect(book.changes == ["a": true])
         #expect(book.created.isEmpty)
+    }
+}
+
+/// A one-time alarm that has rung is off, whatever the book still says.
+@Suite struct OneTimeAlarmsThatAreDone {
+    private let minute: TimeInterval = 60
+
+    private func isDone(_ record: AlarmRecord, at now: Date) -> Bool { rules(now).isDone(record) }
+
+    @Test func notBeforeItRings() {
+        #expect(!isDone(made(plan()), at: sevenAM - minute))
+    }
+
+    @Test func onceItWasStopped() {
+        var record = made(plan())
+        _ = rules().stop(&record, ring: .main)
+        #expect(isDone(record, at: sevenAM + 1))
+    }
+
+    /// Its backup may still ring, so it must not be set for tomorrow yet.
+    @Test func notJustAfterItsSoundWasCut() {
+        #expect(!isDone(made(plan()), at: sevenAM + 2 * minute))
+    }
+
+    @Test func onceNobodyAnswered() {
+        #expect(isDone(made(plan()), at: sevenAM + 21 * minute))
+    }
+
+    @Test func onceNobodyAnsweredItsSnooze() {
+        var record = made(plan())
+        _ = rules().snooze(&record, ring: .main)
+        #expect(!isDone(record, at: sevenAM + 21 * minute))
+        #expect(isDone(record, at: sevenAM + 26 * minute))
+    }
+
+    @Test func aWaitingChallengeHasTwoHours() {
+        var record = made(plan(challenges: 1))
+        _ = rules().stop(&record, ring: .main)
+        #expect(!isDone(record, at: sevenAM + 60 * minute))
+        #expect(isDone(record, at: sevenAM + 122 * minute))
+    }
+
+    @Test func neverIfItRepeats() {
+        #expect(!isDone(made(plan(repeats: [2])), at: sevenAM + 21 * minute))
+    }
+
+    /// iOS rings it at the new clock's 7:00, which may be still to come.
+    @Test func notKnownInAnotherTimeZone() {
+        var record = made(plan())
+        record.zone = "Asia/Tokyo"
+        #expect(!isDone(record, at: sevenAM + 21 * minute))
+    }
+
+    @Test func isShownAsOff() {
+        let later = rules(sevenAM + 21 * minute)
+        #expect(!later.asItIs(entry(), record: made(plan())).isOn)
+        #expect(rules(sevenAM - minute).asItIs(entry(), record: made(plan())).isOn)
+        #expect(later.asItIs(entry(), record: nil).isOn)
+    }
+
+    /// Siri renamed it, which must not set it for the next day.
+    @Test func staysOffWhenRenamed() {
+        var record = made(plan())
+        _ = rules().stop(&record, ring: .main)
+        let changed = rules(sevenAM + minute).asItIs(entry(), record: record)
+            .changed(AlarmChange(name: "Gym"), snoozesIfAllowed: 3)
+
+        #expect(changed.title == "Gym")
+        #expect(!changed.isOn)
     }
 }
