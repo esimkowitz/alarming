@@ -180,7 +180,8 @@ final class AlarmEngine {
                 let record = self.records.first { $0.plan.id == id }
                 if on {
                     // Setting it again would forget a snooze or a challenge
-                    if record == nil || record?.phase == .finished { try await self.schedule(plan) }
+                    let isSet = record.map { self.isRinging($0) || !self.rules.isDone($0) } ?? false
+                    if !isSet { try await self.schedule(plan) }
                 } else {
                     if let record,
                         let refusal = self.rules.switchOffRefusal(record, ringing: self.isRinging(record))
@@ -239,7 +240,7 @@ final class AlarmEngine {
 
     /// Changing anything, or switching off, is refused while the alarm's morning is under way.
     func change(_ id: String, _ change: AlarmChange) async throws -> ChangeOutcome {
-        guard let entry = store.book[id] else { return .unknown }
+        guard let entry = entry(id) else { return .unknown }
         let changed = entry.changed(change, snoozesIfAllowed: max(1, store.template?.maxSnoozes ?? 3))
         // Only the switch: what the switch in Control Center does
         if changed.plan == entry.plan {
@@ -327,11 +328,13 @@ final class AlarmEngine {
         store.book = book
     }
 
-    /// Off, if it was a one-time alarm that has rung.
+    /// Every alarm, for Siri.
+    var entries: [BookEntry] { store.book.entries.map(asItIs) }
+
+    func entry(_ id: String) -> BookEntry? { store.book[id].map(asItIs) }
+
     private func asItIs(_ entry: BookEntry) -> BookEntry {
-        var entry = entry
-        entry.isOn = entry.isOn && records.first { $0.plan.id == entry.plan.id }?.phase != .finished
-        return entry
+        rules.asItIs(entry, record: records.first { $0.plan.id == entry.plan.id })
     }
 
     /// Switches made outside the app, until `switchesSaved`.
@@ -348,16 +351,15 @@ final class AlarmEngine {
 
     /// Writes what the widgets and the control show, and redraws them if that changed.
     private func publishWidgets() {
-        let book = store.book
         let rules = rules
         var snapshot = WidgetSnapshot(streak: store.streak.adding(store.log))
         snapshot.zone = TimeZone.current.identifier
-        for entry in book.entries {
+        for entry in entries {
             let record = records.first { $0.plan.id == entry.plan.id }
             snapshot.alarms.append(
                 .init(
                     id: entry.plan.id, title: entry.title, hour: entry.plan.hour, minute: entry.plan.minute,
-                    isOn: entry.isOn && record?.phase != .finished))
+                    isOn: entry.isOn))
             guard entry.isOn, let record else { continue }
             snapshot.rings += rules.widgetRings(record, title: entry.title)
         }

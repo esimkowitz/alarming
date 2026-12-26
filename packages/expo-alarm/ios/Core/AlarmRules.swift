@@ -144,7 +144,14 @@ struct AlarmRules {
     }
 
     func remove(_ record: AlarmRecord) -> [AlarmEffect] {
-        [.cancel(record.mainID)] + cancelPending(record) + log(record, .switchedOff)
+        [.cancel(record.mainID)] + cancelPending(record) + logRemoval(record)
+    }
+
+    private func logRemoval(_ record: AlarmRecord) -> [AlarmEffect] {
+        guard record.phase != .finished, isDone(record) else { return log(record, .switchedOff) }
+        guard record.phase == .idle else { return log(record, .missed) }
+        var record = record
+        return logUnanswered(&record, before: now)
     }
 
     // MARK: - Outside the app
@@ -153,6 +160,23 @@ struct AlarmRules {
     /// snoozed, waits for its challenge or has yet to ask whether the user is awake.
     func canSwitchOff(_ record: AlarmRecord, ringing: Bool) -> Bool {
         switchOffRefusal(record, ringing: ringing) == nil
+    }
+
+    /// Whether a one-time alarm is over, also if nobody answered it and the app was not opened since.
+    func isDone(_ record: AlarmRecord) -> Bool {
+        guard record.isOneTime else { return false }
+        if record.phase == .finished { return true }
+        if let followUp = record.followUp { return isUnanswered(followUp, of: record) }
+        // iOS moves the alarm with the clock, so in another zone it may still be to come
+        let zoneChanged = record.zone != nil && record.zone != calendar.timeZone.identifier
+        return !zoneChanged && now > record.mainDue + Self.unansweredAfter
+    }
+
+    /// The alarm as Siri should see it: the book still has a one-time alarm on after it has rung.
+    func asItIs(_ entry: BookEntry, record: AlarmRecord?) -> BookEntry {
+        var entry = entry
+        if let record, isDone(record) { entry.isOn = false }
+        return entry
     }
 
     /// Siri can snooze only what the button on a ringing alarm can.
@@ -250,21 +274,19 @@ struct AlarmRules {
         if let backup = record.backup, backup.at <= now, live.contains(backup.id) { return [] }
 
         let previous = cancelPending(record)
-        if record.needsAnswer {
-            guard now < followUp.at + Self.challengeExpires else {
-                let missed = log(record, .missed)
-                return endSession(&record) + previous + missed
-            }
-            return ringAgain(&record, in: Self.challengeTime) + previous
-        }
-        if followUp.at > now {
-            return ringAgain(&record, in: followUp.at.timeIntervalSince(now)) + previous
-        }
-        if now > followUp.at + Self.unansweredAfter {
+        if isUnanswered(followUp, of: record) {
             let missed = log(record, .missed)
             return endSession(&record) + previous + missed
         }
+        if record.needsAnswer { return ringAgain(&record, in: Self.challengeTime) + previous }
+        if followUp.at > now {
+            return ringAgain(&record, in: followUp.at.timeIntervalSince(now)) + previous
+        }
         return []
+    }
+
+    private func isUnanswered(_ followUp: FollowUp, of record: AlarmRecord) -> Bool {
+        now > followUp.at + (record.needsAnswer ? Self.challengeExpires : Self.unansweredAfter)
     }
 
     private func restoreMain(

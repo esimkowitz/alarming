@@ -198,3 +198,72 @@ private func entry(_ id: String = "a", isOn: Bool = true) -> BookEntry {
         #expect(book.created.isEmpty)
     }
 }
+
+/// A one-time alarm that has rung is off, whatever the book still says.
+@Suite struct OneTimeAlarmsThatAreDone {
+    private let minute: TimeInterval = 60
+
+    private func isDone(_ record: AlarmRecord, at now: Date) -> Bool { rules(now).isDone(record) }
+
+    @Test func notBeforeItRings() {
+        #expect(!isDone(made(plan()), at: sevenAM - minute))
+    }
+
+    @Test func onceItWasStopped() {
+        var record = made(plan())
+        _ = rules().stop(&record, ring: .main)
+        #expect(isDone(record, at: sevenAM + 1))
+    }
+
+    /// Its backup may still ring, so it must not be set for tomorrow yet.
+    @Test func notJustAfterItsSoundWasCut() {
+        #expect(!isDone(made(plan()), at: sevenAM + 2 * minute))
+    }
+
+    @Test func onceNobodyAnswered() {
+        #expect(isDone(made(plan()), at: sevenAM + 21 * minute))
+    }
+
+    @Test func onceNobodyAnsweredItsSnooze() {
+        var record = made(plan())
+        _ = rules().snooze(&record, ring: .main)
+        #expect(!isDone(record, at: sevenAM + 21 * minute))
+        #expect(isDone(record, at: sevenAM + 26 * minute))
+    }
+
+    @Test func aWaitingChallengeHasTwoHours() {
+        var record = made(plan(challenges: 1))
+        _ = rules().stop(&record, ring: .main)
+        #expect(!isDone(record, at: sevenAM + 60 * minute))
+        #expect(isDone(record, at: sevenAM + 122 * minute))
+    }
+
+    @Test func neverIfItRepeats() {
+        #expect(!isDone(made(plan(repeats: [2])), at: sevenAM + 21 * minute))
+    }
+
+    /// iOS rings it at the new clock's 7:00, which may be still to come.
+    @Test func notKnownInAnotherTimeZone() {
+        var record = made(plan())
+        record.zone = "Asia/Tokyo"
+        #expect(!isDone(record, at: sevenAM + 21 * minute))
+    }
+
+    @Test func isShownAsOff() {
+        let later = rules(sevenAM + 21 * minute)
+        #expect(!later.asItIs(entry(), record: made(plan())).isOn)
+        #expect(rules(sevenAM - minute).asItIs(entry(), record: made(plan())).isOn)
+        #expect(later.asItIs(entry(), record: nil).isOn)
+    }
+
+    /// Siri renamed it, which must not set it for the next day.
+    @Test func staysOffWhenRenamed() {
+        var record = made(plan())
+        _ = rules().stop(&record, ring: .main)
+        let changed = rules(sevenAM + minute).asItIs(entry(), record: record)
+            .changed(AlarmChange(name: "Gym"), snoozesIfAllowed: 3)
+
+        #expect(changed.title == "Gym")
+        #expect(!changed.isOn)
+    }
+}

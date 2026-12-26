@@ -61,17 +61,17 @@ public struct ClockAlarmQuery: EntityStringQuery {
 
     @MainActor
     public func entities(for identifiers: [String]) async throws -> [ClockAlarmEntity] {
-        AlarmStore().book.entries.filter { identifiers.contains($0.plan.id) }.map(ClockAlarmEntity.init)
+        AlarmEngine.shared.entries.filter { identifiers.contains($0.plan.id) }.map(ClockAlarmEntity.init)
     }
 
     @MainActor
     public func suggestedEntities() async throws -> [ClockAlarmEntity] {
-        AlarmStore().book.entries.map(ClockAlarmEntity.init)
+        AlarmEngine.shared.entries.map(ClockAlarmEntity.init)
     }
 
     @MainActor
     public func entities(matching string: String) async throws -> [ClockAlarmEntity] {
-        AlarmSearch.matching(string, in: AlarmStore().book.entries).map(ClockAlarmEntity.init)
+        AlarmSearch.matching(string, in: AlarmEngine.shared.entries).map(ClockAlarmEntity.init)
     }
 }
 
@@ -154,7 +154,9 @@ public struct ClockUpdateAlarmIntent {
         case .unknown: throw SiriError.gone
         case .refused(let refusal): throw SiriError.refused(refusal)
         case .done(let entry):
-            return .result(value: ClockAlarmEntity(entry), dialog: "\(entry.title) is updated.")
+            return .result(
+                value: ClockAlarmEntity(entry),
+                dialog: entry.isOn ? "\(entry.title) is updated." : "\(entry.title) is updated. It’s off.")
         }
     }
 }
@@ -194,7 +196,7 @@ public struct ClockSnoozeAlarmIntent {
         if let refusal = try await AlarmEngine.shared.snoozeFromOutside(alarm.id) {
             throw SiriError.cannotAnswer(refusal)
         }
-        guard let entry = AlarmStore().book[alarm.id] else { throw SiriError.gone }
+        guard let entry = AlarmEngine.shared.entry(alarm.id) else { throw SiriError.gone }
         return .result(
             value: ClockAlarmEntity(entry), dialog: "Snoozed for \(entry.plan.snoozeMinutes) minutes.")
     }
@@ -215,7 +217,7 @@ public struct ClockDismissAlarmIntent {
         if let refusal = try await AlarmEngine.shared.dismissFromOutside(alarm.id) {
             throw SiriError.cannotAnswer(refusal)
         }
-        guard let entry = AlarmStore().book[alarm.id] else { throw SiriError.gone }
+        guard let entry = AlarmEngine.shared.entry(alarm.id) else { throw SiriError.gone }
         let value = ClockAlarmEntity(entry)
         guard AlarmEngine.shared.needsAnswer(alarm.id) else {
             return .result(value: value, dialog: "Stopped.")

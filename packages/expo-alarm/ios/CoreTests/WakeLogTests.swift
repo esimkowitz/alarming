@@ -207,3 +207,33 @@ extension [AlarmEffect] {
         #expect(abs(old.loggedUntil.timeIntervalSinceNow) < 60)
     }
 }
+
+/// Setting a one-time alarm again, or switching it off, before the app has seen that nobody answered.
+@Suite struct WhatNobodyAnsweredBeforeAnAlarmGoes {
+    private let later: TimeInterval = 3600
+
+    @Test func isLogged() {
+        let result = rules(sevenAM + later).set(plan(), replacing: made(plan()))
+        #expect(result.effects.kinds == [.rang, .missed])
+        #expect(result.record.mainDue == sevenAM + day)
+    }
+
+    @Test func isLoggedOnce() {
+        var record = made(plan())
+        _ = rules(sevenAM + 20).stop(&record, ring: .main)
+        #expect(rules(sevenAM + 2 * day).remove(record).kinds.isEmpty)
+    }
+
+    @Test func isMissedAndNotSwitchedOffAfterASnooze() {
+        var record = made(plan())
+        _ = rules().snooze(&record, ring: .main)
+        #expect(rules(sevenAM + later).remove(record).kinds == [.missed])
+    }
+
+    /// Which of the old zone's rings happened cannot be known.
+    @Test func isLeftOutAfterAChangeOfZone() {
+        var record = made(plan())
+        record.zone = "Asia/Tokyo"
+        #expect(rules(sevenAM + later).remove(record).kinds.isEmpty)
+    }
+}
