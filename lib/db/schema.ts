@@ -2,6 +2,7 @@ import { sqliteTable, text, integer, real } from 'drizzle-orm/sqlite-core';
 
 export const alarms = sqliteTable('alarms', {
   id: text('id').primaryKey(),
+  /** Empty if nobody named it: `nameOf` is what to show. The default is older, and never used. */
   label: text('label').notNull().default('Alarm'),
   hour: integer('hour').notNull(), // 0-23
   minute: integer('minute').notNull(), // 0-59

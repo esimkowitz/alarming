@@ -46,6 +46,8 @@ export interface AlarmSession {
   deadline: number | null;
   /** The challenge's sound is playing, but the media volume is very low (iOS) */
   soundIsQuiet: boolean;
+  /** A challenge comes before the end of the alarm */
+  asksForChallenge: boolean;
 }
 
 /** The streak as the app counted it, for a widget (iOS). */
@@ -73,22 +75,27 @@ export interface MotionResult {
 /** With `notificationOnly`, a locked phone may stay dark while the alarm rings (Android). */
 export type ScreenAccess = AuthorizationStatus | 'notificationOnly';
 
-/** An alarm made with Siri or Shortcuts (iOS). The settings for a new alarm are the rest of it. */
-export interface CreatedAlarm {
-  id: string;
+/** What can be set about an alarm outside the app. */
+export interface OutsideAlarm {
   hour: number;
   minute: number;
   repeatDays: number[];
-  name: string | null;
+  /** "Alarm" for one without a name */
+  name: string;
   maxSnoozes: number;
   enabled: boolean;
 }
 
-/** What Siri changed or deleted that the database has not saved (iOS). */
-export interface OutsideChanges {
-  edited: (CreatedAlarm & { revision: number })[];
-  deleted: string[];
-}
+/**
+ * What Siri, Shortcuts or Control Center did to an alarm that the database has not saved (iOS).
+ *
+ * created: the settings for a new alarm are the rest of it. It may be saved already, and changed since.
+ * switched: only `enabled` is new.
+ */
+export type OutsideChange = { id: string; revision: number } & (
+  | ({ kind: 'created' | 'edited' | 'switched' } & OutsideAlarm)
+  | { kind: 'deleted' }
+);
 
 /** An alarm that is snoozed (iOS). */
 export interface Snooze {

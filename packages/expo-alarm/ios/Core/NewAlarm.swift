@@ -18,7 +18,7 @@ extension AlarmPlan {
         return BookEntry(plan: plan, title: plan.label, isOn: true)
     }
 
-    /// The label of an alarm nobody named.
+    /// The label of an alarm nobody named. The app calls it that too (`nameOf`).
     static let unnamed = "Alarm"
 }
 

@@ -1,12 +1,8 @@
 import { isPhoneLocked } from 'expo-alarm';
 import { useEffect, useEffectEvent, useState } from 'react';
-import NfcManager, {
-  NfcAdapter,
-  NfcEvents,
-  NfcTech,
-  type TagEvent,
-} from 'react-native-nfc-manager';
+import NfcManager, { NfcAdapter, NfcEvents, type TagEvent } from 'react-native-nfc-manager';
 
+import { nfcState } from '@/lib/codes/nfcState';
 import { tagValue } from '@/lib/codes/tags';
 
 /** Why no tag can be read now, or `reading` */
@@ -22,10 +18,11 @@ const FLAGS =
 const CHECK_MS = 1000;
 
 async function readState(): Promise<ReaderState> {
-  if (!(await NfcManager.isSupported(NfcTech.NfcA))) return 'missing';
+  const nfc = await nfcState();
+  if (nfc === 'missing') return nfc;
   // Android reads no tags on a locked phone, even if the app is shown there
   if (await isPhoneLocked()) return 'locked';
-  return (await NfcManager.isEnabled()) ? 'reading' : 'off';
+  return nfc === 'on' ? 'reading' : 'off';
 }
 
 /**

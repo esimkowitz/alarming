@@ -2,6 +2,7 @@ import { hasNfc } from 'expo-alarm';
 import { Platform } from 'react-native';
 import NfcManager, { NfcError, NfcTech } from 'react-native-nfc-manager';
 
+import { nfcState } from './nfcState';
 import { tagValue } from './tags';
 
 /**
@@ -38,7 +39,7 @@ export async function readTag({
   check,
 }: ReadTagOptions): Promise<TagResult> {
   try {
-    if (!(await NfcManager.isSupported(NfcTech.MifareIOS))) return { status: 'unavailable' };
+    if ((await nfcState()) === 'missing') return { status: 'unavailable' };
 
     await NfcManager.requestTechnology([NfcTech.MifareIOS, NfcTech.Iso15693IOS], {
       alertMessage: message,

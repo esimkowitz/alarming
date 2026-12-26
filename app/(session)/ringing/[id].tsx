@@ -12,6 +12,7 @@ import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
 import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
 import { useAlarmsStore } from '@/lib/stores/alarms';
+import { nameOf } from '@/lib/types';
 import { formatTime, splitTime } from '@/lib/utils/time';
 
 /** Only asks the native engine, which says what happens next. useAlarmRouting then changes the screen. */
@@ -21,11 +22,8 @@ export default function RingingScreen() {
   const now = useNow();
 
   const alarm = useAlarmsStore((state) => state.alarms.find((a) => a.id === id));
-  const snoozesLeft = useActiveAlarmStore(({ session }) => session?.snoozesLeft) ?? 0;
-
-  // With its snoozes used up, even an alarm without a challenge asks for one
-  const needsChallenge =
-    !!alarm && (alarm.challenges.length > 0 || (alarm.maxSnoozes > 0 && snoozesLeft === 0));
+  const session = useActiveAlarmStore((state) => state.session);
+  const snoozesLeft = session?.snoozesLeft ?? 0;
 
   const { time } = splitTime(now.getHours(), now.getMinutes());
 
@@ -40,7 +38,7 @@ export default function RingingScreen() {
         return (
           <View style={styles.text}>
             <Text style={[styles.label, { color: wake.text }]} numberOfLines={2}>
-              {alarm?.label ?? 'Alarm not found'}
+              {alarm ? nameOf(alarm) : 'Alarm not found'}
             </Text>
             <DoubleVision
               size={timeSize}
@@ -57,7 +55,7 @@ export default function RingingScreen() {
         alarm && (
           <View style={styles.buttons}>
             <BigButton
-              title={needsChallenge ? 'Wake up and stop it' : 'Stop'}
+              title={session?.asksForChallenge ? 'Wake up and stop it' : 'Stop'}
               onPress={() => void stopAlarm(id).catch(console.error)}
             />
             {snoozesLeft > 0 && (

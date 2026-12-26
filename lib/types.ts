@@ -69,7 +69,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 export type AlarmForm = Omit<Alarm, 'id' | 'enabled' | 'createdAt' | 'updatedAt'>;
 
 export const NEW_ALARM: AlarmForm = {
-  label: 'Alarm',
+  label: '',
   hour: 7,
   minute: 0,
   repeatDays: [],
@@ -82,6 +82,9 @@ export const NEW_ALARM: AlarmForm = {
   wakeCheckMinutes: DEFAULT_SETTINGS.defaultWakeCheckMinutes,
   muteWhileSolving: DEFAULT_SETTINGS.defaultMuteWhileSolving,
 };
+
+/** What an alarm is called on screen. One that nobody named is just an alarm. */
+export const nameOf = ({ label }: Pick<Alarm, 'label'>): string => label.trim() || 'Alarm';
 
 /** What new alarms start with, as chosen in Settings */
 export type AlarmDefaults = Pick<

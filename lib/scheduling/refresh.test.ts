@@ -11,6 +11,7 @@ const ringing = {
   challengesDone: 0,
   deadline: null,
   soundIsQuiet: false,
+  asksForChallenge: false,
 };
 const lastNight = { ...ringing, phase: 'challenge' as const, deadline: Date.now() - 9 * 3_600_000 };
 
@@ -39,11 +40,19 @@ describe('refreshAlarms', () => {
 
   it('knows an alarm made outside the app before it shows it', async () => {
     getSession.mockResolvedValue(ringing);
-    jest
-      .mocked(ExpoAlarm.getCreatedAlarms)
-      .mockResolvedValueOnce([
-        { id: 'a', hour: 7, minute: 0, repeatDays: [], name: 'Work', maxSnoozes: 3, enabled: true },
-      ]);
+    jest.mocked(ExpoAlarm.getOutsideChanges).mockResolvedValueOnce([
+      {
+        id: 'a',
+        kind: 'created',
+        revision: 1,
+        hour: 7,
+        minute: 0,
+        repeatDays: [],
+        name: 'Work',
+        maxSnoozes: 3,
+        enabled: true,
+      },
+    ]);
     let known: string | undefined;
     await refreshAlarms(() => {
       known ??= useAlarmsStore.getState().alarms.find(({ id }) => id === 'a')?.label ?? 'nothing';

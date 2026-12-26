@@ -6,7 +6,7 @@ import Svg, { Text as SvgText } from 'react-native-svg';
 import Colors, { bandFor } from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
 import { checksAt, useActiveAlarmStore } from '@/lib/stores/activeAlarm';
-import type { Alarm, ChallengeType } from '@/lib/types';
+import { type Alarm, type ChallengeType, nameOf } from '@/lib/types';
 import { describeDays } from '@/lib/utils/nextAlarm';
 import { formatTime, splitTime } from '@/lib/utils/time';
 import { BellSwitch } from './BellSwitch';
@@ -59,6 +59,8 @@ export const AlarmBand = memo(function AlarmBand({
   const { time, period } = splitTime(alarm.hour, alarm.minute);
   const challenges = alarm.challenges.map(({ type }) => CHALLENGE_NAMES[type]).join(', then ');
 
+  const name = nameOf(alarm);
+
   const confirmDelete = () => confirmDeleteAlarm(alarm, () => onDelete(alarm.id));
 
   return (
@@ -70,7 +72,7 @@ export const AlarmBand = memo(function AlarmBand({
         accessibilityRole="button"
         accessibilityLabel={[
           formatTime(alarm.hour, alarm.minute),
-          alarm.label,
+          name,
           when,
           challenges && `stopped with ${challenges}`,
         ]
@@ -90,7 +92,7 @@ export const AlarmBand = memo(function AlarmBand({
         </View>
         <View style={styles.infoRow}>
           <Text style={[styles.info, { color: text }]} maxFontSizeMultiplier={2}>
-            <Text style={styles.name}>{alarm.label}</Text>
+            <Text style={styles.name}>{name}</Text>
             {`, ${when}`}
           </Text>
           {alarm.challenges.map(({ type }, index) => (
@@ -102,7 +104,7 @@ export const AlarmBand = memo(function AlarmBand({
         value={alarm.enabled}
         onValueChange={() => onToggle(alarm.id)}
         color={text}
-        accessibilityLabel={`${alarm.label}, ${formatTime(alarm.hour, alarm.minute)}`}
+        accessibilityLabel={`${name}, ${formatTime(alarm.hour, alarm.minute)}`}
       />
     </View>
   );

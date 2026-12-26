@@ -24,6 +24,8 @@ struct AlarmSession: Equatable {
     var deadline: Date?
     /// The app's own sound is playing, but the media volume is very low.
     var soundIsQuiet = false
+    /// A challenge comes before the end of the alarm.
+    var asksForChallenge = false
 }
 
 /// What came of changing or switching an alarm from outside the app.
@@ -44,8 +46,8 @@ final class AlarmEngine {
     static let shared = AlarmEngine()
 
     var onSessionChange: ((AlarmSession?) -> Void)?
-    /// An alarm was switched outside the app.
-    var onSwitch: (() -> Void)?
+    /// There is something new in `outsideChanges`.
+    var onOutsideChange: (() -> Void)?
 
     private let manager = AlarmManager.shared
     private let store = AlarmStore()
@@ -188,7 +190,7 @@ final class AlarmEngine {
                     try await self.unschedule(id)
                 }
                 self.store.book.switchFromOutside(id, on: on)
-                self.onSwitch?()
+                self.onOutsideChange?()
                 return .done(BookEntry(plan: plan, title: entry.title, isOn: on))
             }
         }
@@ -200,13 +202,11 @@ final class AlarmEngine {
         return .refused(refusal)
     }
 
-    // MARK: - Alarms made outside the app
-
     func setTemplate(_ plan: AlarmPlan) {
         store.template = plan
     }
 
-    /// Sets an alarm that the app's database gets later, with `created`.
+    /// Sets an alarm that the app's database gets later.
     ///
     /// - Returns: Nil if the app has never said what a new alarm is like.
     func create(
@@ -221,23 +221,11 @@ final class AlarmEngine {
             try await self.inOrder {
                 try await self.schedule(entry.plan)
                 self.store.book.create(entry)
-                self.onSwitch?()
+                self.onOutsideChange?()
             }
         }
         return entry
     }
-
-    /// Alarms made outside the app, until `createdSaved`.
-    var created: [BookEntry] {
-        let book = store.book
-        return book.entries.filter { book.created.contains($0.plan.id) }.map(asItIs)
-    }
-
-    func createdSaved(_ ids: [String]) {
-        store.book.createdSaved(ids)
-    }
-
-    // MARK: - Changes made outside the app
 
     /// Changing anything, or switching off, is refused while the alarm's morning is under way.
     func change(_ id: String, _ change: AlarmChange) async throws -> ChangeOutcome {
@@ -257,7 +245,7 @@ final class AlarmEngine {
                     try await self.unschedule(id)
                 }
                 self.store.book.edit(changed)
-                self.onSwitch?()
+                self.onOutsideChange?()
                 return .done(changed)
             }
         }
@@ -271,7 +259,7 @@ final class AlarmEngine {
                 try await self.unschedule(id)
                 self.store.book.deleteFromOutside(id)
             }
-            self.onSwitch?()
+            self.onOutsideChange?()
             return nil
         }
     }
@@ -309,20 +297,13 @@ final class AlarmEngine {
         return (isRinging(record), record.phase == .snoozed)
     }
 
-    /// What the database has as it was, until `changesSaved`.
-    var outsideChanges: (edited: [(entry: BookEntry, revision: Int)], deleted: [String]) {
-        let book = store.book
-        let edited = book.entries.compactMap { entry in
-            book.edited[entry.plan.id].map { (entry: asItIs(entry), revision: $0) }
-        }
-        return (edited, Array(book.deleted))
+    /// What the app's database does not have yet, until `outsideSaved`.
+    var outsideChanges: [(id: String, change: OutsideChange, entry: BookEntry?)] {
+        store.book.waiting.map { ($0.id, $0.change, $0.entry.map(asItIs)) }
     }
 
-    func changesSaved(edited: [String: Int], deleted: [String]) {
-        var book = store.book
-        book.editsSaved(edited)
-        book.deletionsSaved(deleted)
-        store.book = book
+    func outsideSaved(_ revisions: [String: Int]) {
+        store.book.outsideSaved(revisions)
     }
 
     /// Every alarm, for Siri.
@@ -332,13 +313,6 @@ final class AlarmEngine {
 
     private func asItIs(_ entry: BookEntry) -> BookEntry {
         rules.asItIs(entry, record: records.first { $0.plan.id == entry.plan.id })
-    }
-
-    /// Switches made outside the app, until `switchesSaved`.
-    var switches: [String: Bool] { store.book.changes }
-
-    func switchesSaved(_ saved: [String: Bool]) {
-        store.book.saved(saved)
     }
 
     func setStreak(_ streak: Streak) {
@@ -477,13 +451,14 @@ final class AlarmEngine {
             let canSnooze = ring == .main || record.phase != .challenge
             return AlarmSession(
                 alarmId: record.plan.id, phase: .ringing,
-                snoozesLeft: canSnooze ? max(0, record.plan.maxSnoozes - used) : 0)
+                snoozesLeft: canSnooze ? max(0, record.plan.maxSnoozes - used) : 0,
+                asksForChallenge: rules.asksForChallenge(record, ring: ring))
         }
         if let record = records.first(where: \.needsAnswer) {
             return AlarmSession(
                 alarmId: record.plan.id, phase: record.phase == .asking ? .check : .challenge, snoozesLeft: 0,
                 challengesDone: record.challengesDone, deadline: record.followUp?.at,
-                soundIsQuiet: challengeSound.isQuiet)
+                soundIsQuiet: challengeSound.isQuiet, asksForChallenge: record.phase == .challenge)
         }
         guard let record = records.first(where: { $0.phase == .check }) else { return nil }
         return AlarmSession(

@@ -6,14 +6,14 @@ public class ExpoAlarmModule: Module {
     public func definition() -> ModuleDefinition {
         Name("ExpoAlarm")
 
-        Events("onSessionChange", "onAlarmSwitch")
+        Events("onSessionChange", "onOutsideChange")
 
         OnCreate { [weak self] in
             Task { @MainActor in
                 AlarmEngine.shared.onSessionChange = { [weak self] session in
                     self?.sendEvent("onSessionChange", ["session": session?.dictionary as Any])
                 }
-                AlarmEngine.shared.onSwitch = { [weak self] in self?.sendEvent("onAlarmSwitch", [:]) }
+                AlarmEngine.shared.onOutsideChange = { [weak self] in self?.sendEvent("onOutsideChange", [:]) }
             }
         }
 
@@ -37,38 +37,20 @@ public class ExpoAlarmModule: Module {
             try await AlarmEngine.shared.sync(configs.map(\.entry))
         }
 
-        AsyncFunction("getSwitches") { () -> [String: Bool] in
-            await AlarmEngine.shared.switches
-        }
-
-        AsyncFunction("switchesSaved") { (switches: [String: Bool]) in
-            await AlarmEngine.shared.switchesSaved(switches)
-        }
-
         AsyncFunction("setNewAlarmTemplate") { (config: AlarmConfigRecord) in
             await AlarmEngine.shared.setTemplate(config.plan)
         }
 
-        AsyncFunction("getCreatedAlarms") { () -> [[String: Any]] in
-            await AlarmEngine.shared.created.map(\.createdDictionary)
+        AsyncFunction("getOutsideChanges") { () -> [[String: Any]] in
+            await AlarmEngine.shared.outsideChanges.map { id, change, entry in
+                (entry?.dictionary ?? [:]).merging(
+                    ["id": id, "kind": change.kind.rawValue, "revision": change.revision]
+                ) { _, new in new }
+            }
         }
 
-        AsyncFunction("createdAlarmsSaved") { (ids: [String]) in
-            await AlarmEngine.shared.createdSaved(ids)
-        }
-
-        AsyncFunction("getOutsideChanges") { () -> [String: Any] in
-            let changes = await AlarmEngine.shared.outsideChanges
-            return [
-                "edited": changes.edited.map { edit in
-                    edit.entry.createdDictionary.merging(["revision": edit.revision]) { _, new in new }
-                },
-                "deleted": changes.deleted,
-            ]
-        }
-
-        AsyncFunction("outsideChangesSaved") { (edited: [String: Int], deleted: [String]) in
-            await AlarmEngine.shared.changesSaved(edited: edited, deleted: deleted)
+        AsyncFunction("outsideChangesSaved") { (revisions: [String: Int]) in
+            await AlarmEngine.shared.outsideSaved(revisions)
         }
 
         AsyncFunction("getSnoozes") { () -> [[String: Any]] in
@@ -155,18 +137,18 @@ extension AlarmSession {
             "challengesDone": challengesDone,
             "deadline": deadline.map { $0.timeIntervalSince1970 * 1000 } as Any,
             "soundIsQuiet": soundIsQuiet,
+            "asksForChallenge": asksForChallenge,
         ]
     }
 }
 
 extension BookEntry {
-    var createdDictionary: [String: Any] {
+    var dictionary: [String: Any] {
         [
-            "id": plan.id,
             "hour": plan.hour,
             "minute": plan.minute,
             "repeatDays": plan.repeatDays,
-            "name": (plan.label == AlarmPlan.unnamed ? nil : plan.label) as Any,
+            "name": plan.label,
             "maxSnoozes": plan.maxSnoozes,
             "enabled": isOn,
         ]

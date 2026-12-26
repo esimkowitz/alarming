@@ -18,7 +18,7 @@ import { applyAlarm, sendNewAlarmTemplate, syncAlarms, testAlarm } from './alarm
 
 const on: Alarm = {
   id: 'on',
-  label: 'Alarm',
+  label: '',
   hour: 7,
   minute: 0,
   enabled: true,
@@ -68,10 +68,24 @@ test.each([
     'Math, Scan',
   ],
   ['just Alarm with neither', { label: ' ' }, 'Alarm'],
+  [
+    'Alarm if that is its name',
+    {
+      label: 'Alarm',
+      challenges: [{ type: 'math' as const, level: 'easy' as const, targetIds: [] }],
+    },
+    'Alarm',
+  ],
 ])('widgets call an alarm by %s', async (_, changes, title) => {
   await syncAlarms([{ ...on, ...changes }]);
 
   expect(syncNative).toHaveBeenCalledWith([expect.objectContaining({ title })]);
+});
+
+test('the system shows Alarm for one without a name', async () => {
+  await syncAlarms([on]);
+
+  expect(syncNative).toHaveBeenCalledWith([expect.objectContaining({ label: 'Alarm' })]);
 });
 
 describe('permission to set alarms', () => {

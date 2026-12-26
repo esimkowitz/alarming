@@ -1,12 +1,9 @@
 import {
   cancelAlarm,
-  createdAlarmsSaved,
-  getCreatedAlarms,
   getOutsideChanges,
-  getSwitches,
+  type OutsideChange,
   outsideChangesSaved,
   scheduleAlarm,
-  switchesSaved,
 } from 'expo-alarm';
 import { Alert } from 'react-native';
 import { initializeDatabase } from '../db';
@@ -106,20 +103,6 @@ test('switching an alarm off keeps it known to the native side', () => {
   expect(cancelAlarm).not.toHaveBeenCalled();
 });
 
-test('a switch made outside the app is saved, and then reported as saved', async () => {
-  const { id } = store().createAlarm({});
-  jest.clearAllMocks();
-  jest.mocked(getSwitches).mockResolvedValueOnce({ [id]: false });
-
-  await store().importSwitches();
-
-  expect(reloaded(id)?.enabled).toBe(false);
-  expect(store().alarms.find((alarm) => alarm.id === id)?.enabled).toBe(false);
-  expect(switchesSaved).toHaveBeenCalledWith({ [id]: false });
-  // The native side made the change, so it is not told again
-  expect(scheduleAlarm).not.toHaveBeenCalled();
-});
-
 test('editing an alarm sets it again without cancelling it first', () => {
   const { id } = store().createAlarm({});
   store().updateAlarm(id, { hour: 9 });
@@ -187,9 +170,9 @@ test('the wake-up check is off for new alarms, and saved when chosen', () => {
   expect(scheduleAlarm).toHaveBeenLastCalledWith(expect.objectContaining({ wakeCheckMinutes: 10 }));
 });
 
-describe('alarms made with Siri or Shortcuts', () => {
-  const made = {
-    id: 'siri',
+describe('what happened outside the app', () => {
+  const told = {
+    revision: 4,
     hour: 6,
     minute: 45,
     repeatDays: [1, 5],
@@ -197,16 +180,19 @@ describe('alarms made with Siri or Shortcuts', () => {
     maxSnoozes: 3,
     enabled: true,
   };
+  const siri = { ...told, id: 'siri', kind: 'created' } as const;
+  const outside = (...changes: OutsideChange[]) =>
+    jest.mocked(getOutsideChanges).mockResolvedValueOnce(changes);
 
   beforeEach(() => {
     useSettingsStore.setState({
       settings: { ...DEFAULT_SETTINGS, defaultSnoozeDurationMinutes: 9 },
     });
-    jest.mocked(getCreatedAlarms).mockResolvedValue([made]);
   });
 
-  test('are saved with the settings for new alarms', async () => {
-    await store().importCreated();
+  test('a new alarm is saved with the settings for new alarms', async () => {
+    outside(siri);
+    await store().importOutside();
 
     expect(reloaded('siri')).toMatchObject({
       label: 'Work',
@@ -217,82 +203,100 @@ describe('alarms made with Siri or Shortcuts', () => {
       challenges: [],
       snoozeDurationMinutes: 9,
     });
-    expect(createdAlarmsSaved).toHaveBeenCalledWith(['siri']);
+    expect(outsideChangesSaved).toHaveBeenCalledWith({ siri: 4 });
   });
 
-  test('are not set again, which would forget a snooze', async () => {
-    await store().importCreated();
+  test('a new alarm that changed while it was saved is saved again, once', async () => {
+    outside(siri);
+    await store().importOutside();
+    store().loadAlarms();
+    outside({ ...siri, hour: 8, revision: 5 });
+    await store().importOutside();
 
-    expect(scheduleAlarm).not.toHaveBeenCalled();
+    expect(store().alarms.filter((alarm) => alarm.id === 'siri')).toMatchObject([{ hour: 8 }]);
   });
 
-  test('are saved only once', async () => {
-    await store().importCreated();
-    await store().importCreated();
-
-    expect(store().alarms.filter((alarm) => alarm.id === 'siri')).toHaveLength(1);
-  });
-
-  test('keep snooze off if Siri was asked for none', async () => {
-    jest.mocked(getCreatedAlarms).mockResolvedValue([{ ...made, maxSnoozes: 0 }]);
-
-    await store().importCreated();
+  test('a new alarm keeps snooze off if Siri was asked for none', async () => {
+    outside({ ...siri, maxSnoozes: 0 });
+    await store().importOutside();
 
     expect(reloaded('siri')).toMatchObject({ maxSnoozes: 0 });
   });
 
-  test('can have no name and be off', async () => {
-    jest.mocked(getCreatedAlarms).mockResolvedValue([{ ...made, name: null, enabled: false }]);
+  test('a new alarm can have no name and be off', async () => {
+    outside({ ...siri, name: 'Alarm', enabled: false });
+    await store().importOutside();
 
-    await store().importCreated();
-
-    expect(reloaded('siri')).toMatchObject({ label: 'Alarm', enabled: false });
+    expect(reloaded('siri')).toMatchObject({ label: '', enabled: false });
   });
-});
 
-describe('what Siri changed or deleted', () => {
-  const change = {
-    hour: 8,
-    minute: 15,
-    repeatDays: [2],
-    name: null,
-    maxSnoozes: 0,
-    enabled: false,
-    revision: 4,
-  };
+  // The system calls one without a name Alarm
+  test.each([
+    ['one without a name still has none', '', 'Alarm', ''],
+    ['one that is called Alarm keeps its name', 'Alarm', 'Alarm', 'Alarm'],
+    ['one can be renamed to Alarm', 'Gym', 'Alarm', 'Alarm'],
+    ['one can get a name', '', 'Work', 'Work'],
+  ])('after an edit, %s', async (_, label, name, expected) => {
+    const { id } = store().createAlarm({ label });
+    outside({ ...told, id, kind: 'edited', name });
+    await store().importOutside();
 
-  test('an edit is saved without setting the alarm again', async () => {
-    const { id } = store().createAlarm({ label: 'Work', volume: 0.5 });
-    jest.clearAllMocks();
-    jest.mocked(getOutsideChanges).mockResolvedValueOnce({
-      edited: [{ ...change, id }],
-      deleted: [],
-    });
+    expect(reloaded(id)?.label).toBe(expected);
+  });
 
-    await store().importChanges();
+  test('an edit is saved, and leaves the rest', async () => {
+    const { id } = store().createAlarm({ label: 'Gym', volume: 0.5 });
+    outside({ ...told, id, kind: 'edited', maxSnoozes: 0, enabled: false });
+    await store().importOutside();
 
     expect(reloaded(id)).toMatchObject({
-      label: 'Alarm',
-      hour: 8,
-      minute: 15,
-      repeatDays: [2],
+      label: 'Work',
+      hour: 6,
+      minute: 45,
+      repeatDays: [1, 5],
       maxSnoozes: 0,
       enabled: false,
       volume: 0.5,
     });
-    expect(scheduleAlarm).not.toHaveBeenCalled();
-    expect(outsideChangesSaved).toHaveBeenCalledWith({ [id]: 4 }, []);
+    expect(outsideChangesSaved).toHaveBeenCalledWith({ [id]: 4 });
   });
 
-  test('a deleted alarm goes, and is not cancelled again', async () => {
-    const { id } = store().createAlarm({});
-    jest.clearAllMocks();
-    jest.mocked(getOutsideChanges).mockResolvedValueOnce({ edited: [], deleted: [id] });
+  test('an edit does not bring back an alarm that was deleted in the app', async () => {
+    outside({ ...told, id: 'gone', kind: 'edited' });
+    await store().importOutside();
 
-    await store().importChanges();
+    expect(reloaded('gone')).toBeUndefined();
+  });
+
+  test('a switch only changes the switch', async () => {
+    const { id } = store().createAlarm({ label: 'Gym', hour: 9 });
+    outside({ ...told, id, kind: 'switched', enabled: false });
+    await store().importOutside();
+
+    expect(reloaded(id)).toMatchObject({ enabled: false, label: 'Gym', hour: 9 });
+    expect(store().alarms.find((alarm) => alarm.id === id)?.enabled).toBe(false);
+  });
+
+  test('a deleted alarm goes', async () => {
+    const { id } = store().createAlarm({});
+    outside({ id, kind: 'deleted', revision: 7 });
+    await store().importOutside();
 
     expect(reloaded(id)).toBeUndefined();
+    expect(outsideChangesSaved).toHaveBeenCalledWith({ [id]: 7 });
+  });
+
+  test('the system is not told again, which would forget a snooze', async () => {
+    const [one, two] = [store().createAlarm({}), store().createAlarm({})];
+    jest.clearAllMocks();
+    outside(
+      siri,
+      { ...told, id: one.id, kind: 'edited' },
+      { id: two.id, kind: 'deleted', revision: 5 }
+    );
+    await store().importOutside();
+
+    expect(scheduleAlarm).not.toHaveBeenCalled();
     expect(cancelAlarm).not.toHaveBeenCalled();
-    expect(outsideChangesSaved).toHaveBeenCalledWith({}, [id]);
   });
 });

@@ -3,10 +3,9 @@ import type {
   AlarmConfig,
   AlarmSession,
   AuthorizationStatus,
-  CreatedAlarm,
   MotionResult,
   MotionStatus,
-  OutsideChanges,
+  OutsideChange,
   Snooze,
   ScreenAccess,
   StreakSnapshot,
@@ -17,7 +16,7 @@ export * from './ExpoAlarm.types';
 
 type ExpoAlarmEvents = {
   onSessionChange: (event: { session: AlarmSession | null }) => void;
-  onAlarmSwitch: () => void;
+  onOutsideChange: () => void;
 };
 
 interface ExpoAlarmModuleType {
@@ -35,16 +34,12 @@ interface ExpoAlarmModuleType {
   confirmAwake(id: string): Promise<void>;
   getSession(): Promise<AlarmSession | null>;
   // iOS
-  getSwitches(): Promise<Record<string, boolean>>;
-  switchesSaved(switches: Record<string, boolean>): Promise<void>;
   setStreak(streak: StreakSnapshot): Promise<void>;
   setNewAlarmTemplate(config: AlarmConfig): Promise<void>;
-  getCreatedAlarms(): Promise<CreatedAlarm[]>;
-  createdAlarmsSaved(ids: string[]): Promise<void>;
-  getOutsideChanges(): Promise<OutsideChanges>;
+  getOutsideChanges(): Promise<OutsideChange[]>;
   getSnoozes(): Promise<Snooze[]>;
   dismissEarly(id: string): Promise<void>;
-  outsideChangesSaved(edited: Record<string, number>, deleted: string[]): Promise<void>;
+  outsideChangesSaved(revisions: Record<string, number>): Promise<void>;
   startTestAlarm(config: Pick<AlarmConfig, 'label' | 'soundId' | 'volume'>): Promise<void>;
   stopTestAlarm(): Promise<void>;
   getSoundUri(soundId: string): string | null;
@@ -201,45 +196,24 @@ export async function stopTestAlarm(): Promise<void> {
   return ExpoAlarmModule.stopTestAlarm();
 }
 
-/** Alarms switched on or off outside the app, by ID, until `switchesSaved`. */
-export async function getSwitches(): Promise<Record<string, boolean>> {
-  return isIOS ? ExpoAlarmModule.getSwitches() : {};
-}
-
-export async function switchesSaved(switches: Record<string, boolean>): Promise<void> {
-  if (isIOS) await ExpoAlarmModule.switchesSaved(switches);
-}
-
 /** What an alarm made with Siri or Shortcuts is like, apart from its time, days and name. */
 export async function setNewAlarmTemplate(config: AlarmConfig): Promise<void> {
   if (isIOS) await ExpoAlarmModule.setNewAlarmTemplate(config);
 }
 
-/** Alarms made with Siri or Shortcuts that are not saved yet, until `createdAlarmsSaved`. */
-export async function getCreatedAlarms(): Promise<CreatedAlarm[]> {
-  return isIOS ? ExpoAlarmModule.getCreatedAlarms() : [];
+/** What happened to alarms outside the app, oldest first, until `outsideChangesSaved`. */
+export async function getOutsideChanges(): Promise<OutsideChange[]> {
+  return isIOS ? ExpoAlarmModule.getOutsideChanges() : [];
 }
 
-export async function createdAlarmsSaved(ids: string[]): Promise<void> {
-  if (isIOS) await ExpoAlarmModule.createdAlarmsSaved(ids);
+/** @param revisions - Of each change that is saved now, by the alarm's ID */
+export async function outsideChangesSaved(revisions: Record<string, number>): Promise<void> {
+  if (isIOS) await ExpoAlarmModule.outsideChangesSaved(revisions);
 }
 
-/** Alarms Siri changed or deleted, until `outsideChangesSaved`. */
-export async function getOutsideChanges(): Promise<OutsideChanges> {
-  return isIOS ? ExpoAlarmModule.getOutsideChanges() : { edited: [], deleted: [] };
-}
-
-/** @param edited - The revision saved of each, by ID */
-export async function outsideChangesSaved(
-  edited: Record<string, number>,
-  deleted: string[]
-): Promise<void> {
-  if (isIOS) await ExpoAlarmModule.outsideChangesSaved(edited, deleted);
-}
-
-/** An alarm was switched or made outside the app, while the app is open. Never happens on Android. */
-export function addSwitchListener(callback: () => void): EventSubscription {
-  return ExpoAlarmModule.addListener('onAlarmSwitch', callback);
+/** There is something new for `getOutsideChanges`, while the app is open. Never happens on Android. */
+export function addOutsideListener(callback: () => void): EventSubscription {
+  return ExpoAlarmModule.addListener('onOutsideChange', callback);
 }
 
 /** For the streak widget. */

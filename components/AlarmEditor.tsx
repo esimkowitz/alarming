@@ -12,6 +12,7 @@ import { useSoundChoiceStore } from '@/lib/stores/soundChoice';
 import { useTargetsStore } from '@/lib/stores/targets';
 import {
   alarmDefaults,
+  nameOf,
   NEW_ALARM,
   type Alarm,
   type AlarmForm,
@@ -40,11 +41,9 @@ interface AlarmEditorProps {
 function initialForm(alarm: Alarm | undefined): AlarmForm {
   if (alarm) {
     const { id, enabled, createdAt, updatedAt, ...form } = alarm;
-    // The name of an alarm that was given none, so there is nothing to delete before typing one
-    const label = form.label === NEW_ALARM.label ? '' : form.label;
-    return { ...form, label, volume: Math.max(MIN_VOLUME, form.volume) };
+    return { ...form, volume: Math.max(MIN_VOLUME, form.volume) };
   }
-  return { ...NEW_ALARM, ...alarmDefaults(useSettingsStore.getState().settings), label: '' };
+  return { ...NEW_ALARM, ...alarmDefaults(useSettingsStore.getState().settings) };
 }
 
 export function AlarmEditor({ alarmId }: AlarmEditorProps) {
@@ -139,7 +138,7 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
     isSaving.current = false;
     if (!goOn) return;
 
-    const alarmData = { ...form, label: form.label.trim() || NEW_ALARM.label };
+    const alarmData = { ...form, label: form.label.trim() };
     if (alarmId) {
       updateAlarm(alarmId, alarmData);
     } else {
@@ -163,7 +162,7 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
           style={styles.name}
           value={form.label}
           onChangeText={(label) => update({ label })}
-          placeholder={alarmId ? NEW_ALARM.label : 'New alarm'}
+          placeholder={alarmId ? nameOf({ label: '' }) : 'New alarm'}
           // As strong as a name, as it is the title of the page until there is one
           placeholderTextColor={colors.text}
         />

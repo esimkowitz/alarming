@@ -9,6 +9,7 @@ const session: AlarmSession = {
   challengesDone: 0,
   deadline: null,
   soundIsQuiet: false,
+  asksForChallenge: false,
 };
 const deadline = Date.parse('2026-12-22T07:05:00.000Z');
 

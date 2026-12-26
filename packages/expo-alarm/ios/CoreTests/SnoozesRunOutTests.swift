@@ -43,6 +43,20 @@ private func useUpSnoozes(_ record: inout AlarmRecord) -> [AlarmEffect] {
         #expect(effects.secondButton == .startChallenge)
     }
 
+    /// So that the button can say so before it is pressed.
+    @Test func whatStopAsksForIsKnownBefore() {
+        #expect(rules().asksForChallenge(made(plan(challenges: 1)), ring: .main))
+        #expect(!rules().asksForChallenge(made(plan()), ring: .main))
+        #expect(!rules().asksForChallenge(made(plan(maxSnoozes: 0)), ring: .main))
+
+        var record = made(plan())
+        _ = useUpSnoozes(&record)
+        let ring = record.followUp!.at
+        #expect(rules(ring).asksForChallenge(record, ring: .followUp))
+        // The next morning starts with all of its snoozes
+        #expect(!rules(sevenAM + 24 * 3600).asksForChallenge(record, ring: .main))
+    }
+
     @Test func oneChallengeEndsIt() {
         var record = made(plan())
         _ = useUpSnoozes(&record)

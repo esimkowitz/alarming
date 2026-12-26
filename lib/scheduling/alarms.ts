@@ -1,14 +1,13 @@
 import * as ExpoAlarm from 'expo-alarm';
 import { Alert, Linking } from 'react-native';
 import { CHALLENGE_INFO } from '../challenges/info';
-import { alarmDefaults, type Alarm, type AppSettings, NEW_ALARM } from '../types';
+import { alarmDefaults, type Alarm, type AppSettings, nameOf, NEW_ALARM } from '../types';
 import { settingsPlace } from '../utils/device';
 
 /** What widgets call an alarm: its name, or what stops it if nobody named it. */
 function titleOf({ label, challenges }: Alarm): string {
-  const name = label.trim();
-  if (name && name !== NEW_ALARM.label) return name;
-  return challenges.map(({ type }) => CHALLENGE_INFO[type].name).join(', ') || NEW_ALARM.label;
+  const stoppedWith = challenges.map(({ type }) => CHALLENGE_INFO[type].name).join(', ');
+  return nameOf({ label: label.trim() || stoppedWith });
 }
 
 /** How the native side sees an alarm. */
@@ -22,7 +21,7 @@ function toConfig(alarm: Alarm): ExpoAlarm.AlarmConfig {
       minute: alarm.minute,
       repeatDays: alarm.repeatDays,
     },
-    label: alarm.label || 'Alarm',
+    label: nameOf(alarm),
     soundId: alarm.soundId,
     snoozeDurationMinutes: alarm.snoozeDurationMinutes,
     maxSnoozes: alarm.maxSnoozes,
