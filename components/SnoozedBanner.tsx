@@ -24,11 +24,12 @@ function SnoozedRow({ alarmId, until }: { alarmId: string; until: number }) {
   const seconds = useSecondsUntil(until);
   if (!seconds) return null;
 
+  const name = nameOf(alarm ?? { label: '' });
   return (
     <View style={[styles.row, { backgroundColor: wake.check, paddingRight: insets.right + 24 }]}>
       <View style={styles.text} accessible>
         <Text style={[styles.name, { color: wake.text }]} numberOfLines={1}>
-          {nameOf(alarm ?? { label: '' })} · Snoozed
+          {name} · Snoozed
         </Text>
         <Text style={[styles.left, { color: wake.text }]}>
           Rings again in {formatSeconds(seconds)}

@@ -32,6 +32,17 @@
     "no-extend-native": "warn",
     "no-extra-bind": "warn",
     "no-redeclare": "warn",
+    "no-restricted-globals": [
+      "error",
+      "event",
+      "length",
+      "name",
+      "origin",
+      "parent",
+      "screen",
+      "status",
+      "top"
+    ],
     "no-unreachable": "warn",
     "no-unsafe-negation": "warn",
     "no-unused-expressions": [
