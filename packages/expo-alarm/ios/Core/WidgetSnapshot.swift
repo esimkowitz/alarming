@@ -79,6 +79,8 @@ struct WidgetSnapshot: Codable, Equatable, Sendable {
         var at: Date
         /// Set for a time of day, not for a snooze that counts down.
         var followsClock: Bool?
+        /// Of an alarm that rings once.
+        var isOnlyOne: Bool?
     }
 
     var alarms: [Alarm] = []
@@ -89,7 +91,7 @@ struct WidgetSnapshot: Codable, Equatable, Sendable {
     var zone: String?
 
     /// The same clock times where the phone is now.
-    func moved(to calendar: Calendar) -> WidgetSnapshot {
+    func moved(to calendar: Calendar, now: Date = .now) -> WidgetSnapshot {
         guard let zone, let old = TimeZone(identifier: zone), old != calendar.timeZone else { return self }
         var from = calendar
         from.timeZone = old
@@ -97,8 +99,17 @@ struct WidgetSnapshot: Codable, Equatable, Sendable {
         moved.zone = calendar.timeZone.identifier
         moved.rings = rings.map { ring in
             guard ring.followsClock == true else { return ring }
-            let time = from.dateComponents([.year, .month, .day, .hour, .minute], from: ring.at)
-            return Ring(title: ring.title, at: calendar.date(from: time) ?? ring.at, followsClock: true)
+            var ring = ring
+            if ring.isOnlyOne == true {
+                // Rings the next time the clock shows it, on whichever day. One in the past has rung.
+                guard ring.at > now else { return ring }
+                let time = from.dateComponents([.hour, .minute], from: ring.at)
+                ring.at = calendar.nextDate(after: now, matching: time, matchingPolicy: .nextTime) ?? ring.at
+            } else {
+                let time = from.dateComponents([.year, .month, .day, .hour, .minute], from: ring.at)
+                ring.at = calendar.date(from: time) ?? ring.at
+            }
+            return ring
         }.sorted { $0.at < $1.at }
         return moved
     }

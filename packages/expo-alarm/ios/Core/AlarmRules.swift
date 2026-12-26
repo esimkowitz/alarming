@@ -179,23 +179,26 @@ struct AlarmRules {
         }
     }
 
-    /// When the alarm rings from now on, soonest first, for a widget to count down to.
-    func upcomingRings(_ record: AlarmRecord, limit: Int) -> [Date] {
+    /// When the alarm rings, for widgets, which may be in another time zone before the app is opened.
+    func widgetRings(_ record: AlarmRecord, title: String) -> [WidgetSnapshot.Ring] {
         guard record.phase != .finished else { return [] }
-        var rings: [Date] = []
+        var rings: [WidgetSnapshot.Ring] = []
         if record.phase == .snoozed, let followUp = record.followUp, followUp.at > now {
-            rings.append(followUp.at)
+            rings.append(.init(title: title, at: followUp.at))
         }
         if record.isOneTime {
-            if record.mainDue > now { rings.append(record.mainDue) }
+            let due = record.phase == .idle && changedZone(record) ? nextDue(record.plan) : record.mainDue
+            if due > now { rings.append(.init(title: title, at: due, followsClock: true, isOnlyOne: true)) }
         } else {
-            var last = now
-            while rings.count < limit, let due = nextDue(record.plan, after: last) {
-                rings.append(due)
+            // Begins a day early, as a time that has passed here comes again further west
+            var last = now - 86_400
+            for _ in 0..<30 {
+                guard let due = nextDue(record.plan, after: last) else { break }
+                rings.append(.init(title: title, at: due, followsClock: true))
                 last = due
             }
         }
-        return Array(rings.sorted().prefix(limit))
+        return rings
     }
 
     // MARK: - Opening the app
@@ -309,13 +312,17 @@ struct AlarmRules {
 
     // MARK: - Helpers
 
+    /// Whether the phone is in another time zone than when the record was last brought up to date.
+    private func changedZone(_ record: AlarmRecord) -> Bool {
+        record.zone != nil && record.zone != calendar.timeZone.identifier
+    }
+
     /// Notes the time zone. After a change, what was not logged before `until` stays unlogged, as
     /// which of those rings happened cannot be known. Returns whether it changed.
     @discardableResult
     private func followZone(_ record: inout AlarmRecord, loggedUntil until: Date) -> Bool {
-        let zone = calendar.timeZone.identifier
-        let moved = record.zone != nil && record.zone != zone
-        record.zone = zone
+        let moved = changedZone(record)
+        record.zone = calendar.timeZone.identifier
         if moved { record.loggedUntil = max(record.loggedUntil, until) }
         return moved
     }
