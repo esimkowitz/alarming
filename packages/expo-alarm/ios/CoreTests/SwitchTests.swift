@@ -96,6 +96,49 @@ private func entry(_ id: String = "a", isOn: Bool = true) -> BookEntry {
     }
 }
 
+/// iOS counts an alarm as ringing until its card is closed, long after it went quiet.
+@Suite struct SwitchingOnFromOutside {
+    private let minute: TimeInterval = 60
+
+    private func switchOn(_ record: AlarmRecord?, at now: Date, ringing: Bool) -> SwitchOn {
+        rules(now).switchOn(record, ringing: ringing)
+    }
+
+    @Test func setsOneThatIsOff() {
+        #expect(switchOn(nil, at: sevenAM, ringing: false) == .set)
+    }
+
+    /// Setting it again would forget a snooze or a challenge.
+    @Test func leavesOneThatIsStillToComeOrJustRang() {
+        #expect(switchOn(made(plan()), at: sevenAM - minute, ringing: false) == .isSet)
+        #expect(switchOn(made(plan()), at: sevenAM + minute, ringing: true) == .isSet)
+    }
+
+    @Test(arguments: [false, true]) func setsOneThatNobodyAnswered(ringing: Bool) {
+        #expect(switchOn(made(plan()), at: sevenAM + 21 * minute, ringing: ringing) == .set)
+    }
+
+    /// Or switching it on would be a way out of the challenge.
+    @Test(arguments: [plan(challenges: 1), plan(check: 5)])
+    func isRefusedWhileOneThatNeedsAnAnswerCountsAsRinging(plan: AlarmPlan) {
+        #expect(switchOn(made(plan), at: sevenAM + 21 * minute, ringing: true) == .refused(.unanswered))
+        #expect(switchOn(made(plan), at: sevenAM + 21 * minute, ringing: false) == .set)
+    }
+
+    /// With its snoozes used up, an alarm without a challenge asks for one.
+    @Test func isRefusedOnceTheSnoozesAreUsedUp() {
+        var record = made(plan())
+        record.snoozesUsed = 3
+        #expect(switchOn(record, at: sevenAM + 21 * minute, ringing: true) == .refused(.unanswered))
+    }
+
+    @Test func setsOneWhoseMorningIsOver() {
+        var record = made(plan(challenges: 1))
+        record.phase = .finished
+        #expect(switchOn(record, at: sevenAM + minute, ringing: true) == .set)
+    }
+}
+
 /// Why Siri says it cannot switch an alarm off.
 @Suite struct WhySwitchingOffIsRefused {
     private func refusal(_ record: AlarmRecord, ringing: Bool = false) -> SwitchRefusal? {

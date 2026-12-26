@@ -170,8 +170,8 @@ final class AlarmEngine {
 
     // MARK: - Outside the app
 
-    /// The switch in Control Center. Switching off is refused while the alarm's morning is under
-    /// way, and the control then shows it as still on.
+    /// The switch in Control Center. It is refused while it would be a way out of a morning, and the
+    /// control then shows what it showed before.
     @discardableResult
     func switchAlarm(_ id: String, on: Bool) async throws -> SwitchOutcome {
         guard let plan = store.book[id]?.plan else { return .unknown }
@@ -179,16 +179,16 @@ final class AlarmEngine {
             try await self.inOrder {
                 let record = self.records.first { $0.plan.id == id }
                 if on {
-                    // Setting it again would forget a snooze or a challenge
-                    let isSet = record.map { self.isRinging($0) || !self.rules.isDone($0) } ?? false
-                    if !isSet { try await self.schedule(plan) }
+                    switch self.rules.switchOn(record, ringing: record.map(self.isRinging) ?? false) {
+                    case .set: try await self.schedule(plan)
+                    case .isSet: break
+                    case .refused(let refusal): return self.refuse(refusal)
+                    }
                 } else {
                     if let record,
                         let refusal = self.rules.switchOffRefusal(record, ringing: self.isRinging(record))
                     {
-                        // The control shows what was pressed until it is told otherwise
-                        ControlCenter.shared.reloadAllControls()
-                        return .refused(refusal)
+                        return self.refuse(refusal)
                     }
                     try await self.unschedule(id)
                 }
@@ -197,6 +197,12 @@ final class AlarmEngine {
                 return .done
             }
         }
+    }
+
+    private func refuse(_ refusal: SwitchRefusal) -> SwitchOutcome {
+        // The control shows what was pressed until it is told otherwise
+        ControlCenter.shared.reloadAllControls()
+        return .refused(refusal)
     }
 
     // MARK: - Alarms made outside the app

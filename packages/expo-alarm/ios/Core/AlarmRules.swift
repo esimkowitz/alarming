@@ -2,7 +2,13 @@ import Foundation
 
 /// Why an alarm cannot be switched off right now.
 enum SwitchRefusal: Equatable, Sendable {
-    case ringing, snoozed, challenge, wakeCheck
+    case ringing, snoozed, challenge, wakeCheck, unanswered
+}
+
+/// What switching an alarm on outside the app does.
+enum SwitchOn: Equatable, Sendable {
+    case set, isSet
+    case refused(SwitchRefusal)
 }
 
 /// Why Siri cannot press one of an alarm's buttons.
@@ -170,6 +176,16 @@ struct AlarmRules {
         // iOS moves the alarm with the clock, so in another zone it may still be to come
         let zoneChanged = record.zone != nil && record.zone != calendar.timeZone.identifier
         return !zoneChanged && now > record.mainDue + Self.unansweredAfter
+    }
+
+    /// What switching the alarm on outside the app does. Nil is an alarm that is off.
+    func switchOn(_ record: AlarmRecord?, ringing: Bool) -> SwitchOn {
+        guard let record else { return .set }
+        // Setting it again would forget a snooze or a challenge
+        guard isDone(record) else { return .isSet }
+        // iOS counts an unanswered alarm as ringing until its card is closed, long after it went quiet
+        let needsAnswer = record.challengeCount > 0 || record.plan.wakeCheckMinutes > 0
+        return ringing && record.phase != .finished && needsAnswer ? .refused(.unanswered) : .set
     }
 
     /// The alarm as Siri should see it: the book still has a one-time alarm on after it has rung.

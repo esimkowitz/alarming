@@ -22,6 +22,7 @@ enum SiriError: Error, CustomLocalizedStringResourceConvertible {
         case .refused(.snoozed): "That alarm is snoozed. Finish it in the app first."
         case .refused(.challenge): "That alarm is waiting for its challenge. Finish it in the app first."
         case .refused(.wakeCheck): "That alarm still has to check that you’re up."
+        case .refused(.unanswered): "That alarm rang, and nobody answered it. Stop it first."
         case .cannotAnswer(.notRinging): "That alarm isn’t ringing."
         case .cannotAnswer(.cannotSnooze): "That alarm has no snooze left."
         }
