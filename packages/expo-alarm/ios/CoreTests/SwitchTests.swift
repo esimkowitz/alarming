@@ -13,35 +13,6 @@ private func entry(_ id: String = "a", isOn: Bool = true) -> BookEntry {
     BookEntry(plan: plan(id), title: "Work", isOn: isOn)
 }
 
-/// The switch in Control Center must never be a way out of a morning.
-@Suite struct SwitchingOffFromOutside {
-    @Test func isAllowedBetweenMornings() {
-        #expect(rules().canSwitchOff(made(plan()), ringing: false))
-    }
-
-    @Test func isRefusedWhileRinging() {
-        #expect(!rules().canSwitchOff(made(plan()), ringing: true))
-    }
-
-    @Test func isRefusedWhileSnoozed() {
-        var record = made(plan())
-        _ = rules().snooze(&record, ring: .main)
-        #expect(!rules().canSwitchOff(record, ringing: false))
-    }
-
-    @Test func isRefusedDuringAChallenge() {
-        var record = made(plan(challenges: 1))
-        _ = rules().stop(&record, ring: .main)
-        #expect(!rules().canSwitchOff(record, ringing: false))
-    }
-
-    @Test func isRefusedUntilTheWakeUpCheckIsAnswered() {
-        var record = made(plan(check: 5))
-        _ = rules().stop(&record, ring: .main)
-        #expect(!rules().canSwitchOff(record, ringing: false))
-    }
-}
-
 @Suite struct TheBook {
     @Test func aSwitchFromOutsideIsKeptForTheApp() {
         var book = AlarmBook(entries: [entry()])
@@ -139,7 +110,7 @@ private func entry(_ id: String = "a", isOn: Bool = true) -> BookEntry {
     }
 }
 
-/// Why Siri says it cannot switch an alarm off.
+/// Siri and the switch in Control Center must never be a way out of a morning.
 @Suite struct WhySwitchingOffIsRefused {
     private func refusal(_ record: AlarmRecord, ringing: Bool = false) -> SwitchRefusal? {
         rules().switchOffRefusal(record, ringing: ringing)

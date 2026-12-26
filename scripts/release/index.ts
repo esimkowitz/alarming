@@ -1,8 +1,8 @@
 /**
  * Builds the real app from a clean copy of the last commit and uploads it to TestFlight.
  *
- * The release workflow runs this with RELEASE_TAG set to the release being published. The
- * bump workflow made that tag, so this script no longer tags anything.
+ * The release workflow runs this with RELEASE_TAG set to the release being published, a tag that the
+ * bump workflow made.
  * Run `task release -- --dry-run` to stop before signing for the App Store. See "Releasing" in
  * CONTRIBUTING.md.
  */

@@ -57,10 +57,8 @@ export interface ActiveAlarmState {
 }
 
 export interface AppSettings {
-  defaultChallenges: Challenge[];
   defaultSnoozeDurationMinutes: number;
   defaultMaxSnoozes: number;
-  defaultMuteWhileSolving: boolean;
   defaultSoundId: string;
   defaultVolume: number;
   defaultFadeInSeconds: number;
@@ -71,10 +69,8 @@ export interface AppSettings {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  defaultChallenges: [],
   defaultSnoozeDurationMinutes: 10,
   defaultMaxSnoozes: 3,
-  defaultMuteWhileSolving: false,
   defaultSoundId: 'argon',
   defaultVolume: 1,
   defaultFadeInSeconds: 0,
@@ -96,9 +92,9 @@ export const NEW_ALARM: AlarmForm = {
   fadeInSeconds: DEFAULT_SETTINGS.defaultFadeInSeconds,
   snoozeDurationMinutes: DEFAULT_SETTINGS.defaultSnoozeDurationMinutes,
   maxSnoozes: DEFAULT_SETTINGS.defaultMaxSnoozes,
-  challenges: DEFAULT_SETTINGS.defaultChallenges,
+  challenges: [],
   wakeCheckMinutes: DEFAULT_SETTINGS.defaultWakeCheckMinutes,
-  muteWhileSolving: DEFAULT_SETTINGS.defaultMuteWhileSolving,
+  muteWhileSolving: false,
 };
 
 /** What new alarms start with, as chosen in Settings */

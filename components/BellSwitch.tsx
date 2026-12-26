@@ -11,7 +11,7 @@ const TIPPED_OVER = 38;
 interface BellSwitchProps {
   value: boolean;
   onValueChange: (value: boolean) => void;
-  /** One that is readable on the background: the whole outline while off, and the clapper, except on a dark band when on */
+  /** Readable on the background, where it draws the outline of a bell that is off */
   color: string;
   accessibilityLabel: string;
 }

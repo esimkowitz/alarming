@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      # actionlint 1.7.12 still has v2's inputs for this action, so skip it. v3 takes client-id.
+      # actionlint does not know this action's client-id: https://github.com/rhysd/actionlint/issues/669
       - run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color -ignore 'actions/create-github-app-token@v3'
 
   # The Swift and Kotlin checks only run when something they read has changed. A release runs everything.

@@ -27,7 +27,7 @@ export default function CodesScreen() {
       {!isEmpty && <HeaderButton title="Add" onPress={add} />}
       <ChoiceList
         isLarge
-        collapsing={{ sizes, accessory: 'magnifier', hasButton: !isEmpty }}
+        collapsing={{ sizes, accessory: 'magnifier' }}
         headline="Codes and tags"
         intro="Put them somewhere you have to stand up to reach."
         hint={isEmpty ? undefined : 'You can’t delete one while an alarm needs it.'}

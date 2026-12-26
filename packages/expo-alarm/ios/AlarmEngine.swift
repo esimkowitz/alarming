@@ -657,7 +657,7 @@ final class AlarmEngine {
             presentation.countdown = .init(title: Self.countdownTitle(plan, button))
         }
         // Dismissing early must not skip the wake-up check
-        let details = AlarmDetails(alarmId: plan.id, ring: ring.rawValue, canDismiss: button != .wakeCheck)
+        let details = AlarmDetails(alarmId: plan.id, canDismiss: button != .wakeCheck)
         let attributes = AlarmAttributes(
             presentation: presentation, metadata: details,
             tintColor: Self.red)

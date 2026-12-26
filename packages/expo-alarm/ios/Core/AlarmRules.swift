@@ -162,12 +162,6 @@ struct AlarmRules {
 
     // MARK: - Outside the app
 
-    /// A switch outside the app must never be a way out of a morning: not while the alarm rings, is
-    /// snoozed, waits for its challenge or has yet to ask whether the user is awake.
-    func canSwitchOff(_ record: AlarmRecord, ringing: Bool) -> Bool {
-        switchOffRefusal(record, ringing: ringing) == nil
-    }
-
     /// Whether a one-time alarm is over, also if nobody answered it and the app was not opened since.
     func isDone(_ record: AlarmRecord) -> Bool {
         guard record.isOneTime else { return false }
@@ -208,7 +202,8 @@ struct AlarmRules {
         ringing || record.phase == .snoozed ? nil : .notRinging
     }
 
-    /// What about its morning stands in the way of switching it off. Nil if nothing does.
+    /// What about its morning stands in the way of switching it off outside the app, which must never be
+    /// a way out of that morning. Nil if nothing does.
     func switchOffRefusal(_ record: AlarmRecord, ringing: Bool) -> SwitchRefusal? {
         if ringing { return .ringing }
         switch record.phase {

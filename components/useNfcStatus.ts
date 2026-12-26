@@ -10,7 +10,7 @@ import { AppState, Platform } from 'react-native';
 export type NfcState = 'on' | 'off' | 'missing';
 
 async function readNfc(): Promise<NfcState> {
-  // On iOS, ask about the tag session that the tag reader uses. An NDEF check is a different session.
+  // On iOS, ask about the tag session that the tag reader uses.
   const tech = Platform.OS === 'ios' ? NfcTech.MifareIOS : NfcTech.Ndef;
   if (!(await NfcManager.isSupported(tech))) return 'missing';
   return (await NfcManager.isEnabled()) ? 'on' : 'off';
