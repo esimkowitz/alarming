@@ -13,12 +13,17 @@ private func plan(_ id: String = "a", repeats: [Int] = [], check: Int = 0) -> Al
 }
 
 @Suite struct ComingRings {
+    private func next(_ count: Int, of record: AlarmRecord, at now: Date) -> [Date] {
+        let rings = rules(now).widgetRings(record, title: "Work").map(\.at).filter { $0 > now }
+        return Array(rings.sorted().prefix(count))
+    }
+
     @Test func aOneTimeAlarmRingsOnce() {
-        #expect(rules(sevenAM - 3600).upcomingRings(made(plan()), limit: 3) == [sevenAM])
+        #expect(next(3, of: made(plan()), at: sevenAM - 3600) == [sevenAM])
     }
 
     @Test func aRepeatingAlarmHasTheNextDaysToo() {
-        let rings = rules(sevenAM - 3600).upcomingRings(made(plan(repeats: everyDay)), limit: 3)
+        let rings = next(3, of: made(plan(repeats: everyDay)), at: sevenAM - 3600)
         #expect(rings == [sevenAM, sevenAM + day, sevenAM + 2 * day])
     }
 
@@ -26,13 +31,13 @@ private func plan(_ id: String = "a", repeats: [Int] = [], check: Int = 0) -> Al
         var record = made(plan(repeats: everyDay))
         _ = rules().snooze(&record, ring: .main)
 
-        #expect(rules(sevenAM + 10).upcomingRings(record, limit: 2) == [sevenAM + 300, sevenAM + day])
+        #expect(next(2, of: record, at: sevenAM + 10) == [sevenAM + 300, sevenAM + day])
     }
 
     @Test func aOneTimeAlarmThatIsDoneHasNone() {
         var record = made(plan())
         _ = rules().stop(&record, ring: .main)
-        #expect(rules(sevenAM + 10).upcomingRings(record, limit: 3).isEmpty)
+        #expect(next(3, of: record, at: sevenAM + 10).isEmpty)
     }
 }
 

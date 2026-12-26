@@ -138,6 +138,7 @@ struct AlarmRules {
 
     func set(_ plan: AlarmPlan, replacing old: AlarmRecord?) -> SetResult {
         var record = AlarmRecord(plan: plan, mainID: UUID(), mainDue: nextDue(plan), loggedUntil: now)
+        record.zone = calendar.timeZone.identifier
         let effects = [.scheduleMain(record.mainID, plan, firstButton(plan), plan.firstSound)] + backUpMain(&record)
         return SetResult(record: record, effects: effects + (old.map(remove) ?? []))
     }
@@ -178,23 +179,26 @@ struct AlarmRules {
         }
     }
 
-    /// When the alarm rings from now on, soonest first, for a widget to count down to.
-    func upcomingRings(_ record: AlarmRecord, limit: Int) -> [Date] {
+    /// When the alarm rings, for widgets, which may be in another time zone before the app is opened.
+    func widgetRings(_ record: AlarmRecord, title: String) -> [WidgetSnapshot.Ring] {
         guard record.phase != .finished else { return [] }
-        var rings: [Date] = []
+        var rings: [WidgetSnapshot.Ring] = []
         if record.phase == .snoozed, let followUp = record.followUp, followUp.at > now {
-            rings.append(followUp.at)
+            rings.append(.init(title: title, at: followUp.at))
         }
         if record.isOneTime {
-            if record.mainDue > now { rings.append(record.mainDue) }
+            let due = record.phase == .idle && changedZone(record) ? nextDue(record.plan) : record.mainDue
+            if due > now { rings.append(.init(title: title, at: due, followsClock: true, isOnlyOne: true)) }
         } else {
-            var last = now
-            while rings.count < limit, let due = nextDue(record.plan, after: last) {
-                rings.append(due)
+            // Begins a day early, as a time that has passed here comes again further west
+            var last = now - 86_400
+            for _ in 0..<30 {
+                guard let due = nextDue(record.plan, after: last) else { break }
+                rings.append(.init(title: title, at: due, followsClock: true))
                 last = due
             }
         }
-        return Array(rings.sorted().prefix(limit))
+        return rings
     }
 
     // MARK: - Opening the app
@@ -222,7 +226,7 @@ struct AlarmRules {
                 continue
             }
             result.effects += restoreFollowUp(&record, live: live)
-            result.effects += restoreMain(&record, live: live)
+            result.effects += restoreMain(&record, live: live, ringing: ringing)
             result.effects += restoreBackup(&record, live: live)
             if record.phase == .finished { result.finished.append(plan.id) }
             result.records.append(record)
@@ -263,8 +267,15 @@ struct AlarmRules {
         return []
     }
 
-    private func restoreMain(_ record: inout AlarmRecord, live: Set<UUID>) -> [AlarmEffect] {
+    private func restoreMain(
+        _ record: inout AlarmRecord, live: Set<UUID>, ringing: Set<UUID>
+    ) -> [AlarmEffect] {
+        let moved = followZone(&record, loggedUntil: now)
         if live.contains(record.mainID) {
+            // AlarmKit has moved the alarm to the new zone's clock already
+            if moved, record.isOneTime, record.phase == .idle, !ringing.contains(record.mainID) {
+                record.mainDue = nextDue(record.plan)
+            }
             // iOS does not say that nobody answered, so look at which rings are not in the log
             return record.phase == .idle ? logUnanswered(&record, before: now - Self.unansweredAfter) : []
         }
@@ -300,6 +311,21 @@ struct AlarmRules {
     }
 
     // MARK: - Helpers
+
+    /// Whether the phone is in another time zone than when the record was last brought up to date.
+    private func changedZone(_ record: AlarmRecord) -> Bool {
+        record.zone != nil && record.zone != calendar.timeZone.identifier
+    }
+
+    /// Notes the time zone. After a change, what was not logged before `until` stays unlogged, as
+    /// which of those rings happened cannot be known. Returns whether it changed.
+    @discardableResult
+    private func followZone(_ record: inout AlarmRecord, loggedUntil until: Date) -> Bool {
+        let moved = changedZone(record)
+        record.zone = calendar.timeZone.identifier
+        if moved { record.loggedUntil = max(record.loggedUntil, until) }
+        return moved
+    }
 
     /// A ring of the main alarm begins a new session: yesterday's snoozes and
     /// any leftover follow-up no longer count. Returns how to cancel what was
@@ -355,6 +381,8 @@ struct AlarmRules {
 
     /// The main alarm was answered, which starts a new morning.
     private func logRing(_ record: inout AlarmRecord) -> [AlarmEffect] {
+        // Keeps the ring that is sounding now, and drops older ones after a change of zone
+        followZone(&record, loggedUntil: now - Self.unansweredAfter)
         // None if this ring is in the log already
         guard let due = rings(of: record, until: now).last else { return [] }
         let missed = log(record, .missed) + logUnanswered(&record, before: due)

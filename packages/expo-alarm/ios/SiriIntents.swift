@@ -116,7 +116,7 @@ public struct NextAlarmIntent: AppIntent {
     public init() {}
 
     public func perform() async throws -> some IntentResult & ProvidesDialog {
-        guard let next = AlarmStore().snapshot.nextRing(after: .now) else {
+        guard let next = AlarmStore().snapshot.moved(to: .current).nextRing(after: .now) else {
             return .result(dialog: "No alarms are set.")
         }
         let formatter = DateFormatter()

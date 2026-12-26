@@ -349,8 +349,9 @@ final class AlarmEngine {
     /// Writes what the widgets and the control show, and redraws them if that changed.
     private func publishWidgets() {
         let book = store.book
-        let now = Date.now
+        let rules = rules
         var snapshot = WidgetSnapshot(streak: store.streak.adding(store.log))
+        snapshot.zone = TimeZone.current.identifier
         for entry in book.entries {
             let record = records.first { $0.plan.id == entry.plan.id }
             snapshot.alarms.append(
@@ -358,9 +359,7 @@ final class AlarmEngine {
                     id: entry.plan.id, title: entry.title, hour: entry.plan.hour, minute: entry.plan.minute,
                     isOn: entry.isOn && record?.phase != .finished))
             guard entry.isOn, let record else { continue }
-            snapshot.rings += AlarmRules(now: now).upcomingRings(record, limit: 30).map {
-                .init(title: entry.title, at: $0)
-            }
+            snapshot.rings += rules.widgetRings(record, title: entry.title)
         }
         snapshot.rings = Array(snapshot.rings.sorted { $0.at < $1.at }.prefix(60))
 
