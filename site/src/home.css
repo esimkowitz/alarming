@@ -64,7 +64,8 @@ html {
 html.at-top {
   background-color: var(--step-0);
 }
-body {
+/* Not just `body`: the build puts style.css after this file, and its color would win and cover this */
+html body {
   background: none;
 }
 .band {
