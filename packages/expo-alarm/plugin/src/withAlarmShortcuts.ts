@@ -4,17 +4,16 @@ import * as path from 'path';
 
 const SOURCE = path.resolve(__dirname, '../../ios/AppTarget/AlarmShortcuts.swift');
 const HOOK = 'AlarmShortcutsHook.register { AlarmShortcuts.updateAppShortcutParameters() }';
-const START = 'return super.application(application, didFinishLaunchingWithOptions: launchOptions)';
+/** The line that ends the app's start, with its indentation */
+const START =
+  /^([ \t]*)return super\.application\(application, didFinishLaunchingWithOptions: launchOptions\)/m;
 
 export function addShortcutsHook(delegate: string): string {
   if (delegate.includes(HOOK)) return delegate;
-  if (!delegate.includes(START)) {
+  if (!START.test(delegate)) {
     throw new Error('expo-alarm: AppDelegate has changed, so the Siri shortcuts cannot be added');
   }
-  return `internal import ExpoAlarm\n${delegate}`.replace(
-    new RegExp(`^([ \\t]*)${START.replace(/[().]/g, '\\$&')}`, 'm'),
-    `$1${HOOK}\n$1${START}`
-  );
+  return `internal import ExpoAlarm\n${delegate}`.replace(START, `$1${HOOK}\n$&`);
 }
 
 /** Puts the list of Siri phrases into the app itself, which is the only place iOS reads it from. */
