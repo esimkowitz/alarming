@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
 
 import Colors from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
 import { TagWaves } from '../TagWaves';
+import { TextButton } from '../TextButton';
 import { useColorScheme } from '../useColorScheme';
 import { FindPage } from './FindPage';
 
@@ -32,31 +31,12 @@ export function TagPage({ children, onMissing, ...page }: TagPageProps) {
       isLive
     >
       {children}
-      <Pressable
-        style={({ pressed }) => [styles.missing, pressed && styles.pressed]}
+      <TextButton
+        title="Tag missing?"
+        color={wake.text}
         onPress={onMissing}
-        disabled={page.isFound}
-        accessibilityRole="button"
-      >
-        <Text style={[styles.missingText, { color: wake.text }]} maxFontSizeMultiplier={1.6}>
-          Tag missing?
-        </Text>
-      </Pressable>
+        isDisabled={page.isFound}
+      />
     </FindPage>
   );
 }
-
-const styles = StyleSheet.create({
-  missing: {
-    minHeight: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  missingText: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
-  },
-  pressed: {
-    opacity: 0.6,
-  },
-});

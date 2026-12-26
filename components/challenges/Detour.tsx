@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
 import { isWideWindow } from '@/constants/Layout';
 import { BigButton } from '../BigButton';
 import { ClockFace } from '../ClockFace';
+import { TextButton } from '../TextButton';
 import { useColorScheme } from '../useColorScheme';
 import { useNow } from '../useNow';
 
@@ -50,17 +51,7 @@ export function Detour({ headline, text, onSums, link }: DetourProps) {
   const actions = (
     <>
       <BigButton title="Solve five sums" onPress={onSums} />
-      {link && (
-        <Pressable
-          style={({ pressed }) => [styles.link, pressed && styles.pressed]}
-          onPress={link.onPress}
-          accessibilityRole="button"
-        >
-          <Text style={[styles.linkText, { color: wake.text }]} maxFontSizeMultiplier={1.6}>
-            {link.title}
-          </Text>
-        </Pressable>
-      )}
+      {link && <TextButton title={link.title} color={wake.text} onPress={link.onPress} />}
     </>
   );
 
@@ -116,17 +107,5 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  link: {
-    minHeight: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  linkText: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
-  },
-  pressed: {
-    opacity: 0.6,
   },
 });

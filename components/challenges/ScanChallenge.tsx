@@ -1,14 +1,14 @@
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
 import { Brand, Scanner } from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
 import { codesOf, nameOf } from '@/lib/challenges/scan';
 import { useTargetsStore } from '@/lib/stores/targets';
 import { deviceName } from '@/lib/utils/device';
 import { useFrameColors } from '../ChallengeFrame';
 import { LightButton, ScanCamera } from '../ScanCamera';
+import { TextButton } from '../TextButton';
 import { useCameraAccess } from '../useCameraAccess';
 import { Detour } from './Detour';
 import { FindPage } from './FindPage';
@@ -127,16 +127,12 @@ function Scanning({
     >
       <View style={styles.actions}>
         <LightButton isLit={isLit} onChange={setIsLit} />
-        <Pressable
-          style={({ pressed }) => [styles.missing, pressed && styles.pressed]}
+        <TextButton
+          title="Code missing?"
+          color={Scanner.text}
           onPress={onMissing}
-          disabled={isFound}
-          accessibilityRole="button"
-        >
-          <Text style={styles.missingText} maxFontSizeMultiplier={1.4}>
-            Code missing?
-          </Text>
-        </Pressable>
+          isDisabled={isFound}
+        />
       </View>
     </FindPage>
   );
@@ -148,17 +144,5 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
-  },
-  missing: {
-    minHeight: 56,
-    justifyContent: 'center',
-  },
-  missingText: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
-    color: Scanner.text,
-  },
-  pressed: {
-    opacity: 0.6,
   },
 });
