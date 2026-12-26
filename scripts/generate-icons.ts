@@ -3,7 +3,7 @@
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { dirname, join, relative, resolve } from 'path';
 import { fileURLToPath } from 'url';
-import sharp from 'sharp';
+import sharp, { type Sharp } from 'sharp';
 
 import { clockSymbol } from './clock-symbol';
 
@@ -31,7 +31,7 @@ const ANDROID_OFFSET = { left: 230, top: 249 };
 const render = (name: string) => sharp(join(SOURCE_DIR, `${name}.svg`)).png();
 
 /** Shrink the drawing into the area Android never crops. */
-async function forAndroid(name: string): Promise<sharp.Sharp> {
+async function forAndroid(name: string): Promise<Sharp> {
   const artwork = await render(name)
     .resize(Math.round(SIZE * ANDROID_SCALE))
     .toBuffer();
@@ -60,7 +60,7 @@ async function generateIcons() {
   writeFileSync(symbol, clockSymbol());
   console.log(`  ${relative(ROOT, symbol)}`);
 
-  const outputs: [string, sharp.Sharp][] = [
+  const outputs: [string, Sharp][] = [
     [join(LAYERS_DIR, 'clock.png'), render('clock')],
     [join(LAYERS_DIR, 'clock-mono.png'), render('clock-ios-mono')],
     [join(IMAGES_DIR, 'icon.png'), render('clock')],
