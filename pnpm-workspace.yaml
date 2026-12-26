@@ -4,3 +4,10 @@ packages:
 
 ignoredBuiltDependencies:
   - sharp
+
+# Security fixes that the parent's version range does not reach. Remove each once it does.
+overrides:
+  # @bacons/xcode still asks for xmldom 0.7, which has no fixed release
+  '@expo/plist@0.0.18>@xmldom/xmldom': ^0.8.15
+  # drizzle-kit still loads the old @esbuild-kit, which pins esbuild 0.18
+  '@esbuild-kit/core-utils>esbuild': ^0.25.0
