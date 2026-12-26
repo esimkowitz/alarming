@@ -1,10 +1,10 @@
-import { type LayoutChangeEvent, View } from 'react-native';
+import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
 
 import { getSoundLabel } from '@/lib/sounds';
 import type { AlarmDefaults } from '@/lib/types';
 import { count } from '@/lib/utils/time';
 import { SettingRow } from './SettingRow';
-import { Select, type MenuOption } from './ui';
+import { Select, Switch, type MenuOption } from './ui';
 import { VolumeRow } from './VolumeRow';
 
 const SNOOZE_DURATION_OPTIONS: MenuOption[] = [1, 5, 10, 15, 20, 30].map((d) => ({
@@ -35,10 +35,18 @@ interface AlarmRowsProps {
   onChange: (changes: Partial<AlarmDefaults>) => void;
   onOpenSound: () => void;
   onVolumeLayout?: (event: LayoutChangeEvent) => void;
+  /** Off for an alarm without a challenge, which has nothing to be silent for */
+  showsSilence: boolean;
 }
 
 /** How an alarm rings. The same for one alarm and for what new ones start with. */
-export function AlarmRows({ values, onChange, onOpenSound, onVolumeLayout }: AlarmRowsProps) {
+export function AlarmRows({
+  values,
+  onChange,
+  onOpenSound,
+  onVolumeLayout,
+  showsSilence,
+}: AlarmRowsProps) {
   return (
     <>
       <SettingRow
@@ -74,6 +82,24 @@ export function AlarmRows({ values, onChange, onOpenSound, onVolumeLayout }: Ala
         onValueChange={(value) => onChange({ wakeCheckMinutes: Number(value) })}
         options={WAKE_CHECK_OPTIONS}
       />
+      {/* It comes and goes with the challenge, so it is last, where it moves nothing else */}
+      {showsSilence && (
+        <SettingRow label="Silent while solving">
+          <View style={styles.switch}>
+            <Switch
+              value={values.muteWhileSolving}
+              onValueChange={(muteWhileSolving) => onChange({ muteWhileSolving })}
+              accessibilityLabel="Silent while solving"
+            />
+          </View>
+        </SettingRow>
+      )}
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  switch: {
+    marginLeft: 'auto',
+  },
+});
