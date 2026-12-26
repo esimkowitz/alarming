@@ -1,15 +1,15 @@
-import { addSessionListener, addSwitchListener, getSession, type AlarmSession } from 'expo-alarm';
+import { addSessionListener, addSwitchListener, type AlarmSession } from 'expo-alarm';
 import { usePathname, useRouter } from 'expo-router';
-import { useEffect, useEffectEvent } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import { AppState } from 'react-native';
 
 import { useActiveAlarmStore } from '../stores/activeAlarm';
-import { useAlarmsStore } from '../stores/alarms';
 import { useMorningsStore } from '../stores/mornings';
 import { useSettingsStore } from '../stores/settings';
-import { useSnoozesStore } from '../stores/snoozes';
 import { followTimeZone } from '../utils/timeZone';
-import { sendNewAlarmTemplate, syncAlarms } from './alarms';
+import { sendNewAlarmTemplate } from './alarms';
+import { moveFor } from './alarmScreen';
+import { importOutside, refreshAlarms } from './refresh';
 
 /**
  * Keeps the system's alarms in line with the saved ones, and shows the screen that an alarm needs.
@@ -22,39 +22,29 @@ export function useAlarmRouting(ready: boolean): void {
   const router = useRouter();
   const pathname = usePathname();
 
+  // Where the app was told to go, until it is there. `pathname` only changes once the screen has opened.
+  const goingTo = useRef<string | null>(null);
+  useEffect(() => {
+    goingTo.current = null;
+  }, [pathname]);
+
   const show = useEffectEvent((session: AlarmSession | null) => {
     useActiveAlarmStore.getState().follow(session);
 
-    const target = screenFor(session);
-    const onAlarmScreen = ['/ringing', '/challenge', '/awake'].some((path) =>
-      pathname.startsWith(path)
-    );
-    if (!target) {
-      if (!onAlarmScreen) return;
+    const move = moveFor(session, goingTo.current ?? pathname);
+    if (!move) return;
+    if (move.how === 'leave') {
+      goingTo.current = '/';
       // Return to wherever the alarm interrupted, such as an unsaved alarm
       if (router.canGoBack()) router.back();
       else router.replace('/');
-    } else if (pathname !== target.pathname) {
-      if (onAlarmScreen) router.replace(target.href);
-      else router.push(target.href);
+    } else {
+      goingTo.current = move.pathname;
+      router[move.how](move.href);
     }
   });
 
-  // What Siri or Control Center did while the app was away, or does while it is open
-  const importOutside = async () => {
-    await useAlarmsStore.getState().importCreated();
-    await useAlarmsStore.getState().importChanges();
-    await useAlarmsStore.getState().importSwitches();
-  };
-
-  const refresh = useEffectEvent(async () => {
-    await importOutside();
-    const { alarms, switchOff } = useAlarmsStore.getState();
-    switchOff(await syncAlarms(alarms));
-    show(await getSession());
-    await useSnoozesStore.getState().load();
-    await useMorningsStore.getState().importLog();
-  });
+  const refresh = useEffectEvent(() => refreshAlarms(show));
 
   const comeBack = useEffectEvent(async () => {
     await followTimeZone(pathname);
@@ -81,6 +71,8 @@ export function useAlarmRouting(ready: boolean): void {
     });
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'active') comeBack().catch(console.error);
+      // In case it never got there
+      if (state === 'background') goingTo.current = null;
     });
     return () => {
       settings();
@@ -89,16 +81,4 @@ export function useAlarmRouting(ready: boolean): void {
       appState.remove();
     };
   }, [ready]);
-}
-
-function screenFor(session: AlarmSession | null) {
-  if (!session || session.phase === 'waiting') return null;
-  const { alarmId, phase } = session;
-  if (phase === 'ringing') {
-    return { pathname: `/ringing/${alarmId}`, href: `/ringing/${alarmId}` as const };
-  }
-  if (phase === 'check') {
-    return { pathname: '/awake', href: `/awake?alarmId=${alarmId}` as const };
-  }
-  return { pathname: '/challenge', href: `/challenge?alarmId=${alarmId}` as const };
 }
