@@ -1,4 +1,4 @@
-import type { ScreenAccess } from 'expo-alarm';
+import type { MotionStatus, ScreenAccess } from 'expo-alarm';
 import type { PermissionStatus } from 'expo-camera';
 import { useRouter } from 'expo-router';
 import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -14,6 +14,7 @@ import { SettingRow } from '@/components/SettingRow';
 import { useAlarmPermission, useScreenAccess } from '@/components/useAlarmPermission';
 import { useCameraPermission } from '@/components/useCameraPermission';
 import { useColorScheme } from '@/components/useColorScheme';
+import { useMotionAccess } from '@/components/useMotionAccess';
 import { useNfcStatus } from '@/components/useNfcStatus';
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
@@ -40,6 +41,7 @@ export default function SettingsScreen() {
   const screen = useScreenAccess();
   const camera = useCameraPermission();
   const nfc = useNfcStatus();
+  const motion = useMotionAccess();
   const { header, scroll, space } = useCollapsingHeader();
 
   const heading = (text: string) => (
@@ -101,6 +103,15 @@ export default function SettingsScreen() {
               opens={nfc.fix && 'screen'}
               onPress={nfc.fix}
             />
+            {/* Only iOS can read motion, so this row comes and goes, and stays last */}
+            {motion.status !== 'unavailable' && (
+              <SettingRow
+                label="Motion data"
+                value={motionValue(motion.status)}
+                opens="screen"
+                onPress={motion.status === 'notDetermined' ? motion.ask : motion.openSettings}
+              />
+            )}
             {heading('Your data')}
             <LinkRow label="Privacy" url={Links.privacy} />
             {hasHistory && <DeleteRow title="Delete history" onPress={confirmDeleteHistory} />}
@@ -125,6 +136,13 @@ function screenValue(access: ScreenAccess | null): string {
   if (access === null) return '';
   if (access === 'authorized') return 'Allowed';
   return access === 'notificationOnly' ? 'Only when unlocked' : 'Not allowed';
+}
+
+/** Blank until the first check. Not asked yet means the mornings page has not asked either. */
+function motionValue(status: MotionStatus | null): string {
+  if (status === null) return '';
+  if (status === 'authorized') return 'Allowed';
+  return status === 'notDetermined' ? 'Not asked yet' : 'Not allowed';
 }
 
 /** Blank until the first check, as with the camera */
