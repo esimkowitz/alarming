@@ -6,10 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AddButton } from '@/components/AddButton';
 import { AlarmList } from '@/components/AlarmList';
 import { ClockFace } from '@/components/ClockFace';
-import { HeaderSpace, useHeaderScroll } from '@/components/CollapsingHeader';
-import { isClockAwake, NextAlarmHeader, useNextAlarmHeader } from '@/components/NextAlarmHeader';
+import { useCollapsingHeader } from '@/components/CollapsingHeader';
+import { isClockAwake, NextAlarmHeader } from '@/components/NextAlarmHeader';
 import { SnoozedBanner } from '@/components/SnoozedBanner';
-import { useClockAntics } from '@/components/useClockAntics';
 import { useColorScheme } from '@/components/useColorScheme';
 import { useNow } from '@/components/useNow';
 import { useTopInset } from '@/components/useTopInset';
@@ -35,11 +34,12 @@ export default function AlarmsScreen() {
   );
   const openAlarm = useCallback((id: string) => router.push(`/alarm/${id}`), [router]);
 
-  const header = useNextAlarmHeader();
   // A snoozed alarm still rings, so he stays awake for it
   const snoozes = useSnoozesStore((state) => state.snoozes);
-  const antics = useClockAntics(isClockAwake(alarms, now, snoozes));
-  const { scrollY, onScroll } = useHeaderScroll();
+  const { header, scroll, space } = useCollapsingHeader({
+    hasIntro: true,
+    isAwake: isClockAwake(alarms, now, snoozes),
+  });
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -47,24 +47,17 @@ export default function AlarmsScreen() {
         <NothingSet now={now} />
       ) : (
         <>
-          <NextAlarmHeader
-            sizes={header}
-            alarms={alarms}
-            now={now}
-            scrollY={scrollY}
-            antics={antics}
-          />
+          <NextAlarmHeader {...header} alarms={alarms} now={now} />
           <AlarmList
             alarms={sortedAlarms}
             now={now}
             header={
               <>
-                <HeaderSpace sizes={header} onPoke={antics.poke} />
+                {space}
                 <SnoozedBanner />
               </>
             }
-            collapseDistance={header.distance}
-            onScroll={onScroll}
+            scroll={scroll}
             // Lets the last bell scroll clear of the add button and the tab bar
             bottomPadding={insets.bottom + 90}
             onToggle={toggleAlarm}

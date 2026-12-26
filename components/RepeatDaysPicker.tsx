@@ -10,6 +10,7 @@ import Animated, {
 
 import Colors, { Brand } from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
+import { WEEKDAYS } from '@/lib/utils/time';
 import { useColorScheme } from './useColorScheme';
 
 interface RepeatDaysPickerProps {
@@ -17,15 +18,7 @@ interface RepeatDaysPickerProps {
   onDaysChange: (days: number[]) => void;
 }
 
-const DAYS = [
-  { index: 1, label: 'Monday' },
-  { index: 2, label: 'Tuesday' },
-  { index: 3, label: 'Wednesday' },
-  { index: 4, label: 'Thursday' },
-  { index: 5, label: 'Friday' },
-  { index: 6, label: 'Saturday' },
-  { index: 0, label: 'Sunday' },
-];
+const MONDAY_FIRST = [1, 2, 3, 4, 5, 6, 0];
 
 const SHORT = 12;
 const TALL = 30;
@@ -43,7 +36,8 @@ export function RepeatDaysPicker({ selectedDays, onDaysChange }: RepeatDaysPicke
 
   return (
     <View style={styles.days}>
-      {DAYS.map(({ index, label }) => {
+      {MONDAY_FIRST.map((index) => {
+        const label = WEEKDAYS[index];
         const isSelected = selectedDays.includes(index);
         return (
           <Pressable

@@ -3,16 +3,10 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import {
-  CollapsingHeader,
-  HeaderSpace,
-  useHeaderScroll,
-  useHeaderSizes,
-} from '@/components/CollapsingHeader';
+import { CollapsingHeader, useCollapsingHeader } from '@/components/CollapsingHeader';
 import { MonthCalendar } from '@/components/MonthCalendar';
 import { OutOfBedRows } from '@/components/OutOfBedRows';
 import { AlarmStatRows, ChallengeStatRows, OverallRows } from '@/components/StatRows';
-import { useClockAntics } from '@/components/useClockAntics';
 import { useColorScheme } from '@/components/useColorScheme';
 import { useNow } from '@/components/useNow';
 import Colors from '@/constants/Colors';
@@ -90,9 +84,7 @@ export default function MorningsScreen() {
     hasMornings
   );
 
-  const sizes = useHeaderSizes({ hasIntro: intro !== undefined });
-  const { scrollY, onScroll } = useHeaderScroll();
-  const antics = useClockAntics(true);
+  const { header, scroll, space } = useCollapsingHeader({ hasIntro: intro !== undefined });
 
   const isWide = isWideWindow(window);
   const width = (window.width - insets.right) / (isWide ? 2 : 1) - 2 * PAGE_MARGIN;
@@ -118,23 +110,13 @@ export default function MorningsScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <CollapsingHeader
-        sizes={sizes}
-        scrollY={scrollY}
-        antics={antics}
-        intro={intro}
-        title={titleParts(headline)}
-        accessory="shades"
-      />
+      <CollapsingHeader {...header} intro={intro} title={titleParts(headline)} accessory="shades" />
       <Animated.ScrollView
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        snapToOffsets={[0, sizes.distance]}
-        snapToEnd={false}
+        {...scroll}
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
         contentInsetAdjustmentBehavior="never"
       >
-        <HeaderSpace sizes={sizes} onPoke={antics.poke} />
+        {space}
         <View style={[{ paddingRight: insets.right }, isWide && styles.wide]}>
           {isWide ? (
             <>

@@ -3,14 +3,13 @@ import {
   getScreenAccess,
   openScreenSettings,
   requestAuthorization,
-  type AuthorizationStatus,
-  type ScreenAccess,
 } from 'expo-alarm';
-import { useEffect, useState } from 'react';
-import { AppState, Linking } from 'react-native';
-import { askForPermission, askForScreen } from '@/lib/scheduling';
+import { Linking } from 'react-native';
 
-/** Whether alarms may ring. Looks again when the user comes back from the system's settings. */
+import { askForPermission, askForScreen } from '@/lib/scheduling';
+import { useStatus } from './useStatus';
+
+/** Whether alarms may ring. */
 export function useAlarmPermission() {
   const [status, setStatus] = useStatus(getAuthorizationStatus);
 
@@ -34,20 +33,4 @@ export function useScreenAccess() {
   };
 
   return { access, change };
-}
-
-/** @param read - One of the functions of `expo-alarm`, so that it is always the same one */
-function useStatus<T extends AuthorizationStatus | ScreenAccess>(read: () => Promise<T>) {
-  const [status, setStatus] = useState<T | null>(null);
-
-  useEffect(() => {
-    const check = () => void read().then(setStatus).catch(console.error);
-    check();
-    const appState = AppState.addEventListener('change', (state) => {
-      if (state === 'active') check();
-    });
-    return () => appState.remove();
-  }, [read]);
-
-  return [status, setStatus] as const;
 }

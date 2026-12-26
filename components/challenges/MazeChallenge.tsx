@@ -2,7 +2,6 @@ import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -25,6 +24,7 @@ import {
   type Side,
 } from '@/lib/challenges/maze';
 import { CLOCK_EMPTY, ClockFace } from '../ClockFace';
+import { TextButton } from '../TextButton';
 import { useColorScheme } from '../useColorScheme';
 import { useNow } from '../useNow';
 import { Detour } from './Detour';
@@ -206,15 +206,12 @@ function Board({ challenge, done, total, onStep, onFallback }: ChallengeProps) {
           Swipe to move the clock to the blue dot.
         </Text>
       </View>
-      <Pressable
-        style={({ pressed }) => [styles.link, pressed && styles.pressed]}
+      <TextButton
+        title="Can’t swipe? Solve five sums instead"
+        color={wake.text}
         onPress={() => onFallback('cannotDrag')}
-        accessibilityRole="button"
-      >
-        <Text style={[styles.linkText, { color: wake.text }]} maxFontSizeMultiplier={1.4}>
-          Can’t swipe? Solve five sums instead
-        </Text>
-      </Pressable>
+        isAtStart
+      />
     </View>
   );
 }
@@ -242,16 +239,5 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.regular,
     fontSize: 17,
     marginTop: 16,
-  },
-  link: {
-    minHeight: 48,
-    justifyContent: 'center',
-  },
-  linkText: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
-  },
-  pressed: {
-    opacity: 0.6,
   },
 });

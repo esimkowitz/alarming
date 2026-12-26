@@ -1,56 +1,35 @@
 import type { AlarmSession } from 'expo-alarm';
 
-import { useActiveAlarmStore } from './activeAlarm';
+import { answerBy, checksAt } from './activeAlarm';
 
-const NOW = Date.parse('2026-12-22T07:00:00.000Z');
-const session: Omit<AlarmSession, 'phase'> = {
+const session: AlarmSession = {
   alarmId: 'a',
+  phase: 'ringing',
   snoozesLeft: 0,
   challengesDone: 0,
   deadline: null,
   soundIsQuiet: false,
 };
+const deadline = Date.parse('2026-12-22T07:05:00.000Z');
 
-const follow = (next: AlarmSession | null) => {
-  useActiveAlarmStore.getState().follow(next);
-  return useActiveAlarmStore.getState().activeAlarm;
-};
-
-test('a ringing alarm has no deadline, and says how often it can be snoozed', () => {
-  expect(follow({ ...session, phase: 'ringing', snoozesLeft: 2 })).toMatchObject({
-    alarmId: 'a',
-    snoozesLeft: 2,
-    inChallengeMode: false,
-    challengeDeadline: null,
-  });
+test('a ringing alarm waits for as long as it takes', () => {
+  expect(answerBy(session)).toBeNull();
+  expect(checksAt(session)).toBeNull();
 });
 
-test('a challenge has a deadline, and a count of the finished ones', () => {
-  expect(
-    follow({ ...session, phase: 'challenge', challengesDone: 1, deadline: NOW + 60_000 })
-  ).toMatchObject({
-    inChallengeMode: true,
-    challengesDone: 1,
-    challengeDeadline: '2026-12-22T07:01:00.000Z',
-  });
+test('a challenge and the wake-up check have to be answered in time', () => {
+  expect(answerBy({ ...session, phase: 'challenge', deadline })).toBe(deadline);
+  expect(answerBy({ ...session, phase: 'check', deadline })).toBe(deadline);
+  expect(checksAt({ ...session, phase: 'check', deadline })).toBeNull();
 });
 
-test('waiting for the wake-up check is not a challenge, and says when it rings', () => {
-  expect(follow({ ...session, phase: 'waiting', deadline: NOW + 300_000 })).toMatchObject({
-    wakeCheckAt: '2026-12-22T07:05:00.000Z',
-    inChallengeMode: false,
-    challengeDeadline: null,
-  });
+test('while the check is still to come, there is nothing to answer', () => {
+  const waiting = { ...session, phase: 'waiting' as const, deadline };
+  expect(answerBy(waiting)).toBeNull();
+  expect(checksAt(waiting)).toBe(deadline);
 });
 
-test('there is no upcoming check once the question is being asked', () => {
-  expect(follow({ ...session, phase: 'check', deadline: NOW + 60_000 })).toMatchObject({
-    wakeCheckAt: null,
-    challengeDeadline: '2026-12-22T07:01:00.000Z',
-  });
-});
-
-test('nothing is active once the alarm is over', () => {
-  follow({ ...session, phase: 'ringing' });
-  expect(follow(null)).toBeNull();
+test('there is no time to keep once the alarm is over', () => {
+  expect(answerBy(null)).toBeNull();
+  expect(checksAt(null)).toBeNull();
 });

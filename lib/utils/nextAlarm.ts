@@ -1,20 +1,10 @@
 import type { Alarm } from '../types';
 import { joinNames } from './text';
-import { count } from './time';
+import { count, WEEKDAYS } from './time';
 
 type Schedule = Pick<Alarm, 'hour' | 'minute' | 'repeatDays' | 'enabled'>;
 
 const MINUTE = 60_000;
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const FULL_DAYS = [
-  'Sundays',
-  'Mondays',
-  'Tuesdays',
-  'Wednesdays',
-  'Thursdays',
-  'Fridays',
-  'Saturdays',
-];
 
 /** When an alarm rings next, as if it were on. */
 export function nextRing({ hour, minute, repeatDays }: Schedule, now: Date): Date {
@@ -78,8 +68,8 @@ export function describeDays(alarm: Schedule, now: Date): string {
   if (key === '1234560') return 'every day';
   if (key === '12345') return 'weekdays';
   if (key === '60') return 'weekends';
-  if (days.length === 1) return FULL_DAYS[days[0]];
-  return joinNames(days.map((day) => DAYS[day]));
+  if (days.length === 1) return `${WEEKDAYS[days[0]]}s`;
+  return joinNames(days.map((day) => WEEKDAYS[day].slice(0, 3)));
 }
 
 /** The day of a ring within a week, to say goodbye with: "tomorrow", "Monday". */
@@ -90,6 +80,6 @@ export function describeDay(at: Date, now: Date): string {
   const days = Math.round((noon(at) - noon(now)) / (24 * 60 * MINUTE));
   if (days === 0) return 'today';
   if (days === 1) return 'tomorrow';
-  const name = FULL_DAYS[at.getDay()].slice(0, -1);
+  const name = WEEKDAYS[at.getDay()];
   return days < 7 ? name : `next ${name}`;
 }

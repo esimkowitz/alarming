@@ -9,7 +9,7 @@ import { useSecondsUntil } from '@/components/useSecondsUntil';
 import { WakeLayout } from '@/components/WakeLayout';
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
-import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
+import { answerBy, useActiveAlarmStore } from '@/lib/stores/activeAlarm';
 import { useAlarmsStore } from '@/lib/stores/alarms';
 import { count } from '@/lib/utils/time';
 
@@ -25,9 +25,7 @@ export default function AwakeScreen() {
   const minutes = useAlarmsStore(
     (state) => state.alarms.find(({ id }) => id === alarmId)?.wakeCheckMinutes
   );
-  const secondsLeft = useSecondsUntil(
-    useActiveAlarmStore((state) => state.activeAlarm?.challengeDeadline)
-  );
+  const secondsLeft = useSecondsUntil(useActiveAlarmStore(({ session }) => answerBy(session)));
 
   return (
     <WakeLayout

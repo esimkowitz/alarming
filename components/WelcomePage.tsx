@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
@@ -7,6 +7,7 @@ import { belowSideStatus, belowTopEdge } from '@/constants/Layout';
 import { BigButton } from './BigButton';
 import { ClockFace, type Mood } from './ClockFace';
 import { HeaderButton } from './HeaderButton';
+import { TEXT_BUTTON_HEIGHT, TextButton } from './TextButton';
 import { useColorScheme } from './useColorScheme';
 import { useNow } from './useNow';
 import { usePageLayout } from './usePageLayout';
@@ -117,18 +118,15 @@ export function WelcomePage(props: WelcomePageProps) {
         >
           <BigButton title={main.title} onPress={main.onPress} />
           {second ? (
-            <Pressable
-              style={({ pressed }) => [styles.second, pressed && styles.pressed]}
+            <TextButton
+              title={second.title}
+              color={color}
               onPress={second.onPress}
-              accessibilityRole={second.opens ? 'link' : 'button'}
-            >
-              <Text style={[styles.secondTitle, { color }]} maxFontSizeMultiplier={1.6}>
-                {second.title}
-              </Text>
-            </Pressable>
+              isLink={second.opens !== undefined}
+            />
           ) : (
             // Keeps the main button in the same place on every page
-            !isWide && <View style={styles.second} />
+            !isWide && <View style={styles.noSecond} />
           )}
         </View>
       </View>
@@ -168,16 +166,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 8,
   },
-  second: {
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondTitle: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
-  },
-  pressed: {
-    opacity: 0.6,
+  noSecond: {
+    height: TEXT_BUTTON_HEIGHT,
   },
 });

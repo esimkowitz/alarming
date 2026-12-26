@@ -28,6 +28,7 @@ import {
   wordsDone,
   type Typed,
 } from '@/lib/challenges/typing';
+import { TextButton } from '../TextButton';
 import { useColorScheme } from '../useColorScheme';
 import type { ChallengeProps } from './types';
 
@@ -145,15 +146,12 @@ export function TypingChallenge({
           {problem ? PROBLEMS[problem] : 'Autocorrect and paste are off.'}
         </Text>
         {hasWayOut && (
-          <Pressable
-            style={({ pressed }) => [styles.link, pressed && styles.pressed]}
+          <TextButton
+            title="Can’t type it? Solve five sums instead"
+            color={wake.text}
             onPress={() => onFallback('cannotType')}
-            accessibilityRole="button"
-          >
-            <Text style={[styles.linkText, { color: wake.text }]} maxFontSizeMultiplier={1.4}>
-              Can’t type it? Solve five sums instead
-            </Text>
-          </Pressable>
+            isAtStart
+          />
         )}
       </ScrollView>
       {/* Out of sight: the sentence itself shows what is typed */}
@@ -204,17 +202,6 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.regular,
     fontSize: 17,
     marginTop: 18,
-  },
-  link: {
-    minHeight: 48,
-    justifyContent: 'center',
-  },
-  linkText: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
-  },
-  pressed: {
-    opacity: 0.6,
   },
   field: {
     height: 1,

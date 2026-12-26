@@ -1,3 +1,14 @@
+/** Counted from Sunday, as `Date` does */
+export const WEEKDAYS = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+];
+
 /** "1 minute", "3 minutes" */
 export const count = (value: number, unit: string) => `${value} ${unit}${value === 1 ? '' : 's'}`;
 
@@ -15,6 +26,10 @@ export function describeDuration(ms: number): string {
     .filter(Boolean)
     .join(' ');
 }
+
+/** "4:05" */
+export const formatSeconds = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 export function formatTime(hour: number, minute: number): string {
   const date = new Date();

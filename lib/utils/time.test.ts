@@ -1,4 +1,4 @@
-import { count, describeDuration, formatTime, splitTime } from './time';
+import { count, describeDuration, formatSeconds, formatTime, splitTime } from './time';
 
 // Newer ICU versions put a narrow no-break space before AM/PM
 const normalizeSpaces = (text: string) => text.replace(/\u202f/g, ' ');
@@ -39,4 +39,13 @@ test.each([
   [140 * 60_000, '2 hours 20 min'],
 ])('a duration of %i ms is "%s"', (ms, expected) => {
   expect(describeDuration(ms)).toBe(expected);
+});
+
+test.each([
+  [0, '0:00'],
+  [9, '0:09'],
+  [60, '1:00'],
+  [605, '10:05'],
+])('%i seconds left are "%s"', (seconds, expected) => {
+  expect(formatSeconds(seconds)).toBe(expected);
 });

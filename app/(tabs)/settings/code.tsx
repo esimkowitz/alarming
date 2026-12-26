@@ -1,8 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StyleSheet, Text } from 'react-native';
 
 import { CodeNameInput } from '@/components/CodeNameInput';
+import { confirmDelete } from '@/components/confirmDelete';
 import { DeleteRow } from '@/components/DeleteRow';
 import { SettingRow } from '@/components/SettingRow';
 import { useColorScheme } from '@/components/useColorScheme';
@@ -44,18 +45,11 @@ export default function CodeScreen() {
     latest.current = text;
     setName(text);
   };
-  const confirmDelete = () =>
-    Alert.alert(`Delete ${savedName ?? 'it'}?`, undefined, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => {
-          deleteTarget(id);
-          router.back();
-        },
-      },
-    ]);
+  const askToDelete = () =>
+    confirmDelete(`Delete ${savedName ?? 'it'}?`, () => {
+      deleteTarget(id);
+      router.back();
+    });
 
   return (
     <ScrollView
@@ -99,7 +93,7 @@ export default function CodeScreen() {
           You can delete it once no alarm needs it.
         </Text>
       ) : (
-        <DeleteRow title="Delete" onPress={confirmDelete} />
+        <DeleteRow title="Delete" onPress={askToDelete} />
       )}
     </ScrollView>
   );

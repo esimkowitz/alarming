@@ -25,6 +25,7 @@ import {
   AccessoryGear,
   AccessorySilhouette,
   coversEyes,
+  Eye,
   type Gaze,
 } from './ClockGear';
 
@@ -255,13 +256,6 @@ function Ghost({ side, accessory }: { side: -1 | 1; accessory?: Accessory }) {
   );
 }
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-
-function LookingPupil({ x, fill, gaze }: { x: number; fill: string; gaze: Gaze }) {
-  const moved = useAnimatedProps(() => ({ cx: x + gaze.x.get(), cy: -52 + gaze.y.get() }));
-  return <AnimatedCircle r={38} fill={fill} animatedProps={moved} />;
-}
-
 function Expression({
   mood,
   pupil,
@@ -273,12 +267,6 @@ function Expression({
   mouth: string;
   gaze?: Gaze;
 }) {
-  const eye = (x: number, pupilX: number, pupilY: number) => (
-    <>
-      <Circle cx={x} cy={-38} r={84} fill="#fff" />
-      <Circle cx={pupilX} cy={pupilY} r={38} fill={pupil} />
-    </>
-  );
   const line = (d: string, strokeWidth = 24) => (
     <Path d={d} fill="none" stroke={LINE} strokeWidth={strokeWidth} strokeLinecap="round" />
   );
@@ -287,19 +275,8 @@ function Expression({
     case 'awake':
       return (
         <>
-          {gaze ? (
-            <>
-              <Circle cx={-98} cy={-38} r={84} fill="#fff" />
-              <Circle cx={98} cy={-38} r={84} fill="#fff" />
-              <LookingPupil x={-98} fill={pupil} gaze={gaze} />
-              <LookingPupil x={98} fill={pupil} gaze={gaze} />
-            </>
-          ) : (
-            <>
-              {eye(-98, -98, -52)}
-              {eye(98, 98, -52)}
-            </>
-          )}
+          <Eye x={-98} fill={pupil} gaze={gaze} />
+          <Eye x={98} fill={pupil} gaze={gaze} />
           {line('M-150-148Q-98-176-52-150M150-148Q98-176 52-150')}
           {line('M-70 118Q0 186 70 118', 22)}
         </>
@@ -307,7 +284,7 @@ function Expression({
     case 'winking':
       return (
         <>
-          {eye(-98, -98, -52)}
+          <Eye x={-98} fill={pupil} />
           {line('M38-28Q98-84 158-28')}
           {line('M-150-148Q-98-176-52-150M52-128Q104-140 150-118')}
           {line('M-80 112Q10 196 90 104', 22)}
@@ -331,8 +308,8 @@ function Expression({
     case 'startled':
       return (
         <>
-          {eye(-98, -72, -32)}
-          {eye(98, 72, -32)}
+          <Eye x={-98} dx={26} dy={6} fill={pupil} />
+          <Eye x={98} dx={-26} dy={6} fill={pupil} />
           {line('M-58-170Q-122-170-156-122M58-170Q122-170 156-122')}
           <Circle cy={146} r={60} fill={mouth} />
         </>
@@ -340,7 +317,7 @@ function Expression({
     case 'oneEyeOpen':
       return (
         <>
-          {eye(98, 84, -30)}
+          <Eye x={98} dx={-14} dy={8} fill={pupil} />
           {line('M-160-34Q-98 22-36-34M52-170Q112-176 150-128')}
           {line('M-44 146H44', 22)}
         </>

@@ -20,6 +20,7 @@ import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
 import { belowTopEdge } from '@/constants/Layout';
 import { describeToGo, shareDone } from '@/lib/utils/challengeProgress';
+import { formatSeconds } from '@/lib/utils/time';
 import { LightStatusBar } from './LightStatusBar';
 import { useColorScheme } from './useColorScheme';
 import { useSecondsUntil } from './useSecondsUntil';
@@ -51,8 +52,8 @@ interface ChallengeFrameProps {
   total: number;
   /** Says what to do, in place of how much is left */
   heading?: string;
-  /** When the alarm rings again, if it does (ISO timestamp) */
-  deadline?: string | null;
+  /** When the alarm rings again, if it does (Unix ms) */
+  deadline?: number | null;
   soundIsQuiet?: boolean;
   /** Only when there is no alarm to stop */
   onClose?: () => void;
@@ -147,15 +148,13 @@ export function ChallengeFrame({
 }
 
 /** On its own, so that a tick does not draw the whole challenge again */
-function Countdown({ deadline, color }: { deadline?: string | null; color: string }) {
+function Countdown({ deadline, color }: { deadline?: number | null; color: string }) {
   const secondsLeft = useSecondsUntil(deadline);
   if (secondsLeft === null) return null;
 
-  const minutes = Math.floor(secondsLeft / 60);
-  const seconds = String(secondsLeft % 60).padStart(2, '0');
   return (
     <Text style={[styles.strong, styles.countdown, { color }]}>
-      Rings in {minutes}:{seconds}
+      Rings in {formatSeconds(secondsLeft)}
     </Text>
   );
 }

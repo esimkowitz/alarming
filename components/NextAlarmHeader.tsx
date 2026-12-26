@@ -1,10 +1,7 @@
-import type { SharedValue } from 'react-native-reanimated';
-
 import { useSnoozesStore } from '@/lib/stores/snoozes';
 import type { Alarm } from '@/lib/types';
 import { describeWait, nextAlarm } from '@/lib/utils/nextAlarm';
-import { CollapsingHeader, type HeaderSizes, useHeaderSizes } from './CollapsingHeader';
-import type { ClockAntics } from './useClockAntics';
+import { CollapsingHeader, type HeaderState } from './CollapsingHeader';
 
 /** Never "4 hours 7" on one line and "min" on the next */
 const keepTogether = (text: string) => text.replace(/(\d) /g, '$1\u00a0');
@@ -25,15 +22,9 @@ function headlineParts(wait: string | null): string[] {
   return keepTogether(wait).split(' ');
 }
 
-/** The sizes of the header over the alarms */
-export const useNextAlarmHeader = () => useHeaderSizes({ hasIntro: true });
-
-interface NextAlarmHeaderProps {
-  sizes: HeaderSizes;
+interface NextAlarmHeaderProps extends HeaderState {
   alarms: Alarm[];
   now: Date;
-  scrollY: SharedValue<number>;
-  antics: ClockAntics;
 }
 
 /** How long until the next alarm, over the alarms */

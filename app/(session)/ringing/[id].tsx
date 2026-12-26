@@ -1,9 +1,10 @@
 import { snoozeAlarm, stopAlarm } from 'expo-alarm';
 import { useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { BigButton } from '@/components/BigButton';
 import { DoubleVision } from '@/components/DoubleVision';
+import { TextButton } from '@/components/TextButton';
 import { useColorScheme } from '@/components/useColorScheme';
 import { useNow } from '@/components/useNow';
 import { WakeLayout } from '@/components/WakeLayout';
@@ -20,7 +21,7 @@ export default function RingingScreen() {
   const now = useNow();
 
   const alarm = useAlarmsStore((state) => state.alarms.find((a) => a.id === id));
-  const snoozesLeft = useActiveAlarmStore((state) => state.activeAlarm?.snoozesLeft) ?? 0;
+  const snoozesLeft = useActiveAlarmStore(({ session }) => session?.snoozesLeft) ?? 0;
 
   // With its snoozes used up, even an alarm without a challenge asks for one
   const needsChallenge =
@@ -60,15 +61,11 @@ export default function RingingScreen() {
               onPress={() => void stopAlarm(id).catch(console.error)}
             />
             {snoozesLeft > 0 && (
-              <Pressable
-                style={styles.snooze}
+              <TextButton
+                title={`Snooze ${alarm.snoozeDurationMinutes} min, ${snoozesLeft} left`}
+                color={wake.text}
                 onPress={() => void snoozeAlarm(id).catch(console.error)}
-                accessibilityRole="button"
-              >
-                <Text style={[styles.snoozeText, { color: wake.text }]}>
-                  Snooze {alarm.snoozeDurationMinutes} min, {snoozesLeft} left
-                </Text>
-              </Pressable>
+              />
             )}
           </View>
         )
@@ -90,14 +87,5 @@ const styles = StyleSheet.create({
   },
   buttons: {
     gap: 6,
-  },
-  snooze: {
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  snoozeText: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
   },
 });

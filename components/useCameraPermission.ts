@@ -1,25 +1,16 @@
-import { Camera, type PermissionStatus } from 'expo-camera';
-import { useEffect, useState } from 'react';
-import { AppState, Linking } from 'react-native';
+import { Camera } from 'expo-camera';
+import { Linking } from 'react-native';
+
+import { useStatus } from './useStatus';
+
+const readCamera = async () => (await Camera.getCameraPermissionsAsync()).status;
 
 /**
  * Whether the camera may be used, for Settings. Unlike useCameraAccess, it never asks by itself:
  * opening Settings must not throw a permission prompt at the user.
  */
 export function useCameraPermission() {
-  const [status, setStatus] = useState<PermissionStatus | null>(null);
-
-  useEffect(() => {
-    const check = () =>
-      void Camera.getCameraPermissionsAsync()
-        .then((permission) => setStatus(permission.status))
-        .catch(console.error);
-    check();
-    const appState = AppState.addEventListener('change', (state) => {
-      if (state === 'active') check();
-    });
-    return () => appState.remove();
-  }, []);
+  const [status, setStatus] = useStatus(readCamera);
 
   /** Asks once, while the system still may. After that, only its settings can change it. */
   const change = () => {
