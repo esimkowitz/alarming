@@ -39,7 +39,7 @@ interface ChoiceListProps {
   /** Below everything else */
   children?: ReactNode;
   /** Takes the place of the headline on a narrow page, and gets smaller as it is scrolled */
-  collapsing?: { sizes: HeaderSizes; accessory: Accessory; hasButton: boolean };
+  collapsing?: { sizes: HeaderSizes; accessory: Accessory };
 }
 
 /** A headline and colored rows that each open a screen. */
