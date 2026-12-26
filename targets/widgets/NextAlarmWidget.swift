@@ -20,7 +20,7 @@ struct NextAlarmProvider: TimelineProvider {
   /// The app asks for a new timeline whenever an alarm changes.
   func getTimeline(in context: Context, completion: @escaping (Timeline<NextAlarmEntry>) -> Void) {
     let snapshot = WidgetSnapshot.current
-    let entries = snapshot.dates.map {
+    let entries = snapshot.dates(from: .now, in: .current).map {
       NextAlarmEntry(date: $0, ring: snapshot.nextRing(after: $0))
     }
     completion(Timeline(entries: entries, policy: .atEnd))

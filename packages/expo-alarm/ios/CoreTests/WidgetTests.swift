@@ -36,6 +36,50 @@ private func plan(_ id: String = "a", repeats: [Int] = [], check: Int = 0) -> Al
     }
 }
 
+/// Midnight turns "Tomorrow" into "Today", and the name of a day into "Tomorrow".
+@Suite struct WhenAWidgetIsDrawnAgain {
+    private let midnight = sevenAM - 7 * 3600
+    private var calendar: Calendar { rules().calendar }
+
+    private func dates(from now: Date, _ rings: [Date]) -> [Date] {
+        WidgetSnapshot(rings: rings.map { .init(title: "Work", at: $0) }).dates(from: now, in: calendar)
+    }
+
+    @Test func atMidnightBeforeADailyAlarm() {
+        let evening = midnight - 3600
+        #expect(
+            dates(from: evening, [sevenAM, sevenAM + day])
+                == [evening, midnight, sevenAM, midnight + day, sevenAM + day])
+    }
+
+    @Test func onTheDayBeforeARingLaterInTheWeek() {
+        #expect(
+            dates(from: sevenAM, [sevenAM + 3 * day])
+                == [sevenAM, midnight + 2 * day, midnight + 3 * day, sevenAM + 3 * day])
+    }
+
+    @Test func notForWhatHasPassed() {
+        #expect(dates(from: sevenAM, [sevenAM - 60, sevenAM]) == [sevenAM])
+    }
+
+    @Test func onceForTwoAlarmsOnOneDay() {
+        let evening = midnight - 3600
+        #expect(dates(from: evening, [sevenAM, sevenAM + 60]) == [evening, midnight, sevenAM, sevenAM + 60])
+    }
+
+    /// The day before begins 23 or 25 hours earlier when the clocks change.
+    @Test func atTheRealMidnightWhenTheClocksChange() {
+        var berlin = calendar
+        berlin.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        func at(_ day: Int, _ hour: Int) -> Date {
+            berlin.date(from: DateComponents(year: 2026, month: 3, day: day, hour: hour))!
+        }
+        // The clocks go forward on 29 March
+        let snapshot = WidgetSnapshot(rings: [.init(title: "Work", at: at(30, 7))])
+        #expect(snapshot.dates(from: at(28, 12), in: berlin) == [at(28, 12), at(29, 0), at(30, 0), at(30, 7)])
+    }
+}
+
 /// 22 December 2026 is when `sevenAM` is.
 @Suite struct TheStreakOnAWidget {
     private let counted = Streak(current: 4, longest: 4, day: "2026-12-21", dayUp: true)
