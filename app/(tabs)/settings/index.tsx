@@ -7,18 +7,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AboutRows, LinkRow } from '@/components/AboutRows';
 import { AlarmRows } from '@/components/AlarmRows';
-import {
-  CollapsingHeader,
-  HeaderSpace,
-  useHeaderScroll,
-  useHeaderSizes,
-} from '@/components/CollapsingHeader';
+import { CollapsingHeader, useCollapsingHeader } from '@/components/CollapsingHeader';
 import { confirmDelete } from '@/components/confirmDelete';
 import { DeleteRow } from '@/components/DeleteRow';
 import { SettingRow } from '@/components/SettingRow';
 import { useAlarmPermission, useScreenAccess } from '@/components/useAlarmPermission';
 import { useCameraPermission } from '@/components/useCameraPermission';
-import { useClockAntics } from '@/components/useClockAntics';
 import { useColorScheme } from '@/components/useColorScheme';
 import { type NfcState, useNfcStatus } from '@/components/useNfcStatus';
 import Colors from '@/constants/Colors';
@@ -45,9 +39,7 @@ export default function SettingsScreen() {
   const screen = useScreenAccess();
   const camera = useCameraPermission();
   const nfc = useNfcStatus();
-  const sizes = useHeaderSizes({});
-  const { scrollY, onScroll } = useHeaderScroll();
-  const antics = useClockAntics(true);
+  const { header, scroll, space } = useCollapsingHeader();
 
   const heading = (text: string) => (
     <Text accessibilityRole="header" style={[styles.section, { color: colors.text }]}>
@@ -57,22 +49,13 @@ export default function SettingsScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <CollapsingHeader
-        sizes={sizes}
-        scrollY={scrollY}
-        antics={antics}
-        title={['Settings']}
-        accessory="hardHat"
-      />
+      <CollapsingHeader {...header} title={['Settings']} accessory="hardHat" />
       <Animated.ScrollView
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        snapToOffsets={[0, sizes.distance]}
-        snapToEnd={false}
+        {...scroll}
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
         contentInsetAdjustmentBehavior="never"
       >
-        <HeaderSpace sizes={sizes} onPoke={antics.poke} />
+        {space}
         <View style={[{ paddingRight: insets.right }, isWide && styles.wide]}>
           <View style={[styles.half, { width }]}>
             {heading('New alarms start with')}

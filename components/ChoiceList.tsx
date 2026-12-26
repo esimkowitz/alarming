@@ -6,14 +6,8 @@ import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
 import { belowSideStatus } from '@/constants/Layout';
 import type { Accessory } from './ClockGear';
-import {
-  CollapsingHeader,
-  type HeaderSizes,
-  HeaderSpace,
-  useHeaderScroll,
-} from './CollapsingHeader';
+import { CollapsingHeader, type HeaderShape, useCollapsingHeader } from './CollapsingHeader';
 import { Arrow } from './SettingRow';
-import { useClockAntics } from './useClockAntics';
 import { useColorScheme } from './useColorScheme';
 import { usePageLayout } from './usePageLayout';
 
@@ -39,7 +33,7 @@ interface ChoiceListProps {
   /** Below everything else */
   children?: ReactNode;
   /** Takes the place of the headline on a narrow page, and gets smaller as it is scrolled */
-  collapsing?: { sizes: HeaderSizes; accessory: Accessory };
+  collapsing?: HeaderShape & { accessory: Accessory };
 }
 
 /** A headline and colored rows that each open a screen. */
@@ -54,9 +48,9 @@ export function ChoiceList({
 }: ChoiceListProps) {
   const colors = Colors[useColorScheme()];
   const { insets, window, isWide, width, paddingTop } = usePageLayout();
-  const { scrollY, onScroll } = useHeaderScroll(isWide);
-  const antics = useClockAntics(true);
-  const header = isWide ? undefined : collapsing;
+  const { accessory, ...shape } = collapsing ?? {};
+  const hasHeader = collapsing !== undefined && !isWide;
+  const { header, scroll, space } = useCollapsingHeader({ ...shape, isOff: !hasHeader });
 
   // The status icons of an iPhone Duo need the page behind them, not a dark row
   const rowsTop = insets.right > 0 ? belowSideStatus(isWide) : 0;
@@ -73,34 +67,29 @@ export function ChoiceList({
   const list = (
     <Animated.ScrollView
       style={{ backgroundColor: colors.background }}
-      {...(header && {
-        onScroll,
-        scrollEventThrottle: 16,
-        snapToOffsets: [0, header.sizes.distance],
-        snapToEnd: false,
-      })}
+      {...scroll}
       contentContainerStyle={[
         isWide && styles.wide,
         {
-          paddingTop: isWide || header ? 0 : paddingTop,
+          paddingTop: isWide || hasHeader ? 0 : paddingTop,
           paddingBottom: isWide ? 0 : insets.bottom + 24,
         },
       ]}
       contentInsetAdjustmentBehavior="never"
     >
-      {header && <HeaderSpace sizes={header.sizes} onPoke={antics.poke} />}
+      {space}
       <View
         style={[
           styles.heading,
           isWide
             ? { width, paddingTop }
             : {
-                minHeight: header ? 0 : rowsTop - paddingTop,
+                minHeight: hasHeader ? 0 : rowsTop - paddingTop,
                 paddingRight: insets.right,
               },
         ]}
       >
-        {!header && (
+        {!hasHeader && (
           <Text
             accessibilityRole="header"
             style={[isLarge ? styles.largeHeadline : styles.headline, { color: colors.text }]}
@@ -127,18 +116,16 @@ export function ChoiceList({
     </Animated.ScrollView>
   );
 
-  if (!header) return list;
+  if (!hasHeader) return list;
 
   // "Codes and tags" on two lines, which move onto one
   const last = headline.lastIndexOf(' ');
   return (
     <View style={[styles.fill, { backgroundColor: colors.background }]}>
       <CollapsingHeader
-        sizes={header.sizes}
-        scrollY={scrollY}
-        antics={antics}
+        {...header}
         title={[headline.slice(0, last), headline.slice(last + 1)]}
-        accessory={header.accessory}
+        accessory={accessory}
       />
       {list}
     </View>

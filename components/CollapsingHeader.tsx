@@ -19,7 +19,7 @@ import { belowTopEdge } from '@/constants/Layout';
 import { CLOCK_EMPTY, type Mood } from './ClockFace';
 import type { Accessory } from './ClockGear';
 import { LivelyClock } from './LivelyClock';
-import type { ClockAntics } from './useClockAntics';
+import { type ClockAntics, useClockAntics } from './useClockAntics';
 import { useColorScheme } from './useColorScheme';
 import { useNow } from './useNow';
 import { useTopInset, useWindowControlsWidth } from './useTopInset';
@@ -73,7 +73,7 @@ export interface HeaderShape {
 }
 
 /** The sizes of a header, which the page under it needs too */
-export function useHeaderSizes({
+function useHeaderSizes({
   headerHeight,
   hasIntro = false,
   titleSize = 44,
@@ -160,19 +160,49 @@ export function useHeaderSizes({
   };
 }
 
-export type HeaderSizes = ReturnType<typeof useHeaderSizes>;
+type HeaderSizes = ReturnType<typeof useHeaderSizes>;
+
+interface HeaderOptions extends HeaderShape {
+  /** The page shows no header now, such as while it is side by side. It then starts at its top. */
+  isOff?: boolean;
+  /** Whether the clock is */
+  isAwake?: boolean;
+}
 
 /**
- * What a scrolling page hands to its header.
+ * A header that gets smaller, and what the page under it needs.
  *
- * @param isWide - For a page that starts at its top again when it goes side by side or back
+ * @returns `header` for `CollapsingHeader`, `scroll` for the list or scroll view of the page, and
+ *   `space` to put first in that
  */
-export function useHeaderScroll(isWide = false) {
+export function useCollapsingHeader({
+  isOff = false,
+  isAwake = true,
+  ...shape
+}: HeaderOptions = {}) {
+  const sizes = useHeaderSizes(shape);
+  const antics = useClockAntics(isAwake);
   const scrollY = useSharedValue(0);
-  useEffect(() => scrollY.set(0), [isWide, scrollY]);
+  useEffect(() => scrollY.set(0), [isOff, scrollY]);
   const onScroll = useAnimatedScrollHandler((event) => scrollY.set(event.contentOffset.y));
-  return { scrollY, onScroll };
+
+  return {
+    header: { sizes, scrollY, antics },
+    scroll: isOff
+      ? undefined
+      : {
+          onScroll,
+          scrollEventThrottle: 16,
+          // It never rests between large and small
+          snapToOffsets: [0, sizes.distance],
+          snapToEnd: false,
+        },
+    space: isOff ? null : <HeaderSpace sizes={sizes} onPoke={antics.poke} />,
+  };
 }
+
+/** What a page passes on to its list, for the header over it */
+export type HeaderScroll = ReturnType<typeof useCollapsingHeader>['scroll'];
 
 /** A tap on the part of the square that the clock fills */
 function ClockTarget({
@@ -209,7 +239,7 @@ function ClockTarget({
  * The room a header takes at the top of its page. A tap on the large clock is caught here, in the
  * page, so that a swipe from there still scrolls.
  */
-export function HeaderSpace({ sizes, onPoke }: { sizes: HeaderSizes; onPoke: () => void }) {
+function HeaderSpace({ sizes, onPoke }: { sizes: HeaderSizes; onPoke: () => void }) {
   const { size, top, right } = sizes.clock;
   return (
     <View style={{ height: sizes.full }}>
@@ -218,10 +248,14 @@ export function HeaderSpace({ sizes, onPoke }: { sizes: HeaderSizes; onPoke: () 
   );
 }
 
-interface CollapsingHeaderProps {
+/** What the page gets from `useCollapsingHeader` for its header */
+export interface HeaderState {
   sizes: HeaderSizes;
   scrollY: SharedValue<number>;
   antics: ClockAntics;
+}
+
+interface CollapsingHeaderProps extends HeaderState {
   /** A small line over the title */
   intro?: string;
   /** The title, in one part, or two that move onto one line as it collapses */

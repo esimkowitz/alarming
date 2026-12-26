@@ -21,10 +21,9 @@ import { SOUNDS, type SoundOption } from '@/lib/sounds';
 import { deviceName } from '@/lib/utils/device';
 import { count } from '@/lib/utils/time';
 import { previewGain } from '@/lib/utils/volume';
-import { CollapsingHeader, HeaderSpace, useHeaderScroll, useHeaderSizes } from './CollapsingHeader';
+import { CollapsingHeader, useCollapsingHeader } from './CollapsingHeader';
 import { OutlineButton } from './OutlineButton';
 import { SoundShape } from './SoundShape';
-import { useClockAntics } from './useClockAntics';
 import { useColorScheme } from './useColorScheme';
 import { usePageLayout } from './usePageLayout';
 import { VolumeRow } from './VolumeRow';
@@ -84,9 +83,12 @@ export function SoundPicker({ soundId, volume, onChange }: SoundPickerProps) {
   const [playerTop, setPlayerTop] = useState(Infinity);
   const [isScrolled, setIsScrolled] = useState(false);
   const headerHeight = useHeaderHeight();
-  const sizes = useHeaderSizes({ headerHeight, isBroad: true });
-  const { scrollY, onScroll } = useHeaderScroll(isWide);
-  const antics = useClockAntics(true);
+  const { header, scroll, space } = useCollapsingHeader({
+    headerHeight,
+    isBroad: true,
+    isOff: isWide,
+  });
+  const { sizes, scrollY } = header;
   // The player is below the room for the header, and leaves below the small one
   const leavesAt = sizes.full + playerTop - sizes.compact;
   useAnimatedReaction(
@@ -133,15 +135,7 @@ export function SoundPicker({ soundId, volume, onChange }: SoundPickerProps) {
 
   return (
     <View style={[styles.screen, isWide && styles.wide, { backgroundColor: colors.background }]}>
-      {!isWide && (
-        <CollapsingHeader
-          sizes={sizes}
-          scrollY={scrollY}
-          antics={antics}
-          title={['Sound']}
-          accessory="headphones"
-        />
-      )}
+      {!isWide && <CollapsingHeader {...header} title={['Sound']} accessory="headphones" />}
       {isWide && (
         <ScrollView style={styles.half} contentInsetAdjustmentBehavior="never">
           {top}
@@ -154,17 +148,12 @@ export function SoundPicker({ soundId, volume, onChange }: SoundPickerProps) {
         ListHeaderComponent={
           isWide ? undefined : (
             <>
-              <HeaderSpace sizes={sizes} onPoke={antics.poke} />
+              {space}
               {top}
             </>
           )
         }
-        {...(!isWide && {
-          onScroll,
-          scrollEventThrottle: 16,
-          snapToOffsets: [0, sizes.distance],
-          snapToEnd: false,
-        })}
+        {...scroll}
         data={SOUNDS}
         keyExtractor={(item) => item.value}
         renderItem={({ item }: { item: SoundOption }) => (

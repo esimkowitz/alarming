@@ -5,7 +5,6 @@ import { StyleSheet, View } from 'react-native';
 import { BigButton } from '@/components/BigButton';
 import { ChoiceList } from '@/components/ChoiceList';
 import { CodeIcon } from '@/components/CodeIcon';
-import { useHeaderSizes } from '@/components/CollapsingHeader';
 import { HeaderButton } from '@/components/HeaderButton';
 import { useColorScheme } from '@/components/useColorScheme';
 import Colors from '@/constants/Colors';
@@ -20,14 +19,18 @@ export default function CodesScreen() {
   const isEmpty = codes.length === 0;
   const add = () => router.push('/code/new');
   const headerHeight = useHeaderHeight();
-  const sizes = useHeaderSizes({ headerHeight, titleSize: 36, hasButton: !isEmpty });
 
   return (
     <>
       {!isEmpty && <HeaderButton title="Add" onPress={add} />}
       <ChoiceList
         isLarge
-        collapsing={{ sizes, accessory: 'magnifier' }}
+        collapsing={{
+          headerHeight,
+          titleSize: 36,
+          hasButton: !isEmpty,
+          accessory: 'magnifier',
+        }}
         headline="Codes and tags"
         intro="Put them somewhere you have to stand up to reach."
         hint={isEmpty ? undefined : 'You can’t delete one while an alarm needs it.'}

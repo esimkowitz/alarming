@@ -5,11 +5,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
-import Animated, {
-  type ScrollHandlerProcessed,
-  type SharedValue,
-  useAnimatedReaction,
-} from 'react-native-reanimated';
+import Animated, { type SharedValue, useAnimatedReaction } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -18,6 +14,7 @@ import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
 import type { Alarm } from '@/lib/types';
 import { AlarmBand } from './AlarmBand';
+import type { HeaderScroll } from './CollapsingHeader';
 import { confirmDeleteAlarm } from './confirmDeleteAlarm';
 import { useColorScheme } from './useColorScheme';
 
@@ -35,9 +32,7 @@ interface AlarmListProps {
   now: Date;
   /** Scrolls with the alarms, under the header that lies over the list, and takes its room */
   header: React.ReactElement;
-  /** How far the list scrolls to make that header small. It never rests in between. */
-  collapseDistance: number;
-  onScroll: ScrollHandlerProcessed<Record<string, unknown>>;
+  scroll: HeaderScroll;
   /** Room below the last alarm, so that it scrolls clear of what covers the page */
   bottomPadding: number;
   onToggle: (id: string) => void;
@@ -50,14 +45,7 @@ interface AlarmListProps {
  * high as the row, and a long swipe asks to delete at once. On Android it is Material's swipe to
  * dismiss.
  */
-export function AlarmList({
-  alarms,
-  header,
-  collapseDistance,
-  onScroll,
-  bottomPadding,
-  ...row
-}: AlarmListProps) {
+export function AlarmList({ alarms, header, scroll, bottomPadding, ...row }: AlarmListProps) {
   /** The one row that is open, so that opening another closes it */
   const openRowRef = useRef<SwipeableMethods>(null);
 
@@ -68,10 +56,7 @@ export function AlarmList({
         keyExtractor={(alarm) => alarm.id}
         renderItem={({ item }) => <SwipeableBand alarm={item} openRowRef={openRowRef} {...row} />}
         ListHeaderComponent={header}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        snapToOffsets={[0, collapseDistance]}
-        snapToEnd={false}
+        {...scroll}
         contentInsetAdjustmentBehavior="never"
         contentContainerStyle={{ paddingBottom: bottomPadding }}
       />

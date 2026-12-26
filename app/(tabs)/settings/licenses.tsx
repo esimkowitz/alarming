@@ -3,14 +3,8 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 import { Platform, SectionList, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import {
-  CollapsingHeader,
-  HeaderSpace,
-  useHeaderScroll,
-  useHeaderSizes,
-} from '@/components/CollapsingHeader';
+import { CollapsingHeader, useCollapsingHeader } from '@/components/CollapsingHeader';
 import { SettingRow } from '@/components/SettingRow';
-import { useClockAntics } from '@/components/useClockAntics';
 import { useColorScheme } from '@/components/useColorScheme';
 import { usePageLayout } from '@/components/usePageLayout';
 import Colors from '@/constants/Colors';
@@ -33,19 +27,12 @@ export default function LicensesScreen() {
   const colors = Colors[useColorScheme()];
   const { insets, isWide, paddingTop } = usePageLayout();
   const headerHeight = useHeaderHeight();
-  const sizes = useHeaderSizes({ headerHeight });
-  const { scrollY, onScroll } = useHeaderScroll(isWide);
-  const antics = useClockAntics(true);
+  const { header, scroll, space } = useCollapsingHeader({ headerHeight, isOff: isWide });
 
   const list = (
     <AnimatedSectionList
       style={{ backgroundColor: colors.background }}
-      {...(!isWide && {
-        onScroll,
-        scrollEventThrottle: 16,
-        snapToOffsets: [0, sizes.distance],
-        snapToEnd: false,
-      })}
+      {...scroll}
       contentContainerStyle={{
         paddingTop: isWide ? paddingTop : 0,
         paddingBottom: insets.bottom + 24,
@@ -56,7 +43,7 @@ export default function LicensesScreen() {
       keyExtractor={({ name }) => name}
       ListHeaderComponent={
         <>
-          {!isWide && <HeaderSpace sizes={sizes} onPoke={antics.poke} />}
+          {space}
           <View style={[styles.side, { paddingRight: insets.right + 24 }]}>
             {isWide && (
               <Text
@@ -103,13 +90,7 @@ export default function LicensesScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <CollapsingHeader
-        sizes={sizes}
-        scrollY={scrollY}
-        antics={antics}
-        title={['Licenses']}
-        accessory="readingGlasses"
-      />
+      <CollapsingHeader {...header} title={['Licenses']} accessory="readingGlasses" />
       {list}
     </View>
   );
