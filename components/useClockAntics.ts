@@ -1,15 +1,16 @@
 import * as Haptics from 'expo-haptics';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type SharedValue,
-  useReducedMotion,
   useSharedValue,
   withDelay,
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
+import { createStore, type StoreApi } from 'zustand';
 
 import type { Mood } from './ClockFace';
+import type { Gaze } from './ClockGear';
 
 /** What he does when tapped, one after the other */
 const REACTIONS: { mood: Mood; ms: number }[] = [
@@ -26,61 +27,56 @@ const GLANCES = [
 ];
 
 export interface ClockAntics {
-  /** The face he makes for a moment, or null for his usual one */
-  face: Mood | null;
-  /** Where his pupils are, from the middle of the eyes */
-  gazeX: SharedValue<number>;
-  gazeY: SharedValue<number>;
+  isAwake: boolean;
+  /**
+   * The face he makes for a moment, or null for his usual one. Only `LivelyClock` follows it, so that
+   * a wink does not draw the whole page again.
+   */
+  face: StoreApi<Mood | null>;
+  gaze: Gaze;
   /** In degrees, as he shakes */
   tilt: SharedValue<number>;
+  /** Winks, or looks somewhere for a moment */
+  stir: () => void;
+  /** A tap on him */
   poke: () => void;
 }
 
-/** The clock looks around and winks now and then, and answers a tap. */
+/** What the clock of a page does, for `LivelyClock` and for what is tapped to reach him. */
 export function useClockAntics(isAwake: boolean): ClockAntics {
-  const reduceMotion = useReducedMotion();
-  const [face, setFace] = useState<Mood | null>(null);
+  const [face] = useState(() => createStore<Mood | null>()(() => null));
   const gazeX = useSharedValue(0);
   const gazeY = useSharedValue(0);
+  const gaze = useMemo(() => ({ x: gazeX, y: gazeY }), [gazeX, gazeY]);
   const tilt = useSharedValue(0);
   const pokes = useRef(0);
   const faceTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const makeFace = useCallback((mood: Mood, ms: number) => {
-    clearTimeout(faceTimeout.current);
-    setFace(mood);
-    faceTimeout.current = setTimeout(() => setFace(null), ms);
-  }, []);
+  const makeFace = useCallback(
+    (mood: Mood, ms: number) => {
+      clearTimeout(faceTimeout.current);
+      face.setState(mood);
+      faceTimeout.current = setTimeout(() => face.setState(null), ms);
+    },
+    [face]
+  );
 
   useEffect(() => () => clearTimeout(faceTimeout.current), []);
 
-  useEffect(() => {
-    // Nothing moves on its own while he sleeps, or with Reduce Motion on
-    if (!isAwake || reduceMotion) return;
-    let timeout: ReturnType<typeof setTimeout>;
-    const later = () => {
-      timeout = setTimeout(
-        () => {
-          if (Math.random() < 0.25) {
-            makeFace('winking', 450);
-          } else {
-            const { x, y } = GLANCES[Math.floor(Math.random() * GLANCES.length)];
-            const look = (to: number) =>
-              withSequence(
-                withTiming(to, { duration: 160 }),
-                withDelay(900, withTiming(0, { duration: 200 }))
-              );
-            gazeX.set(look(x));
-            gazeY.set(look(y));
-          }
-          later();
-        },
-        2500 + Math.random() * 4000
+  const stir = useCallback(() => {
+    if (Math.random() < 0.25) {
+      makeFace('winking', 450);
+      return;
+    }
+    const { x, y } = GLANCES[Math.floor(Math.random() * GLANCES.length)];
+    const look = (to: number) =>
+      withSequence(
+        withTiming(to, { duration: 160 }),
+        withDelay(900, withTiming(0, { duration: 200 }))
       );
-    };
-    later();
-    return () => clearTimeout(timeout);
-  }, [isAwake, reduceMotion, makeFace, gazeX, gazeY]);
+    gazeX.set(look(x));
+    gazeY.set(look(y));
+  }, [makeFace, gazeX, gazeY]);
 
   const poke = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(console.error);
@@ -99,5 +95,8 @@ export function useClockAntics(isAwake: boolean): ClockAntics {
     tilt.set(shake(mood === 'winking' ? 4 : 9));
   }, [isAwake, makeFace, tilt]);
 
-  return { face, gazeX, gazeY, tilt, poke };
+  return useMemo(
+    () => ({ isAwake, face, gaze, tilt, stir, poke }),
+    [isAwake, face, gaze, tilt, stir, poke]
+  );
 }

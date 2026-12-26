@@ -32,5 +32,6 @@ export const createdAlarmsSaved = jest.fn().mockResolvedValue(undefined);
 export const setNewAlarmTemplate = jest.fn().mockResolvedValue(undefined);
 export const getOutsideChanges = jest.fn().mockResolvedValue({ edited: [], deleted: [] });
 export const outsideChangesSaved = jest.fn().mockResolvedValue(undefined);
+export const getSession = jest.fn().mockResolvedValue(null);
 export const getSnoozes = jest.fn().mockResolvedValue([]);
 export const dismissEarly = jest.fn().mockResolvedValue(undefined);
