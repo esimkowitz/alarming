@@ -57,6 +57,10 @@
 body {
   background: var(--end);
 }
+/* Pulling past the top shows the root's color, so it takes the hero's gold; canvas.ts sets this */
+html.at-top {
+  background: var(--step-0);
+}
 .band {
   overflow: hidden;
   padding-block: 5.5rem;
