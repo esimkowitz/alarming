@@ -1,7 +1,7 @@
 import type { ScreenAccess } from 'expo-alarm';
 import type { PermissionStatus } from 'expo-camera';
 import { useRouter } from 'expo-router';
-import { Alert, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,6 +13,7 @@ import {
   useHeaderScroll,
   useHeaderSizes,
 } from '@/components/CollapsingHeader';
+import { confirmDelete } from '@/components/confirmDelete';
 import { DeleteRow } from '@/components/DeleteRow';
 import { SettingRow } from '@/components/SettingRow';
 import { useAlarmPermission, useScreenAccess } from '@/components/useAlarmPermission';
@@ -149,20 +150,12 @@ function nfcValue(state: NfcState | null): string {
   return state === 'on' ? 'On' : 'Off';
 }
 
-function confirmDeleteHistory(): void {
-  Alert.alert(
+const confirmDeleteHistory = () =>
+  confirmDelete(
     'Delete your history?',
-    'Your mornings and your longest run will be gone. Your alarms stay.',
-    [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => void useMorningsStore.getState().deleteHistory().catch(console.error),
-      },
-    ]
+    () => void useMorningsStore.getState().deleteHistory().catch(console.error),
+    'Your mornings and your longest run will be gone. Your alarms stay.'
   );
-}
 
 const styles = StyleSheet.create({
   screen: {

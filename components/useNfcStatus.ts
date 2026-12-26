@@ -1,6 +1,7 @@
 import NfcManager, { NfcTech } from 'react-native-nfc-manager';
-import { useEffect, useState } from 'react';
-import { AppState, Platform } from 'react-native';
+import { Platform } from 'react-native';
+
+import { useStatus } from './useStatus';
 
 /**
  * on: this phone reads tags and NFC is switched on.
@@ -16,18 +17,9 @@ async function readNfc(): Promise<NfcState> {
   return (await NfcManager.isEnabled()) ? 'on' : 'off';
 }
 
-/** Whether tags can be read, for Settings. Looks again when the user comes back from the system's settings. */
+/** Whether tags can be read, for Settings. */
 export function useNfcStatus() {
-  const [state, setState] = useState<NfcState | null>(null);
-
-  useEffect(() => {
-    const check = () => void readNfc().then(setState).catch(console.error);
-    check();
-    const appState = AppState.addEventListener('change', (next) => {
-      if (next === 'active') check();
-    });
-    return () => appState.remove();
-  }, []);
+  const [state] = useStatus(readNfc);
 
   // Only Android has a switch for NFC. Its system page is the one place that can turn it on.
   const fix =

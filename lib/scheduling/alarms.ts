@@ -1,8 +1,8 @@
-import Constants from 'expo-constants';
 import * as ExpoAlarm from 'expo-alarm';
-import { Alert, Linking, Platform } from 'react-native';
+import { Alert, Linking } from 'react-native';
 import { CHALLENGE_INFO } from '../challenges/info';
 import { alarmDefaults, type Alarm, type AppSettings, NEW_ALARM } from '../types';
+import { settingsPlace } from '../utils/device';
 
 /** What widgets call an alarm: its name, or what stops it if nobody named it. */
 function titleOf({ label, challenges }: Alarm): string {
@@ -149,12 +149,7 @@ async function explainFailure(): Promise<void> {
  * @param next What to do or expect once alarms are allowed, to end the sentence with.
  */
 export function askForPermission(title: string, next: string): void {
-  // iOS 27 often opens the first page of Settings instead of ours, so say the way
-  const place =
-    Platform.OS === 'ios'
-      ? `Settings > Apps > ${Constants.expoConfig?.name ?? 'Alarming'}`
-      : 'Settings';
-  Alert.alert(title, `Allow alarms in ${place}${next}`, [
+  Alert.alert(title, `Allow alarms in ${settingsPlace}${next}`, [
     { text: 'Not now', style: 'cancel' },
     { text: 'Open Settings', onPress: () => Linking.openSettings() },
   ]);

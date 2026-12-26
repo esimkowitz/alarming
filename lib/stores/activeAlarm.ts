@@ -1,31 +1,17 @@
 import type { AlarmSession } from 'expo-alarm';
 import { create } from 'zustand';
 
-import type { ActiveAlarmState } from '../types';
-
 interface ActiveAlarmStore {
-  activeAlarm: ActiveAlarmState | null;
-
-  /** Copy what the native engine says the alarm is doing. */
-  follow: (session: AlarmSession | null) => void;
+  /** What the native engine says an alarm is doing now, if anything */
+  session: AlarmSession | null;
 }
 
-export const useActiveAlarmStore = create<ActiveAlarmStore>((set) => ({
-  activeAlarm: null,
+export const useActiveAlarmStore = create<ActiveAlarmStore>(() => ({ session: null }));
 
-  follow: (session) => {
-    const deadline = session?.deadline ? new Date(session.deadline).toISOString() : null;
-    const isWaiting = session?.phase === 'waiting';
-    set({
-      activeAlarm: session && {
-        alarmId: session.alarmId,
-        snoozesLeft: session.snoozesLeft,
-        soundIsQuiet: session.soundIsQuiet,
-        inChallengeMode: session.phase === 'challenge',
-        challengeDeadline: isWaiting ? null : deadline,
-        wakeCheckAt: isWaiting ? deadline : null,
-        challengesDone: session.challengesDone,
-      },
-    });
-  },
-}));
+/** When the alarm rings again unless the user answers (Unix ms) */
+export const answerBy = (session: AlarmSession | null) =>
+  session && session.phase !== 'waiting' ? session.deadline : null;
+
+/** When the wake-up check rings, while it is still to come (Unix ms) */
+export const checksAt = (session: AlarmSession | null) =>
+  session?.phase === 'waiting' ? session.deadline : null;

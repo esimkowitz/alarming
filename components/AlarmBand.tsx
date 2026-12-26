@@ -5,7 +5,7 @@ import Svg, { Text as SvgText } from 'react-native-svg';
 
 import Colors, { bandFor } from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
-import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
+import { checksAt, useActiveAlarmStore } from '@/lib/stores/activeAlarm';
 import type { Alarm, ChallengeType } from '@/lib/types';
 import { describeDays } from '@/lib/utils/nextAlarm';
 import { formatTime, splitTime } from '@/lib/utils/time';
@@ -48,8 +48,8 @@ export const AlarmBand = memo(function AlarmBand({
     ? colors.bands[bandFor(alarm.hour, alarm.minute)]
     : colors.bandOff;
 
-  const wakeCheckAt = useActiveAlarmStore(({ activeAlarm }) =>
-    activeAlarm?.alarmId === alarm.id ? activeAlarm.wakeCheckAt : null
+  const wakeCheckAt = useActiveAlarmStore(({ session }) =>
+    session?.alarmId === alarm.id ? checksAt(session) : null
   );
   const wakeCheck = wakeCheckAt ? new Date(wakeCheckAt) : null;
   const when = wakeCheck

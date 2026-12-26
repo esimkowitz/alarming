@@ -29,7 +29,7 @@ export function useAlarmRouting(ready: boolean): void {
   }, [pathname]);
 
   const show = useEffectEvent((session: AlarmSession | null) => {
-    useActiveAlarmStore.getState().follow(session);
+    useActiveAlarmStore.setState({ session });
 
     const move = moveFor(session, goingTo.current ?? pathname);
     if (!move) return;
@@ -60,7 +60,7 @@ export function useAlarmRouting(ready: boolean): void {
     void template();
     const settings = useSettingsStore.subscribe(() => void template());
     const session = addSessionListener((next) => {
-      const before = useActiveAlarmStore.getState().activeAlarm?.alarmId;
+      const before = useActiveAlarmStore.getState().session?.alarmId;
       show(next);
       // A one-time alarm may just have finished, also if another one goes on
       if (next?.alarmId !== before || !next) refresh().catch(console.error);

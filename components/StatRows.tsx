@@ -7,7 +7,6 @@ import { displayText, Fonts } from '@/constants/Fonts';
 import { CHALLENGE_INFO } from '@/lib/challenges/info';
 import { describeAlarm, describeChallenge } from '@/lib/mornings/describe';
 import {
-  WEEKDAYS,
   type AlarmStats,
   type ChallengeStats,
   type Comparisons,
@@ -15,7 +14,7 @@ import {
 } from '@/lib/mornings/details';
 import type { DateKey } from '@/lib/mornings/stats';
 import type { Alarm } from '@/lib/types';
-import { count, describeDuration, formatTime } from '@/lib/utils/time';
+import { count, describeDuration, formatTime, WEEKDAYS } from '@/lib/utils/time';
 import { ChallengeIcon } from './ChallengeIcon';
 import { SettingRow } from './SettingRow';
 import { useColorScheme } from './useColorScheme';

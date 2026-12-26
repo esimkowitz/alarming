@@ -1,7 +1,7 @@
 import { CHALLENGE_INFO } from '../challenges/info';
 import type { MorningMotion, WakeLogRow } from '../db/schema';
 import type { Challenge, ChallengeLevel, ChallengeResult, ChallengeType } from '../types';
-import { count } from '../utils/time';
+import { count, WEEKDAYS } from '../utils/time';
 import { byMorning, localTime, median, toMorning, type DateKey, type Morning } from './stats';
 
 /** Every time here is in milliseconds. */
@@ -319,16 +319,6 @@ const TIMES_OF_DAY: Record<TimeOfDay, string> = {
   middle: 'between 7 and 9 AM',
   late: 'from 9 AM on',
 };
-
-export const WEEKDAYS = [
-  'Sunday',
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-];
 
 const wholeMinutes = (ms: number) => Math.round(ms / 60_000);
 

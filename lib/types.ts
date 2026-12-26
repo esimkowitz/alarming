@@ -40,22 +40,6 @@ export interface Alarm extends Omit<DbAlarm, 'repeatDays' | 'challenges'> {
 export type { DbAlarm, DbScanTarget };
 export type ScanTarget = DbScanTarget;
 
-/** The alarm that is ringing, or waiting for something. Not saved. */
-export interface ActiveAlarmState {
-  alarmId: string;
-  snoozesLeft: number;
-  /** iOS only: the challenge's sound is playing, but the media volume is very low */
-  soundIsQuiet: boolean;
-  /** When the wake-up check rings, while waiting for it (ISO timestamp) */
-  wakeCheckAt: string | null;
-  /** Stop was pressed and its challenges are not finished */
-  inChallengeMode: boolean;
-  /** When it rings again (ISO timestamp) */
-  challengeDeadline: string | null;
-  /** How many of its challenges are finished, so also the number of the current one */
-  challengesDone: number;
-}
-
 export interface AppSettings {
   defaultSnoozeDurationMinutes: number;
   defaultMaxSnoozes: number;

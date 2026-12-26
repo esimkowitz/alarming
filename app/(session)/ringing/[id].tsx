@@ -20,7 +20,7 @@ export default function RingingScreen() {
   const now = useNow();
 
   const alarm = useAlarmsStore((state) => state.alarms.find((a) => a.id === id));
-  const snoozesLeft = useActiveAlarmStore((state) => state.activeAlarm?.snoozesLeft) ?? 0;
+  const snoozesLeft = useActiveAlarmStore(({ session }) => session?.snoozesLeft) ?? 0;
 
   // With its snoozes used up, even an alarm without a challenge asks for one
   const needsChallenge =

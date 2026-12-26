@@ -22,6 +22,7 @@ import { MIN_VOLUME } from '@/lib/utils/volume';
 import { AlarmRows } from './AlarmRows';
 import { AlarmTime } from './AlarmTime';
 import { ChallengeTiles } from './ChallengeTiles';
+import { confirmDelete } from './confirmDelete';
 import { DeleteRow } from './DeleteRow';
 import { HeaderButton } from './HeaderButton';
 import { HeadlineInput } from './HeadlineInput';
@@ -148,19 +149,11 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
     setIsDone(true);
   };
 
-  const confirmDelete = (id: string) => {
-    Alert.alert('Delete this alarm?', undefined, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => {
-          deleteAlarm(id);
-          setIsDone(true);
-        },
-      },
-    ]);
-  };
+  const askToDelete = (id: string) =>
+    confirmDelete('Delete this alarm?', () => {
+      deleteAlarm(id);
+      setIsDone(true);
+    });
 
   const when = (
     <View style={{ width }} onLayout={tips.measure('when')}>
@@ -227,7 +220,7 @@ export function AlarmEditor({ alarmId }: AlarmEditorProps) {
         }}
         onVolumeLayout={tips.measure('volume')}
       />
-      {alarmId && <DeleteRow title="Delete alarm" onPress={() => confirmDelete(alarmId)} />}
+      {alarmId && <DeleteRow title="Delete alarm" onPress={() => askToDelete(alarmId)} />}
     </View>
   );
 

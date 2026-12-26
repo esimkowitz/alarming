@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
-/** Counts down to a moment, or null if there is none. */
-export function useSecondsUntil(deadline: string | null | undefined): number | null {
+/** Counts down to a moment (Unix ms), or null if there is none. */
+export function useSecondsUntil(deadline: number | null | undefined): number | null {
   const [now, setNow] = useState(Date.now);
 
   useEffect(() => {
@@ -11,5 +11,5 @@ export function useSecondsUntil(deadline: string | null | undefined): number | n
   }, [deadline]);
 
   if (!deadline) return null;
-  return Math.max(0, Math.ceil((new Date(deadline).getTime() - now) / 1000));
+  return Math.max(0, Math.ceil((deadline - now) / 1000));
 }

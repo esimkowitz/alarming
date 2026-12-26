@@ -5,6 +5,7 @@ import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
 import { useAlarmsStore } from '@/lib/stores/alarms';
 import { useSnoozesStore } from '@/lib/stores/snoozes';
+import { formatSeconds } from '@/lib/utils/time';
 import { useColorScheme } from './useColorScheme';
 import { useSecondsUntil } from './useSecondsUntil';
 
@@ -21,11 +22,10 @@ function SnoozedRow({ alarmId, until }: { alarmId: string; until: number }) {
     (state) => state.alarms.find((alarm) => alarm.id === alarmId)?.label
   );
   const dismiss = useSnoozesStore((state) => state.dismiss);
-  const seconds = useSecondsUntil(new Date(until).toISOString());
+  const seconds = useSecondsUntil(until);
   if (!seconds) return null;
 
   const name = label || 'Alarm';
-  const left = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
   return (
     <View style={[styles.row, { backgroundColor: wake.check, paddingRight: insets.right + 24 }]}>
@@ -33,7 +33,9 @@ function SnoozedRow({ alarmId, until }: { alarmId: string; until: number }) {
         <Text style={[styles.name, { color: wake.text }]} numberOfLines={1}>
           {name} · Snoozed
         </Text>
-        <Text style={[styles.left, { color: wake.text }]}>Rings again in {left}</Text>
+        <Text style={[styles.left, { color: wake.text }]}>
+          Rings again in {formatSeconds(seconds)}
+        </Text>
       </View>
       <Pressable
         style={({ pressed }) => [
