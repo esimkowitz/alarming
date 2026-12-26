@@ -25,6 +25,12 @@ test('adding it again changes nothing', () => {
   expect(addShortcutsHook(once)).toBe(once);
 });
 
+test('a start call that is not on its own line stops the prebuild', () => {
+  const delegate = DELEGATE.replace('    return super', '    if ready { return super');
+
+  expect(() => addShortcutsHook(delegate)).toThrow('AppDelegate');
+});
+
 test('an app delegate it does not know stops the prebuild', () => {
   expect(() => addShortcutsHook('import Expo\n')).toThrow('AppDelegate');
 });
