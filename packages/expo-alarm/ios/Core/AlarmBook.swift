@@ -8,92 +8,64 @@ struct BookEntry: Codable, Equatable, Sendable {
     var isOn: Bool
 }
 
+/// What happened to an alarm outside the app that the app's database does not have yet.
+struct OutsideChange: Codable, Equatable, Sendable {
+    /// The database has a new one not at all, and still has a deleted one. A switch is all that is new
+    /// about a switched one.
+    enum Kind: String, Codable, Sendable { case created, edited, switched, deleted }
+
+    var kind: Kind
+    /// Higher for each later change in the book, so that the app cannot confirm one it has not seen.
+    var revision: Int
+}
+
 /// Every alarm, switched off too, so that one can be switched on while the app is closed. The app's
-/// database has the last word, except about a switch made outside the app that it has not saved yet.
+/// database has the last word, except about what is in the outbox.
 struct AlarmBook: Codable, Equatable, Sendable {
     var entries: [BookEntry] = []
-    /// Switches made outside the app, by alarm, until the app has them.
-    var changes: [String: Bool] = [:]
-    /// Alarms made outside the app that its database does not have yet.
-    var created: Set<String> = []
-    /// Alarms changed outside the app that its database still has as they were. Each counts its changes,
-    /// so that the app cannot confirm one it has not seen.
-    var edited: [String: Int] = [:]
-    /// Alarms deleted outside the app that its database still has.
-    var deleted: Set<String> = []
+    /// By alarm, until the app has it.
+    private(set) var outbox: [String: OutsideChange] = [:]
+    private var lastRevision = 0
+
+    init(entries: [BookEntry] = []) { self.entries = entries }
 
     subscript(id: String) -> BookEntry? { entries.first { $0.plan.id == id } }
 
-    /// The user saved or switched the alarm in the app.
+    // MARK: - In the app
+
+    /// The user saved or switched the alarm.
     mutating func save(_ entry: BookEntry) {
-        changes[entry.plan.id] = nil
-        created.remove(entry.plan.id)
-        edited[entry.plan.id] = nil
-        deleted.remove(entry.plan.id)
-        if let index = entries.firstIndex(where: { $0.plan.id == entry.plan.id }) {
-            entries[index] = entry
-        } else {
-            entries.append(entry)
-        }
+        outbox[entry.plan.id] = nil
+        put(entry)
     }
 
     mutating func delete(_ id: String) {
         entries.removeAll { $0.plan.id == id }
-        changes[id] = nil
-        created.remove(id)
-        edited[id] = nil
+        outbox[id] = nil
     }
 
     /// Everything the app has.
     mutating func replace(with saved: [BookEntry]) {
         let ids = Set(saved.map(\.plan.id))
-        created.subtract(ids)
-        deleted.formIntersection(ids)
-        edited = edited.filter { ids.contains($0.key) }
-        let waiting = entries.filter { created.contains($0.plan.id) }
-        entries = saved.filter { !deleted.contains($0.plan.id) }.map { entry in
-            var entry = edited[entry.plan.id] == nil ? entry : self[entry.plan.id] ?? entry
-            entry.isOn = changes[entry.plan.id] ?? entry.isOn
-            return entry
+        for (id, change) in outbox {
+            if ids.contains(id) {
+                // The app has a new one now, but maybe not what changed about it since
+                if change.kind == .created { outbox[id]?.kind = .edited }
+            } else if change.kind != .created {
+                outbox[id] = nil
+            }
         }
-        entries += waiting
-        changes = changes.filter { self[$0.key] != nil }
-    }
-
-    /// The user made an alarm without opening the app.
-    mutating func create(_ entry: BookEntry) {
-        save(entry)
-        created.insert(entry.plan.id)
-    }
-
-    /// The app has these in its database now.
-    mutating func createdSaved(_ ids: [String]) {
-        created.subtract(ids)
-    }
-
-    /// The user changed an alarm without opening the app.
-    mutating func edit(_ entry: BookEntry) {
-        let id = entry.plan.id
-        guard let index = entries.firstIndex(where: { $0.plan.id == id }) else { return }
-        entries[index] = entry
-        changes[id] = nil
-        if !created.contains(id) { edited[id, default: 0] += 1 }
-    }
-
-    /// The user deleted an alarm without opening the app.
-    mutating func deleteFromOutside(_ id: String) {
-        delete(id)
-        deleted.insert(id)
-    }
-
-    /// The app has these edits in its database now.
-    mutating func editsSaved(_ done: [String: Int]) {
-        edited = edited.filter { done[$0.key] != $0.value }
-    }
-
-    /// The app has deleted these from its database.
-    mutating func deletionsSaved(_ ids: [String]) {
-        deleted.subtract(ids)
+        let new = entries.filter { outbox[$0.plan.id]?.kind == .created }
+        entries =
+            saved.compactMap { entry in
+                let ours = self[entry.plan.id]
+                switch outbox[entry.plan.id]?.kind {
+                case .deleted: return nil
+                case .created, .edited: return ours ?? entry
+                case .switched: return BookEntry(plan: entry.plan, title: entry.title, isOn: ours?.isOn ?? entry.isOn)
+                case nil: return entry
+                }
+            } + new
     }
 
     /// One-time alarms that are done. The app switches off those it has, but not one it would then
@@ -101,31 +73,85 @@ struct AlarmBook: Codable, Equatable, Sendable {
     mutating func finished(_ ids: [String]) {
         for index in entries.indices {
             let id = entries[index].plan.id
-            if ids.contains(id), created.contains(id) || edited[id] != nil { entries[index].isOn = false }
+            if ids.contains(id), outbox[id] != nil { entries[index].isOn = false }
         }
     }
 
-    mutating func switchFromOutside(_ id: String, on: Bool) {
-        guard let index = entries.firstIndex(where: { $0.plan.id == id }) else { return }
-        entries[index].isOn = on
-        changes[id] = on
+    // MARK: - Outside the app
+
+    mutating func create(_ entry: BookEntry) {
+        put(entry)
+        note(.created, entry.plan.id)
     }
 
-    /// The app has put these in its database. One switched again since stays.
-    mutating func saved(_ done: [String: Bool]) {
-        changes = changes.filter { done[$0.key] != $0.value }
+    mutating func edit(_ entry: BookEntry) {
+        guard self[entry.plan.id] != nil else { return }
+        put(entry)
+        note(.edited, entry.plan.id)
+    }
+
+    mutating func switchFromOutside(_ id: String, on: Bool) {
+        guard var entry = self[id] else { return }
+        entry.isOn = on
+        put(entry)
+        note(.switched, id)
+    }
+
+    mutating func deleteFromOutside(_ id: String) {
+        delete(id)
+        note(.deleted, id)
+    }
+
+    /// What the app has to save, oldest first. A deleted alarm has no entry.
+    var waiting: [(id: String, change: OutsideChange, entry: BookEntry?)] {
+        outbox.sorted { $0.value.revision < $1.value.revision }.map { ($0.key, $0.value, self[$0.key]) }
+    }
+
+    /// The app has these revisions in its database now. An alarm that changed again since stays.
+    mutating func outsideSaved(_ revisions: [String: Int]) {
+        outbox = outbox.filter { revisions[$0.key] != $0.value.revision }
+    }
+
+    private mutating func put(_ entry: BookEntry) {
+        if let index = entries.firstIndex(where: { $0.plan.id == entry.plan.id }) {
+            entries[index] = entry
+        } else {
+            entries.append(entry)
+        }
+    }
+
+    private mutating func note(_ kind: OutsideChange.Kind, _ id: String) {
+        lastRevision += 1
+        // A new alarm stays new and an edit stays an edit, or the app would save too little of it
+        var kind = kind
+        if let earlier = outbox[id]?.kind, kind != .deleted, earlier == .created || earlier == .edited {
+            kind = earlier
+        }
+        outbox[id] = OutsideChange(kind: kind, revision: lastRevision)
     }
 }
 
 extension AlarmBook {
-    /// Reads a book saved by an older version, which lacks the newer fields.
+    /// How versions before the outbox saved what the app did not have yet.
+    private enum OldKeys: String, CodingKey { case changes, created, edited, deleted }
+
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
-        self.init(
-            entries: try values.decode([BookEntry].self, forKey: .entries),
-            changes: try values.decode([String: Bool].self, forKey: .changes),
-            created: try values.decodeIfPresent(Set<String>.self, forKey: .created) ?? [],
-            edited: try values.decodeIfPresent([String: Int].self, forKey: .edited) ?? [:],
-            deleted: try values.decodeIfPresent(Set<String>.self, forKey: .deleted) ?? [])
+        self.init(entries: try values.decode([BookEntry].self, forKey: .entries))
+        if let outbox = try values.decodeIfPresent([String: OutsideChange].self, forKey: .outbox) {
+            self.outbox = outbox
+            lastRevision = try values.decode(Int.self, forKey: .lastRevision)
+            return
+        }
+
+        let old = try decoder.container(keyedBy: OldKeys.self)
+        for id in try old.decodeIfPresent(Set<String>.self, forKey: .created) ?? [] { note(.created, id) }
+        for id in try old.decodeIfPresent([String: Int].self, forKey: .edited)?.keys.sorted() ?? [] {
+            note(.edited, id)
+        }
+        for id in try old.decodeIfPresent([String: Bool].self, forKey: .changes)?.keys.sorted() ?? [] {
+            note(.switched, id)
+        }
+        for id in try old.decodeIfPresent(Set<String>.self, forKey: .deleted) ?? [] { note(.deleted, id) }
     }
 }

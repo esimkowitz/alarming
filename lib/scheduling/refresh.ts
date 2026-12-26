@@ -6,13 +6,6 @@ import { useSnoozesStore } from '../stores/snoozes';
 import { syncAlarms } from './alarms';
 import { isUnderWay } from './alarmScreen';
 
-/** Save what Siri or Control Center did while the app was away, or does while it is open. */
-export async function importOutside(): Promise<void> {
-  await useAlarmsStore.getState().importCreated();
-  await useAlarmsStore.getState().importChanges();
-  await useAlarmsStore.getState().importSwitches();
-}
-
 /**
  * Bring the app and the system in line with each other.
  *
@@ -21,7 +14,7 @@ export async function importOutside(): Promise<void> {
  */
 export async function refreshAlarms(show: (session: AlarmSession | null) => void): Promise<void> {
   // First, as the alarm that rings may be one the app does not know yet
-  await importOutside();
+  await useAlarmsStore.getState().importOutside();
   const session = await getSession();
   if (isUnderWay(session)) show(session);
 

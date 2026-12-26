@@ -83,19 +83,19 @@ private func entry(_ id: String = "a", hour: Int = 7, isOn: Bool = true) -> Book
         book.replace(with: [entry()])
 
         #expect(book["a"]?.plan.hour == 8)
-        #expect(book.edited.keys.sorted() == ["a"])
+        #expect(book.outbox["a"]?.kind == .edited)
     }
 
     @Test func anEditIsDoneOnceTheAppSavedThatOne() {
         var book = AlarmBook(entries: [entry()])
         book.edit(entry(hour: 8))
-        let first = book.edited
+        let first = book.outbox.mapValues(\.revision)
         book.edit(entry(hour: 9))
-        book.editsSaved(first)
+        book.outsideSaved(first)
 
-        #expect(book.edited.keys.sorted() == ["a"])
-        book.editsSaved(book.edited)
-        #expect(book.edited.isEmpty)
+        #expect(book.outbox["a"]?.kind == .edited)
+        book.outsideSaved(book.outbox.mapValues(\.revision))
+        #expect(book.outbox.isEmpty)
     }
 
     @Test func aDeletedAlarmDoesNotComeBack() {
@@ -104,7 +104,7 @@ private func entry(_ id: String = "a", hour: Int = 7, isOn: Bool = true) -> Book
         book.replace(with: [entry(), entry("b")])
 
         #expect(book.entries.map(\.plan.id) == ["b"])
-        #expect(book.deleted == ["a"])
+        #expect(book.outbox["a"]?.kind == .deleted)
     }
 
     @Test func aDeletionIsDoneOnceTheAppNoLongerHasIt() {
@@ -112,7 +112,7 @@ private func entry(_ id: String = "a", hour: Int = 7, isOn: Bool = true) -> Book
         book.deleteFromOutside("a")
         book.replace(with: [])
 
-        #expect(book.deleted.isEmpty)
+        #expect(book.outbox.isEmpty)
     }
 
     @Test func savingInTheAppWinsOverEverythingEarlier() {
@@ -123,8 +123,20 @@ private func entry(_ id: String = "a", hour: Int = 7, isOn: Bool = true) -> Book
         deleted.deleteFromOutside("a")
         deleted.save(entry())
 
-        #expect(edited.edited.isEmpty)
-        #expect(deleted.deleted.isEmpty)
+        #expect(edited.outbox.isEmpty)
+        #expect(deleted.outbox.isEmpty)
+    }
+
+    /// Switched as well, it is still the edit that the app must save.
+    @Test func anEditStaysAnEditWhenItIsSwitched() {
+        var book = AlarmBook(entries: [entry()])
+        book.edit(entry(hour: 8))
+        book.switchFromOutside("a", on: false)
+        book.replace(with: [entry()])
+
+        #expect(book.outbox["a"]?.kind == .edited)
+        #expect(book["a"]?.plan.hour == 8)
+        #expect(book["a"]?.isOn == false)
     }
 
     @Test func aOneTimeAlarmThatWasEditedAndHasRungIsOff() {

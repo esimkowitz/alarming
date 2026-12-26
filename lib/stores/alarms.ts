@@ -1,11 +1,4 @@
-import {
-  createdAlarmsSaved,
-  getCreatedAlarms,
-  getOutsideChanges,
-  getSwitches,
-  outsideChangesSaved,
-  switchesSaved,
-} from 'expo-alarm';
+import { getOutsideChanges, type OutsideChange, outsideChangesSaved } from 'expo-alarm';
 import { create } from 'zustand';
 import { eq, inArray } from 'drizzle-orm';
 import { randomUUID } from 'expo-crypto';
@@ -29,12 +22,8 @@ interface AlarmsState {
   toggleAlarm: (id: string) => void;
   /** Record that one-time alarms are done. The system has already removed them. */
   switchOff: (ids: string[]) => void;
-  /** Save the switches made outside the app, such as in Control Center (iOS). */
-  importSwitches: () => Promise<void>;
-  /** Save the alarms made with Siri or Shortcuts (iOS). The system has them already. */
-  importCreated: () => Promise<void>;
-  /** Save what Siri changed or deleted (iOS). The system has done it already. */
-  importChanges: () => Promise<void>;
+  /** Save what Siri, Shortcuts or Control Center did (iOS). The system has done it already. */
+  importOutside: () => Promise<void>;
 }
 
 /** Take a deleted alarm out of the database. Its history stays for a while. */
@@ -44,6 +33,43 @@ function erase(id: string): void {
     .set({ forgetAt: forgetTime() })
     .where(eq(schema.wakeLog.alarmId, id))
     .run();
+}
+
+/** Put what happened to an alarm outside the app in the database. */
+function saveOutside(change: OutsideChange): void {
+  const { alarms } = schema;
+  if (change.kind === 'deleted') return erase(change.id);
+
+  const { id, kind, hour, minute, name, maxSnoozes, enabled } = change;
+  const updatedAt = new Date().toISOString();
+  const all = {
+    hour,
+    minute,
+    repeatDays: JSON.stringify(change.repeatDays),
+    label: name ?? NEW_ALARM.label,
+    maxSnoozes,
+    enabled,
+    updatedAt,
+  };
+  if (kind === 'created') {
+    const alarm: Alarm = {
+      ...NEW_ALARM,
+      ...alarmDefaults(useSettingsStore.getState().settings),
+      ...all,
+      id,
+      repeatDays: change.repeatDays,
+      createdAt: updatedAt,
+    };
+    db.insert(alarms)
+      .values(serializeAlarm(alarm))
+      .onConflictDoUpdate({ target: alarms.id, set: all })
+      .run();
+  } else {
+    db.update(alarms)
+      .set(kind === 'edited' ? all : { enabled })
+      .where(eq(alarms.id, id))
+      .run();
+  }
 }
 
 /** Pass an alarm on to the system. If that fails, show it as off, because it is. */
@@ -130,65 +156,14 @@ export const useAlarmsStore = create<AlarmsState>((set, get) => ({
     }));
   },
 
-  importCreated: async () => {
-    const created = await getCreatedAlarms();
-    if (created.length === 0) return;
-
-    const now = new Date().toISOString();
-    const defaults = alarmDefaults(useSettingsStore.getState().settings);
-    for (const { name, ...made } of created) {
-      const alarm: Alarm = {
-        ...NEW_ALARM,
-        ...defaults,
-        ...made,
-        label: name ?? NEW_ALARM.label,
-        createdAt: now,
-        updatedAt: now,
-      };
-      db.insert(schema.alarms).values(serializeAlarm(alarm)).onConflictDoNothing().run();
-    }
-    get().loadAlarms();
-    await createdAlarmsSaved(created.map(({ id }) => id));
-  },
-
-  importChanges: async () => {
-    const { edited, deleted } = await getOutsideChanges();
-    if (edited.length === 0 && deleted.length === 0) return;
-
-    const updatedAt = new Date().toISOString();
-    for (const { id, hour, minute, repeatDays, name, maxSnoozes, enabled } of edited) {
-      db.update(schema.alarms)
-        .set({
-          hour,
-          minute,
-          repeatDays: JSON.stringify(repeatDays),
-          label: name ?? NEW_ALARM.label,
-          maxSnoozes,
-          enabled,
-          updatedAt,
-        })
-        .where(eq(schema.alarms.id, id))
-        .run();
-    }
-    deleted.forEach(erase);
-    get().loadAlarms();
-    await outsideChangesSaved(
-      Object.fromEntries(edited.map(({ id, revision }) => [id, revision])),
-      deleted
-    );
-  },
-
-  importSwitches: async () => {
-    const switches = await getSwitches();
-    const changes = Object.entries(switches);
+  importOutside: async () => {
+    const changes = await getOutsideChanges();
     if (changes.length === 0) return;
 
-    for (const [id, enabled] of changes) {
-      db.update(schema.alarms).set({ enabled }).where(eq(schema.alarms.id, id)).run();
-    }
-    set((state) => ({
-      alarms: state.alarms.map((a) => (a.id in switches ? { ...a, enabled: switches[a.id] } : a)),
-    }));
-    await switchesSaved(switches);
+    changes.forEach(saveOutside);
+    get().loadAlarms();
+    await outsideChangesSaved(
+      Object.fromEntries(changes.map(({ id, revision }) => [id, revision]))
+    );
   },
 }));
