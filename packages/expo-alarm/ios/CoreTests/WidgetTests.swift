@@ -34,6 +34,21 @@ private func plan(_ id: String = "a", repeats: [Int] = [], check: Int = 0) -> Al
         #expect(next(2, of: record, at: sevenAM + 10) == [sevenAM + 300, sevenAM + day])
     }
 
+    /// The engine does not write the widgets again after it.
+    @Test(arguments: [[], everyDay]) func moreTimeInAChallengeChangesNothing(repeats: [Int]) {
+        var plan = plan(repeats: repeats)
+        plan.challengeCount = 1
+        var record = made(plan)
+        _ = rules().stop(&record, ring: .main)
+        let now = rules(sevenAM + 30)
+        let before = now.widgetRings(record, title: "Work")
+
+        let effects = now.extendChallenge(&record)
+        #expect(record.phase == .challenge)
+        #expect(now.widgetRings(record, title: "Work") == before)
+        #expect(!effects.contains { if case .log = $0 { true } else { false } })
+    }
+
     @Test func aOneTimeAlarmThatIsDoneHasNone() {
         var record = made(plan())
         _ = rules().stop(&record, ring: .main)

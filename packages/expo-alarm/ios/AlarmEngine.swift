@@ -462,7 +462,8 @@ final class AlarmEngine {
     }
 
     func extendChallenge(_ id: String) async throws {
-        try await update(id) { $0.extendChallenge(&$1) }
+        // After every right answer, so widgets are left alone: they show nothing of it
+        try await update(id, changesWidgets: false) { $0.extendChallenge(&$1) }
     }
 
     func finishChallenge(_ id: String, number: Int, details: String?) async throws {
@@ -544,9 +545,10 @@ final class AlarmEngine {
     private var rules: AlarmRules { AlarmRules(now: .now) }
 
     private func update(
-        _ id: String, _ rule: @escaping (AlarmRules, inout AlarmRecord) -> [AlarmEffect]
+        _ id: String, changesWidgets: Bool = true,
+        _ rule: @escaping (AlarmRules, inout AlarmRecord) -> [AlarmEffect]
     ) async throws {
-        try await inOrder {
+        try await inOrder(changesWidgets: changesWidgets) {
             guard let index = self.records.firstIndex(where: { $0.plan.id == id }) else { return }
             let effects = rule(self.rules, &self.records[index])
             self.store.save(self.records)
@@ -556,14 +558,16 @@ final class AlarmEngine {
 
     /// Runs one piece of work at a time. Scheduling is asynchronous, so a button
     /// press could otherwise land in the middle of a sync.
-    private func inOrder<T>(_ work: @escaping @MainActor () async throws -> T) async throws -> T {
+    private func inOrder<T>(
+        changesWidgets: Bool = true, _ work: @escaping @MainActor () async throws -> T
+    ) async throws -> T {
         let previous = lastWork
         let task = Task { @MainActor in
             await previous?.value
             defer {
                 store.save(records)
                 publishSession()
-                publishWidgets()
+                if changesWidgets { publishWidgets() }
             }
             return try await work()
         }
