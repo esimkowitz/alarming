@@ -8,6 +8,9 @@ updates:
       day: friday
       time: '09:00'
       timezone: America/Los_Angeles
+    # Version updates wait a week, in case a release is pulled. This doesn't hold back security updates.
+    cooldown:
+      default-days: 7
     # One for each group. The default of 5 would hold one back.
     open-pull-requests-limit: 6
     groups:
@@ -84,6 +87,9 @@ updates:
       day: friday
       time: '09:00'
       timezone: America/Los_Angeles
+    # Version updates wait a week, in case a release is pulled. This doesn't hold back security updates.
+    cooldown:
+      default-days: 7
     groups:
       actions-major:
         update-types: [major]
@@ -100,6 +106,9 @@ updates:
       day: friday
       time: '09:00'
       timezone: America/Los_Angeles
+    # Version updates wait a week, in case a release is pulled. This doesn't hold back security updates.
+    cooldown:
+      default-days: 7
     groups:
       gradle-major:
         update-types: [major]

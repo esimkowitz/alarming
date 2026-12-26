@@ -11,3 +11,7 @@ overrides:
   '@expo/plist@0.0.18>@xmldom/xmldom': ^0.8.15
   # drizzle-kit still loads the old @esbuild-kit, which pins esbuild 0.18
   '@esbuild-kit/core-utils>esbuild': ^0.25.0
+
+# Minutes (7 days) a version must be published before pnpm installs it, in case it is pulled.
+# For a security fix that can't wait, list it as name@version in `minimumReleaseAgeExclude`.
+minimumReleaseAge: 10080
