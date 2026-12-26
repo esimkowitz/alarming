@@ -260,6 +260,18 @@ tasks:
         done
         ./gradlew test --console=plain
 
+  compile:kotlin:
+    desc: Compile the Android side of the alarm module (needs android/ from a prebuild)
+    dir: android
+    cmds:
+      # Without the cache and daemon, so that CodeQL sees every file being compiled
+      - ./gradlew :expo-alarm:compileDebugKotlin --no-build-cache --no-daemon --console=plain
+
+  compile:swift:
+    desc: Compile the iOS alarm rules
+    cmds:
+      - swift build --package-path packages/expo-alarm
+
   doctor:
     desc: Check the project for common Expo problems
     cmds:

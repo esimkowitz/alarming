@@ -1,0 +1,93 @@
+name: CodeQL
+
+# Takes the place of CodeQL's default setup, which cannot build the native code: ios/ and android/
+# are only there after a prebuild. The two cannot both be on.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # New queries find things in code that has not changed
+  schedule:
+    - cron: '23 14 * * 5'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # These are read as they are, without a build
+  source:
+    name: ${{ matrix.language }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}
+
+  kotlin:
+    name: java-kotlin
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: go-task/setup-task@v2
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm expo prebuild --platform android --no-install
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: java-kotlin
+          build-mode: manual
+      - run: task compile:kotlin
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:java-kotlin
+
+  # Only the alarm rules in ios/Core. The app needs Xcode 27 to build, and its Swift 6.4 is newer than
+  # CodeQL can read (6.3). Build the whole app here once it can.
+  swift:
+    name: swift
+    runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: go-task/setup-task@v2
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: swift
+          build-mode: manual
+      - run: task compile:swift
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:swift
