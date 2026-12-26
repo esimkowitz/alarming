@@ -7,9 +7,4 @@ extension WidgetSnapshot {
     let app = Bundle.main.bundleIdentifier?.replacingOccurrences(of: ".widget", with: "") ?? ""
     return load(from: UserDefaults(suiteName: "group.\(app)"))
   }
-
-  /// When a widget has to draw again: now, and as each alarm rings.
-  var dates: [Date] {
-    [.now] + rings.map(\.at).filter { $0 > .now }.prefix(20)
-  }
 }

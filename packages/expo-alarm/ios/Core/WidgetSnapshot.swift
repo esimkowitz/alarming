@@ -89,6 +89,16 @@ struct WidgetSnapshot: Codable, Equatable, Sendable {
         rings.first { $0.at > date }
     }
 
+    /// When a widget has to draw again: now, as each alarm rings, and at midnight on the day of a ring
+    /// and the day before, as those change what the day is called.
+    func dates(from now: Date, in calendar: Calendar) -> [Date] {
+        let changes = rings.map(\.at).filter { $0 > now }.prefix(20).flatMap { ring in
+            let day = calendar.startOfDay(for: ring)
+            return [calendar.date(byAdding: .day, value: -1, to: day), day, ring].compactMap(\.self)
+        }
+        return [now] + Set(changes).filter { $0 > now }.sorted()
+    }
+
     static let key = "widgetSnapshot"
 
     static func load(from defaults: UserDefaults?) -> WidgetSnapshot {
