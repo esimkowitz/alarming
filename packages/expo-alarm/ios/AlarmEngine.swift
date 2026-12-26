@@ -26,16 +26,10 @@ struct AlarmSession: Equatable {
     var soundIsQuiet = false
 }
 
-/// What came of changing or deleting an alarm from outside the app.
+/// What came of changing or switching an alarm from outside the app.
 enum ChangeOutcome: Sendable {
     case done(BookEntry)
     case unknown
-    case refused(SwitchRefusal)
-}
-
-/// What came of switching an alarm from outside the app.
-enum SwitchOutcome: Equatable, Sendable {
-    case done, unknown
     case refused(SwitchRefusal)
 }
 
@@ -173,8 +167,9 @@ final class AlarmEngine {
     /// The switch in Control Center. It is refused while it would be a way out of a morning, and the
     /// control then shows what it showed before.
     @discardableResult
-    func switchAlarm(_ id: String, on: Bool) async throws -> SwitchOutcome {
-        guard let plan = store.book[id]?.plan else { return .unknown }
+    func switchAlarm(_ id: String, on: Bool) async throws -> ChangeOutcome {
+        guard let entry = entry(id) else { return .unknown }
+        let plan = entry.plan
         return try await withSounds(for: on ? [plan] : []) {
             try await self.inOrder {
                 let record = self.records.first { $0.plan.id == id }
@@ -194,12 +189,12 @@ final class AlarmEngine {
                 }
                 self.store.book.switchFromOutside(id, on: on)
                 self.onSwitch?()
-                return .done
+                return .done(BookEntry(plan: plan, title: entry.title, isOn: on))
             }
         }
     }
 
-    private func refuse(_ refusal: SwitchRefusal) -> SwitchOutcome {
+    private func refuse(_ refusal: SwitchRefusal) -> ChangeOutcome {
         // The control shows what was pressed until it is told otherwise
         ControlCenter.shared.reloadAllControls()
         return .refused(refusal)
@@ -251,11 +246,7 @@ final class AlarmEngine {
         // Only the switch: what the switch in Control Center does
         if changed.plan == entry.plan {
             guard let isOn = change.isOn else { return .done(entry) }
-            switch try await switchAlarm(id, on: isOn) {
-            case .done: return .done(changed)
-            case .unknown: return .unknown
-            case .refused(let refusal): return .refused(refusal)
-            }
+            return try await switchAlarm(id, on: isOn)
         }
         return try await withSounds(for: changed.isOn ? [changed.plan] : []) {
             try await self.inOrder {

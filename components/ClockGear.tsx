@@ -57,18 +57,34 @@ const line = (d: string, width: number, color: string = LINE) => (
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-function LookingPupil({ x, y, fill, gaze }: { x: number; y: number; fill: string; gaze: Gaze }) {
-  const moved = useAnimatedProps(() => ({ cx: x + gaze.x.get(), cy: y + gaze.y.get() }));
-  return <AnimatedCircle r={38} fill={fill} animatedProps={moved} />;
+interface EyeProps {
+  x: number;
+  /** Where the pupil is, from the middle of the eye */
+  dx?: number;
+  dy?: number;
+  /** Of the pupil */
+  fill?: string;
+  /** Moves the pupil from there */
+  gaze?: Gaze;
 }
 
-function Eye({ x, dx = 0, dy = -14 }: { x: number; dx?: number; dy?: number }) {
+export function Eye({ x, dx = 0, dy = -14, fill = LINE, gaze }: EyeProps) {
+  const pupil = { x: x + dx, y: -38 + dy, fill };
   return (
     <>
       <Circle cx={x} cy={-38} r={84} fill="#fff" />
-      <Circle cx={x + dx} cy={-38 + dy} r={38} fill={LINE} />
+      {gaze ? (
+        <LookingPupil {...pupil} gaze={gaze} />
+      ) : (
+        <Circle cx={pupil.x} cy={pupil.y} r={38} fill={fill} />
+      )}
     </>
   );
+}
+
+function LookingPupil({ x, y, fill, gaze }: { x: number; y: number; fill: string; gaze: Gaze }) {
+  const moved = useAnimatedProps(() => ({ cx: x + gaze.x.get(), cy: y + gaze.y.get() }));
+  return <AnimatedCircle r={38} fill={fill} animatedProps={moved} />;
 }
 
 /** The face that goes with what he wears */
@@ -89,16 +105,8 @@ export function AccessoryFace({ accessory, gaze }: { accessory: Accessory; gaze?
     case 'hardHat':
       return (
         <>
-          {[-98, 98].map((x) =>
-            gaze ? (
-              <G key={x}>
-                <Circle cx={x} cy={-38} r={84} fill="#fff" />
-                <LookingPupil x={x} y={-30} fill={LINE} gaze={gaze} />
-              </G>
-            ) : (
-              <Eye key={x} x={x} dy={8} />
-            )
-          )}
+          <Eye x={-98} dy={8} gaze={gaze} />
+          <Eye x={98} dy={8} gaze={gaze} />
           {line('M-62 128Q0 166 62 128', 24)}
         </>
       );
