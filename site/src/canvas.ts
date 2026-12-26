@@ -1,14 +1,82 @@
 /**
- * The color behind the page, which phones show when pulled past the top or bottom.
- * At the top it is the gold of the hero; everywhere else it is the color of the bands.
- * CSS cannot tell the two apart, so this only says whether the page is at its top.
+ * The color behind the page. Phones show it past the top and bottom when pulled, and an iPhone Duo
+ * shows it in its side column, where the page cannot be laid out and no element can be drawn.
+ *
+ * The page's background is a gradient down its full height, with a color for each band where the
+ * band is. Safari's side column only takes a single color, so that is set to the band at the top
+ * of the screen as the page scrolls.
  */
 const root = document.documentElement;
 
-function paint() {
-  // On iPhone, pulling past the top makes scrollY negative, so <= 0 covers it
-  root.classList.toggle('at-top', window.scrollY <= 0);
+/** Only the sections that run to the right edge of the page reach the side column */
+const SELECTOR = '.hero, main section';
+
+type Span = { top: number; bottom: number; color: string };
+let spans: Span[] = [];
+let base = '';
+
+function paintOf(element: Element): string | null {
+  const color = getComputedStyle(element).backgroundColor;
+  return color === 'rgba(0, 0, 0, 0)' || color === 'transparent' ? null : color;
 }
 
-window.addEventListener('scroll', paint, { passive: true });
+/** The color at a height of the page: the last band over it, so a row wins over its band */
+function colorAt(y: number): string {
+  let color = base;
+  for (const span of spans) if (span.top <= y && y < span.bottom) color = span.color;
+  return color;
+}
+
+function measure() {
+  const edge = root.clientWidth;
+  base = getComputedStyle(root).getPropertyValue('--end').trim();
+  spans = [];
+  for (const element of document.querySelectorAll(SELECTOR)) {
+    const rect = element.getBoundingClientRect();
+    const color = paintOf(element);
+    if (!color || rect.height === 0 || rect.right < edge - 1) continue;
+    const top = rect.top + scrollY;
+    spans.push({ top, bottom: top + rect.height, color });
+  }
+}
+
+function paintGradient() {
+  const height = root.scrollHeight;
+
+  // Cut the page at every edge of a span, and colour each piece by colorAt
+  const cuts = [...new Set([0, height, ...spans.flatMap((s) => [s.top, s.bottom])])]
+    .filter((y) => y >= 0 && y <= height)
+    .sort((a, b) => a - b);
+  const stops: string[] = [];
+  for (let i = 0; i < cuts.length - 1; i++) {
+    const [from, to] = [cuts[i], cuts[i + 1]];
+    if (to <= from) continue;
+    stops.push(`${colorAt((from + to) / 2)} ${from}px ${to}px`);
+  }
+
+  root.style.setProperty('--page-height', `${height}px`);
+  root.style.setProperty('--canvas', `linear-gradient(${stops.join(', ')})`);
+}
+
+/** Past the top, the color is the hero's gold (the class in home.css); elsewhere it is the band */
+function paintSide() {
+  if (scrollY <= 0) {
+    root.classList.add('at-top');
+    root.style.removeProperty('background-color');
+  } else {
+    root.classList.remove('at-top');
+    root.style.setProperty('background-color', colorAt(scrollY));
+  }
+}
+
+function paint() {
+  measure();
+  paintGradient();
+  paintSide();
+}
+
+window.addEventListener('scroll', paintSide, { passive: true });
+window.addEventListener('resize', paint);
+window.addEventListener('load', paint);
+new ResizeObserver(paint).observe(document.body);
 paint();

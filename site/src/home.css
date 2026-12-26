@@ -54,12 +54,18 @@
   }
 }
 
-body {
-  background: var(--end);
+/* The page background is a gradient down its height, set by canvas.ts: see there */
+html {
+  background-color: var(--end);
+  background-image: var(--canvas, none);
+  background-repeat: no-repeat;
+  background-size: 100% var(--page-height, 100%);
 }
-/* Pulling past the top shows the root's color, so it takes the hero's gold; canvas.ts sets this */
 html.at-top {
-  background: var(--step-0);
+  background-color: var(--step-0);
+}
+body {
+  background: none;
 }
 .band {
   overflow: hidden;
