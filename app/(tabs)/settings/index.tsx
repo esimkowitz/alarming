@@ -103,8 +103,10 @@ export default function SettingsScreen() {
               opens={nfc.fix && 'screen'}
               onPress={nfc.fix}
             />
-            {/* Only iOS can read motion, so this row comes and goes, and stays last */}
-            {motion.status !== 'unavailable' && (
+            {heading('Your data')}
+            <LinkRow label="Privacy" url={Links.privacy} />
+            {/* Only iOS can read motion, so this row comes and goes, and stays last among the rows that do */}
+            {Platform.OS === 'ios' && motion.status !== 'unavailable' && (
               <SettingRow
                 label="Motion data"
                 value={motionValue(motion.status)}
@@ -112,8 +114,6 @@ export default function SettingsScreen() {
                 onPress={motion.status === 'notDetermined' ? motion.ask : motion.openSettings}
               />
             )}
-            {heading('Your data')}
-            <LinkRow label="Privacy" url={Links.privacy} />
             {hasHistory && <DeleteRow title="Delete history" onPress={confirmDeleteHistory} />}
             {heading('About')}
             <AboutRows />
