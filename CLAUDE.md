@@ -1,6 +1,6 @@
 # Alarming
 
-Alarm clock app built with Expo/React Native that plays through silent mode and DND, featuring wake-up challenges (QR, NFC, math, memory).
+Alarm clock app built with Expo/React Native that plays through silent mode and DND, featuring wake-up challenges (codes, tags, math, memory, typing and a maze).
 
 ## Quick Reference
 
@@ -19,41 +19,22 @@ Use [Task](https://taskfile.dev) to run project commands. Available tasks are au
 
 ## Project Structure
 
+What the names don't say:
+
 ```
-app/                    # Expo Router screens (file path = route)
-├── (tabs)/             # Tab navigation (alarms, mornings, settings with its codes and tags)
-├── alarm/              # /alarm/new and /alarm/[id], and choosing its sound and challenges
-├── code/               # Adding a code: scan or make one, name it, print it
-├── welcome/            # What a new user sees first, up to the editor for the first alarm
-└── (session)/          # Shown because of an alarm: ringing/, challenge and awake (wake-up check)
-
-components/             # Reusable components
-├── ui/                 # Platform-adaptive components (TimePicker, Select, PopupMenu, Slider, Switch)
-└── *.tsx               # Shared components (AlarmEditor, AlarmBand, ClockFace, etc.)
-
-lib/
-├── challenges/         # Rules of the challenges, and of choosing them
-├── codes/              # Rules of the codes to scan, and the ones to print
-├── db/                 # Drizzle schema, migrations and DB init
-├── mornings/           # Streaks and stats, worked out from the wake log
-├── onboarding/         # Who sees the welcome, which page is next, and the tips in the editor
-├── scheduling/         # Alarm scheduling logic
-├── stores/             # Zustand stores (alarms, mornings, targets, settings, activeAlarm)
-├── utils/              # Utilities (time and text)
-├── types.ts            # TypeScript types and helpers
-└── sounds.ts           # Sound asset definitions
-
-packages/
-└── expo-alarm/         # Native module for alarm scheduling (iOS/Android)
-    ├── ios/            # Swift implementation
-    ├── android/        # Kotlin implementation
-    └── src/            # TypeScript bindings
-
+app/(session)/          # Shown because of an alarm: ringing, the challenge and the wake-up check
+app/(tabs)/settings/    # Also the codes and tags
+app/alarm/              # The editor, and choosing its sound and challenges
+app/code/               # Adding a code: scan or make one, name it, print it
+app/welcome/            # What a new user sees first, up to the editor for the first alarm
+components/ui/          # Native controls, one file per platform
+lib/challenges/         # Rules of the challenges, and of choosing them
+lib/codes/              # Rules of the codes to scan, and the ones to print
+lib/mornings/           # Streaks and stats, worked out from the wake log
+lib/onboarding/         # Who sees the welcome, which page is next, and the tips in the editor
+packages/expo-alarm/    # Native module that schedules and rings the alarms, in Swift and Kotlin
+plugins/                # Expo config plugins, which change the native projects at build time
 targets/widgets/        # Widget extension: countdown, widgets and the Control Center switch
-
-plugins/                # Expo config plugins (build-time modifications)
-scripts/                # Build scripts (icon generation, release/, etc.)
-constants/              # App-wide constants (colors, etc.)
 site/                   # The alarming.app website
 ```
 
@@ -119,7 +100,7 @@ The extension cannot link the `ExpoAlarm` pod. A file that both need is linked i
 with a symlink, never copied. Widgets only draw the `WidgetSnapshot` that the engine writes to the App
 Group. `AlarmBook` keeps every alarm, off too, so that Control Center can switch one while the app is
 closed; the app saves those switches to SQLite (`importSwitches`) before it syncs. Such a switch must
-never be a way out of a morning (`canSwitchOff`).
+never be a way out of a morning (`switchOffRefusal`).
 Widgets use the app's fonts, as symlinks listed in the extension's `Info.plist`, and `Clock`, small
 pictures of the icon's clock that `task generate:icons` draws. Control Center and the one-line Lock
 Screen widget draw only symbols, so they get `clockSymbol`, from `scripts/clock-symbol.ts`.
@@ -216,7 +197,7 @@ The design comes from the app icon: `constants/Colors.ts` holds the palette (dar
 design, not an inverted copy) and `constants/Fonts.ts` the bundled fonts. `Colors.test.ts` checks that
 every text and background pair is readable, so add new pairs there.
 
-- `ClockFace` is the clock from the icon, with four moods. Decoration only: say the same in text.
+- `ClockFace` is the clock from the icon, with its moods. Decoration only: say the same in text.
 - `DoubleVision` is text seen double, and gets sharper as a challenge is solved.
 - `CollapsingHeader` stays over a page and gets smaller as it scrolls: the clock sinks behind it. It
   comes before the page, so that VoiceOver reads it first, and the page only makes its room
@@ -374,8 +355,8 @@ several GB and outlives the worktree.
 Run `pnpm expo prebuild --platform ios` after adding a file to `targets/widgets/` or changing its
 `expo-target.config.js`.
 
-Run only the checks for what changed, as CI does: `lint:swift` and `test:swift` for Swift, `lint:kotlin` for Kotlin,
-and `site:typecheck` and `site:test` for `site/`. The other checks always run.
+Run only the checks for what changed, as CI does: `lint:swift` and `test:swift` for Swift, `lint:kotlin` and
+`test:kotlin` for Kotlin, and `site:typecheck` and `site:test` for `site/`. The other checks always run.
 
 ### MCP Servers (IMPORTANT)
 

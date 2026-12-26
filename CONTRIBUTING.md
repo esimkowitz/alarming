@@ -172,30 +172,13 @@ task release -- --dry-run
 
 ## Project Structure
 
-```
-app/                    # Expo Router screens
-├── (tabs)/             # Tab navigation (alarms, settings with its codes and tags)
-├── alarm/              # Alarm creation and editing
-├── code/               # Adding a code to scan
-└── (session)/          # Shown because of an alarm: ringing, challenges, wake-up check
+- `app/` has the screens, where the path of a file is its route. `app/(session)` has those that are shown
+  because of an alarm.
+- `lib/` has the rules and the data, without React where possible.
+- `packages/expo-alarm/` is the native module that schedules and rings the alarms, in Swift and Kotlin.
+- `targets/widgets/` has the iOS widgets, and `site/` the website.
 
-components/             # Reusable React components
-
-lib/
-├── db/                 # Database schema and initialization
-│   ├── schema.ts       # Drizzle ORM table definitions
-│   └── index.ts        # DB connection setup
-├── stores/             # Zustand state stores
-│   ├── alarms.ts       # Alarm CRUD operations
-│   ├── targets.ts      # Scan target management
-│   ├── settings.ts     # App preferences
-│   └── activeAlarm.ts  # Runtime alarm state
-└── types.ts            # Shared TypeScript types
-
-assets/
-├── sounds/             # Bundled alarm tones
-└── images/             # App icons and splash screens
-```
+[CLAUDE.md](CLAUDE.md) describes how each part works.
 
 ## Database
 
@@ -205,7 +188,8 @@ Schema is defined in [lib/db/schema.ts](lib/db/schema.ts):
 
 - `alarms` — alarm configuration (time, sound, challenge settings, etc.)
 - `scan_targets` — registered QR codes and NFC tags
-- `wake_events` — finished wake-ups, for the streak and history
+- `wake_log` — what each alarm did, for the streak and stats
+- `morning_motion` — what the phone's motion said about a morning (iOS)
 - `settings` — key-value store for app preferences
 
 Migrations in `lib/db/migrations` run automatically on app startup. After changing the schema, run

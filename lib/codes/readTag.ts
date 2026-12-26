@@ -31,7 +31,7 @@ interface ReadTagOptions {
   check: (value: string | null) => string | null;
 }
 
-/** iOS only: `useTagReader` does this on Android. Opens Apple's sheet, and keeps it open until the right tag is held to the phone. Never throws. */
+/** Opens Apple's sheet until the right tag is held to the phone. iOS only, and never throws. */
 export async function readTag({
   message,
   foundMessage,

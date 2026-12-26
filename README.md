@@ -17,6 +17,8 @@ Do one, or line up three:
 - **Scan:** a code on the kettle, the mirror or the front door. Use one you already own, or print one
 - **Memory:** six pairs, one eye open
 - **Tap a tag:** a small NFC sticker in another room
+- **Typing:** a whole sentence, no mistakes
+- **Maze:** find the way out of that, then out of bed
 
 It starts out as blurry as you do. At first you see everything twice, and each right answer pulls the picture together. Lost the code, or no camera? Five sums get you out, so you're never stuck.
 

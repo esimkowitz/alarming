@@ -3,7 +3,6 @@
  * workflow runs it, after someone approves the `production` environment.
  *
  * It talks to App Store Connect directly, with the same API key that uploads the build.
- * Not tested end to end yet: it needs the app's listing finished in App Store Connect.
  *
  * Needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (the key file, base64) and VERSION.
  */

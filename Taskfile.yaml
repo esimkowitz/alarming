@@ -334,7 +334,7 @@ tasks:
     deps:
       - ktlint:download
     cmds:
-      # The native builds of ktlint 2.0.0 crash, so this needs Java. Android Studio brings its own.
+      # With Java, because ktlint's native builds crash at the start. Android Studio brings its own.
       - |
         for java in "$JAVA_HOME/bin/java" java "/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/java"; do
           if "$java" -version >/dev/null 2>&1; then
