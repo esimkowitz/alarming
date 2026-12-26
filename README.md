@@ -7,7 +7,7 @@
 
 Alarming is an alarm clock that wants evidence. Solve a sum, match some pairs, or walk to the kettle and scan it. Then it lets you off.
 
-It's free, for iOS 26.1 or later. [Join the beta](https://alarming.app/beta), or read more at [alarming.app](https://alarming.app). An Android version is in the works.
+It's free, for iOS 26.1 or later. [Join the beta](https://alarming.app/beta), or read more at [alarming.app](https://alarming.app). Android is coming soon.
 
 ## Pick your proof
 
