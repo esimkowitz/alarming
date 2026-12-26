@@ -99,8 +99,9 @@ countdown, or iOS may drop alarms. AlarmKit's own snooze button would skip our r
 The extension cannot link the `ExpoAlarm` pod. A file that both need is linked into `targets/widgets/`
 with a symlink, never copied. Widgets only draw the `WidgetSnapshot` that the engine writes to the App
 Group. `AlarmBook` keeps every alarm, off too, so that Control Center can switch one while the app is
-closed; the app saves those switches to SQLite (`importSwitches`) before it syncs. Such a switch must
-never be a way out of a morning (`switchOffRefusal`).
+closed. What Siri, Shortcuts and Control Center do waits in its `outbox`, and the app saves that to SQLite
+(`importOutside`) before it syncs. Each change there has a revision, which the app confirms, so that one that comes in
+while the app is saving is never lost. A switch must never be a way out of a morning (`switchOffRefusal`).
 Widgets use the app's fonts, as symlinks listed in the extension's `Info.plist`, and `Clock`, small
 pictures of the icon's clock that `task generate:icons` draws. Control Center and the one-line Lock
 Screen widget draw only symbols, so they get `clockSymbol`, from `scripts/clock-symbol.ts`.
@@ -128,6 +129,7 @@ after a restart, an app update, and a change of the clock or time zone.
 
 After a restart, alarms ring before the phone is unlocked for the first time, but the app and its database cannot be
 opened yet. So the receiver, the service and `AlarmActivity` are `directBootAware`, and may only use `AlarmStore`.
+They and the permissions are in the module's own `AndroidManifest.xml`. The config plugin only changes the app's activity.
 The app shows over the lock screen while an alarm needs the user, and never otherwise (`LockScreen`).
 
 Android shows a ringing alarm through its notification, so that needs a permission of its own (`ScreenAccess`). It is
@@ -172,7 +174,8 @@ parseAlarm(dbAlarm); // DB row → runtime Alarm
 serializeAlarm(alarm); // runtime Alarm → DB row
 ```
 
-An alarm's `challenges` is an ordered list; an empty list means no challenge.
+An alarm's `challenges` is an ordered list; an empty list means no challenge. An empty `label` means that nobody named
+it: show `nameOf(alarm)`, never the label.
 
 A challenge must never be a dead end. One that needs a thing or a permission calls `onFallback` with
 the reason when that is missing, and five sums take its place (`useChallengeRun`). `Detour` is the page that offers them. The engine
@@ -200,10 +203,11 @@ every text and background pair is readable, so add new pairs there.
 - `ClockFace` is the clock from the icon, with its moods. Decoration only: say the same in text.
 - `DoubleVision` is text seen double, and gets sharper as a challenge is solved.
 - `CollapsingHeader` stays over a page and gets smaller as it scrolls: the clock sinks behind it. It
-  comes before the page, so that VoiceOver reads it first, and the page only makes its room
-  (`HeaderSpace`). `NextAlarmHeader` is the one over the alarms. Alarms, Mornings, Settings, Codes and
+  comes before the page, so that VoiceOver reads it first, and the page only makes its room.
+  `useCollapsingHeader` gives a page everything for both. `NextAlarmHeader` is the one over the alarms. Alarms, Mornings, Settings, Codes and
   tags, Sound and Licenses have one, each with something the clock wears (`ClockGear`).
 - `useClockAntics` lets the clock look around, wink and answer a tap. Still decoration only.
+- `TextButton` is the less important way on, below a `BigButton`.
 - `BellSwitch` turns an alarm on and off, and is a switch for VoiceOver.
 - `WakeLayout` places the text, clock and buttons of a screen that wakes someone up.
 - `useFrameColors` gives a challenge its own dark background, and `ScanCamera` is the round camera.
