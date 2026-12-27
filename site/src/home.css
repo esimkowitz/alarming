@@ -80,12 +80,6 @@ html body {
 }
 .band h2 {
   font-size: clamp(2.5rem, 5vw, 4rem);
-  text-shadow:
-    calc(var(--blur, 0) * -1px) 1px 0 var(--ghost-red),
-    calc(var(--blur, 0) * 1px) 1px 0 var(--ghost-teal);
-}
-.band h2.sharp {
-  text-shadow: none;
 }
 .band h2 + p {
   max-width: 30em;
@@ -107,9 +101,8 @@ html body {
   font-size: clamp(4rem, 8.6vw, 7.25rem);
   line-height: 1;
   text-wrap: wrap;
-  text-shadow:
-    -0.055em 0.015em 0 var(--ghost-red),
-    0.055em 0.015em 0 var(--ghost-teal);
+  --shift: 0.055em;
+  --drop: 0.015em;
 }
 .hero .lead {
   max-width: 24em;
@@ -120,7 +113,7 @@ html body {
   margin-top: 1rem;
   font-weight: 700;
 }
-.hero .pair > img {
+.hero .pair > .clock {
   width: min(620px, 116%);
   height: auto;
   margin: -10px -40px;
@@ -128,11 +121,11 @@ html body {
 }
 
 .scan {
-  --blur: 4;
+  --shift: 4px;
   background: var(--step-1);
 }
 .choices {
-  --blur: 3;
+  --shift: 3px;
   padding-block: 0;
   background: var(--step-1);
 }
@@ -178,11 +171,11 @@ html body {
   color: var(--tag-text);
 }
 .focus {
-  --blur: 2;
+  --shift: 2px;
   background: var(--step-2);
 }
 .check {
-  --blur: 1;
+  --shift: 1px;
   background: var(--step-3);
 }
 .extras {
@@ -211,7 +204,7 @@ html body {
   background: #0b2a33;
   color: #e3f6f3;
 }
-.private img {
+.private .clock {
   width: min(400px, 90%);
   height: auto;
   justify-self: center;
@@ -229,7 +222,7 @@ html body {
   background: var(--end);
   text-align: center;
 }
-.end img {
+.end .clock {
   width: 240px;
   height: 240px;
   margin-inline: auto;
@@ -323,19 +316,19 @@ html body {
 }
 
 .sums {
-  --ghost: 12px;
+  --shift: 12px;
   background: var(--wake-0);
 }
 .sums[data-solved='1'] {
-  --ghost: 8px;
+  --shift: 8px;
   background: var(--wake-1);
 }
 .sums[data-solved='2'] {
-  --ghost: 4px;
+  --shift: 4px;
   background: var(--wake-2);
 }
 .sums[data-solved='3'] {
-  --ghost: 0px;
+  --shift: 0px;
   background: var(--wake-3);
 }
 .sums .sum {
@@ -350,9 +343,7 @@ html body {
   font: 76px/1.1 var(--display);
   letter-spacing: 0.05em;
   white-space: nowrap;
-  text-shadow:
-    calc(var(--ghost) * -1) calc(var(--ghost) / 4) 0 var(--ghost-red),
-    var(--ghost) calc(var(--ghost) / 4) 0 var(--ghost-teal);
+  --drop: calc(var(--shift) / 4);
 }
 .sums .answer {
   min-width: 150px;
@@ -395,16 +386,14 @@ html body {
   margin: 92px 24px 0;
   font: 64px/0.98 var(--display);
   letter-spacing: 0.02em;
-  text-shadow:
-    -5px 1px 0 var(--ghost-red),
-    5px 1px 0 var(--ghost-teal);
+  --shift: 5px;
 }
 .check-screen .explanation {
   width: 320px;
   margin: 16px 24px 0;
   font-size: 20px;
 }
-.check-screen img {
+.check-screen .clock {
   flex: none;
   margin: 18px 0 0 -65px;
 }
@@ -417,19 +406,17 @@ html body {
 
 @media (prefers-reduced-motion: no-preference) {
   .sums {
-    transition: background 0.5s;
-  }
-  .sums .question {
-    transition: text-shadow 0.5s;
+    transition:
+      background 0.5s,
+      --shift 0.5s;
   }
   .hero h1 {
     animation: focus 1.4s 0.3s ease-out both;
   }
   @keyframes focus {
     from {
-      text-shadow:
-        -0.14em 0.03em 0 var(--ghost-red),
-        0.14em 0.03em 0 var(--ghost-teal);
+      --shift: 0.14em;
+      --drop: 0.03em;
     }
   }
 }

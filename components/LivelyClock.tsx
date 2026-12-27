@@ -3,6 +3,7 @@ import { type ComponentProps, useEffect } from 'react';
 import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
 import { useStore } from 'zustand';
 
+import { stirDelay } from '@/lib/clock/antics';
 import { ClockFace } from './ClockFace';
 import type { ClockAntics } from './useClockAntics';
 
@@ -21,13 +22,10 @@ export function LivelyClock({ antics, mood, ...clock }: LivelyClockProps) {
     if (!isLively) return;
     let timeout: ReturnType<typeof setTimeout>;
     const later = () => {
-      timeout = setTimeout(
-        () => {
-          stir();
-          later();
-        },
-        2500 + Math.random() * 4000
-      );
+      timeout = setTimeout(() => {
+        stir();
+        later();
+      }, stirDelay());
     };
     later();
     return () => clearTimeout(timeout);

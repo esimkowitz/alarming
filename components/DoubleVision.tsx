@@ -4,6 +4,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 
 import Colors from '@/constants/Colors';
 import { displayText } from '@/constants/Fonts';
+import { GHOST_OPACITY } from '@/lib/clock/faces';
 import { useColorScheme } from './useColorScheme';
 
 interface DoubleVisionProps {
@@ -17,7 +18,10 @@ interface DoubleVisionProps {
   accessibilityLabel?: string;
 }
 
-/** Text seen double, like the clock in the app icon. The text itself is always sharp. */
+/**
+ * Text seen double, like the clock in the app icon: red to the left and teal to the right, each
+ * showing through the other. The text itself is always sharp.
+ */
 export function DoubleVision({
   children,
   size,
@@ -26,8 +30,8 @@ export function DoubleVision({
   style,
   accessibilityLabel,
 }: DoubleVisionProps) {
-  const { ghosts } = Colors[useColorScheme()].wake;
   const text = [displayText(size), style];
+  const { ghosts } = Colors[useColorScheme()].wake;
 
   return (
     <View accessible accessibilityRole="header" accessibilityLabel={accessibilityLabel ?? children}>
@@ -60,8 +64,9 @@ function Ghost({
   }, [blur, offset]);
 
   const slide = useAnimatedStyle(() => ({
-    // Exactly behind the text, it would still show around the edges
-    opacity: Math.abs(offset.get()) < 0.5 ? 0 : 1,
+    // Exactly behind the text, it would still show around the edges. On the whole text and not in its
+    // color, or it would be darker where two letters touch.
+    opacity: Math.abs(offset.get()) < 0.5 ? 0 : GHOST_OPACITY,
     transform: [{ translateX: offset.get() }, { translateY: Math.abs(offset.get()) / 4 }],
   }));
 

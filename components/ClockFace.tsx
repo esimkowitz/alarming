@@ -8,17 +8,16 @@ import Animated, {
 import Svg, {
   Circle,
   Defs,
-  Ellipse,
   G,
   Line,
   LinearGradient,
-  Mask,
   Path,
   RadialGradient,
   Rect,
   Stop,
 } from 'react-native-svg';
 
+import { FACE_LINE, FACES, GHOST_OPACITY, handAngles, HANDS, type Mood } from '@/lib/clock/faces';
 import { turnTo } from '@/lib/utils/turn';
 import {
   type Accessory,
@@ -33,8 +32,6 @@ import {
 /** How much of its square stays empty at each side, as a share of the size */
 export const CLOCK_EMPTY = { side: 0.145 };
 
-export type Mood = 'awake' | 'asleep' | 'startled' | 'oneEyeOpen' | 'winking' | 'giggling';
-
 interface ClockFaceProps {
   mood: Mood;
   /** The time its hands show */
@@ -47,7 +44,6 @@ interface ClockFaceProps {
   accessory?: Accessory;
 }
 
-const LINE = '#3F2831';
 const BELL =
   'M-138 0C-138-92-78-146 0-146C78-146 138-92 138 0Q138 26 112 26L-112 26Q-138 26-138 0Z';
 const TICKS = Array.from({ length: 12 }, (_, index) => index);
@@ -83,6 +79,7 @@ export function ClockDrawing({
   // Gradients are looked up by name across everything on screen
   const id = useId();
   const fill = (name: string) => `url(#${id}${name})`;
+  const angles = handAngles(hour, minute);
   /** The face that goes with what he wears, unless he is making one that can be seen with it */
   const isThemed = accessory !== undefined && (mood === 'awake' || coversEyes(accessory));
 
@@ -107,7 +104,12 @@ export function ClockDrawing({
         </LinearGradient>
       </Defs>
 
-      {mood === 'startled' && <Ghosts id={`${id}overlap`} accessory={accessory} />}
+      {mood === 'startled' && (
+        <>
+          <Ghost side={-1} color="#EE4438" accessory={accessory} />
+          <Ghost side={1} color="#1E93A5" accessory={accessory} />
+        </>
+      )}
 
       <Path
         d="M-165 268L-218 352M165 268L218 352"
@@ -167,12 +169,13 @@ export function ClockDrawing({
       {/* No hands on glasses, as they would look to be in front of them */}
       {!(accessory && coversEyes(accessory)) && (
         <>
-          <G stroke="#D93A34" strokeLinecap="round">
-            <Hand angle={minute * 6} length={150} strokeWidth={22} />
-            <Hand angle={(hour % 12) * 30 + minute / 2} length={96} strokeWidth={28} />
+          <G stroke={HANDS.color} strokeLinecap="round">
+            <Hand angle={angles.minute} {...HANDS.minute} />
+            <Hand angle={angles.hour} {...HANDS.hour} />
           </G>
-          <Circle r={21} fill="#D93A34" />
-          <Circle r={8} fill="#FFE08A" />
+          {HANDS.cap.map(({ radius, color }) => (
+            <Circle key={radius} r={radius} fill={color} />
+          ))}
         </>
       )}
       {accessory && <AccessoryGear accessory={accessory} />}
@@ -183,21 +186,15 @@ export function ClockDrawing({
 const AnimatedLine = Animated.createAnimatedComponent(Line);
 
 /** Turns to its new place, or moves there at once with Reduce Motion on. */
-function Hand({
-  angle,
-  length,
-  strokeWidth,
-}: {
-  angle: number;
-  length: number;
-  strokeWidth: number;
-}) {
+function Hand({ angle, length, width }: { angle: number; length: number; width: number }) {
   const target = useRef(angle);
   const current = useSharedValue(angle);
 
   useEffect(() => {
     target.current = turnTo(target.current, angle);
-    current.set(withTiming(target.current, { duration: 600, easing: Easing.inOut(Easing.cubic) }));
+    current.set(
+      withTiming(target.current, { duration: HANDS.turnMs, easing: Easing.inOut(Easing.cubic) })
+    );
   }, [angle, current]);
 
   const tip = useAnimatedProps(() => {
@@ -205,7 +202,7 @@ function Hand({
     return { x2: Math.sin(radians) * length, y2: -Math.cos(radians) * length };
   });
 
-  return <AnimatedLine x1={0} y1={0} strokeWidth={strokeWidth} animatedProps={tip} />;
+  return <AnimatedLine x1={0} y1={0} strokeWidth={width} animatedProps={tip} />;
 }
 
 function Shine({
@@ -227,34 +224,14 @@ function Shine({
   );
 }
 
-/**
- * The icon's two shifted copies: red to the left, teal to the right. Where they cross is painted plum,
- * as see-through red and teal only make grey.
- */
-function Ghosts({ id, accessory }: { id: string; accessory?: Accessory }) {
+/** One of the icon's two shifted copies: red to the left, teal to the right. Each shows through the other. */
+function Ghost({ side, color, accessory }: { side: -1 | 1; color: string; accessory?: Accessory }) {
   return (
-    <>
-      <G opacity={0.7}>
-        <Copy side={-1} color="#EE4438" accessory={accessory} />
-      </G>
-      <G opacity={0.88}>
-        <Copy side={1} color="#1E93A5" accessory={accessory} />
-      </G>
-      {/* The right copy again, only where the left one is */}
-      <Mask id={id} maskUnits="userSpaceOnUse" x={-600} y={-600} width={1200} height={1200}>
-        <Copy side={-1} color="#fff" accessory={accessory} />
-      </Mask>
-      <G mask={`url(#${id})`}>
-        <Copy side={1} color="#7C3263" accessory={accessory} />
-      </G>
-    </>
-  );
-}
-
-/** The outline of the clock and what he wears, in one color and a little to one side */
-function Copy({ side, color, accessory }: { side: -1 | 1; color: string; accessory?: Accessory }) {
-  return (
-    <G transform={`translate(${82 * side} 4) rotate(${5 * side})`} fill={color}>
+    <G
+      transform={`translate(${82 * side} 4) rotate(${5 * side})`}
+      opacity={GHOST_OPACITY}
+      fill={color}
+    >
       <Path
         d="M-165 268L-218 352M165 268L218 352"
         stroke={color}
@@ -284,60 +261,23 @@ function Expression({
   mouth: string;
   gaze?: Gaze;
 }) {
-  const line = (d: string, strokeWidth = 24) => (
-    <Path d={d} fill="none" stroke={LINE} strokeWidth={strokeWidth} strokeLinecap="round" />
+  const face = FACES[mood];
+  return (
+    <>
+      {face.eyes.map((eye) => (
+        <Eye key={eye.x} {...eye} fill={pupil} gaze={mood === 'awake' ? gaze : undefined} />
+      ))}
+      {face.lines.map(({ d, width }) => (
+        <Path
+          key={d}
+          d={d}
+          fill="none"
+          stroke={FACE_LINE}
+          strokeWidth={width}
+          strokeLinecap="round"
+        />
+      ))}
+      {face.mouth && <Path d={face.mouth} fill={mouth} />}
+    </>
   );
-
-  switch (mood) {
-    case 'awake':
-      return (
-        <>
-          <Eye x={-98} fill={pupil} gaze={gaze} />
-          <Eye x={98} fill={pupil} gaze={gaze} />
-          {line('M-150-148Q-98-176-52-150M150-148Q98-176 52-150')}
-          {line('M-70 118Q0 186 70 118', 22)}
-        </>
-      );
-    case 'winking':
-      return (
-        <>
-          <Eye x={-98} fill={pupil} />
-          {line('M38-28Q98-84 158-28')}
-          {line('M-150-148Q-98-176-52-150M52-128Q104-140 150-118')}
-          {line('M-80 112Q10 196 90 104', 22)}
-        </>
-      );
-    case 'giggling':
-      return (
-        <>
-          {line('M-158-28Q-98-84-38-28M38-28Q98-84 158-28')}
-          {line('M-150-152Q-98-182-52-154M150-152Q98-182 52-154')}
-          <Path d="M-86 108Q0 128 86 108Q70 206 0 208Q-70 206-86 108Z" fill={mouth} />
-        </>
-      );
-    case 'asleep':
-      return (
-        <>
-          {line('M-160-34Q-98 22-36-34M160-34Q98 22 36-34')}
-          <Ellipse cy={140} rx={26} ry={20} fill={mouth} />
-        </>
-      );
-    case 'startled':
-      return (
-        <>
-          <Eye x={-98} dx={26} dy={6} fill={pupil} />
-          <Eye x={98} dx={-26} dy={6} fill={pupil} />
-          {line('M-58-170Q-122-170-156-122M58-170Q122-170 156-122')}
-          <Circle cy={146} r={60} fill={mouth} />
-        </>
-      );
-    case 'oneEyeOpen':
-      return (
-        <>
-          <Eye x={98} dx={-14} dy={8} fill={pupil} />
-          {line('M-160-34Q-98 22-36-34M52-170Q112-176 150-128')}
-          {line('M-44 146H44', 22)}
-        </>
-      );
-  }
 }

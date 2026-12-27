@@ -67,6 +67,7 @@ const light = {
     check: '#FFD36B',
     button: INK,
     buttonText: '#FFFFFF',
+    /** The shifted copies of a text, left and right. They are drawn see-through: `GHOST_OPACITY`. */
     ghosts: ['#EE4438', '#1E93A5'],
     /** Number keys, over any of the steps */
     key: 'rgba(255, 255, 255, 0.45)',

@@ -20,6 +20,7 @@ import Animated, {
 
 import Colors, { Brand } from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
+import { GHOST_OPACITY } from '@/lib/clock/faces';
 import {
   isStuck,
   refusalsAfter,
@@ -128,7 +129,10 @@ export function TypingChallenge({
                   style={[
                     styles.sentence,
                     StyleSheet.absoluteFill,
-                    { transform: [{ translateX: index === 0 ? -blur : blur }] },
+                    {
+                      opacity: GHOST_OPACITY,
+                      transform: [{ translateX: index === 0 ? -blur : blur }],
+                    },
                   ]}
                   allowFontScaling={false}
                   accessibilityElementsHidden

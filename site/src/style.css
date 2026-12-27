@@ -24,8 +24,9 @@
   --line: #5fafae;
   --button: #2e1d26;
   --button-text: #fff;
-  --ghost-red: #ee4438;
-  --ghost-teal: #1e93a5;
+  /* The two copies of a text seen double. A test compares them with the app's. */
+  --ghost-left: rgb(238 68 56 / 75%);
+  --ghost-right: rgb(30 147 165 / 75%);
   --display: 'Bagel Fat One', system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
@@ -36,8 +37,20 @@
     --line: #2f6472;
     --button: #ffbe33;
     --button-text: #2e1d26;
-    --ghost-teal: #2fa5b8;
+    --ghost-right: rgb(47 165 184 / 75%);
   }
+}
+
+/* How far the copies of a double text are to the side and down. As lengths, so that they can be animated. */
+@property --shift {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --drop {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 1px;
 }
 
 * {
@@ -64,6 +77,14 @@ svg {
 }
 a {
   color: inherit;
+}
+/* These answer a tap: see clocks.ts */
+svg.lively {
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 :focus-visible {
   outline: 3px solid currentColor;
@@ -198,8 +219,15 @@ p {
   margin-block: 1.5rem 2rem;
   font-size: 1.375rem;
 }
-.night main > img {
+.night main > .clock {
   width: min(440px, 90%);
   height: auto;
   justify-self: center;
+}
+
+/* Text seen double, as on the clock: red to the left and teal to the right, each showing through the other */
+.double {
+  text-shadow:
+    var(--shift) var(--drop) 0 var(--ghost-right),
+    calc(var(--shift) * -1) var(--drop) 0 var(--ghost-left);
 }

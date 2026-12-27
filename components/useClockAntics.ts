@@ -9,22 +9,9 @@ import {
 } from 'react-native-reanimated';
 import { createStore, type StoreApi } from 'zustand';
 
-import type { Mood } from './ClockFace';
+import { GLANCE_MS, nextStir, reactionTo, SHAKE_MS, shakeTurns } from '@/lib/clock/antics';
+import type { Mood } from '@/lib/clock/faces';
 import type { Gaze } from './ClockGear';
-
-/** What he does when tapped, one after the other */
-const REACTIONS: { mood: Mood; ms: number }[] = [
-  { mood: 'winking', ms: 700 },
-  { mood: 'giggling', ms: 900 },
-  { mood: 'startled', ms: 1100 },
-];
-/** Left, right, up and aside, as far as the pupils stay inside the eyes */
-const GLANCES = [
-  { x: -36, y: 0 },
-  { x: 36, y: 0 },
-  { x: 24, y: -30 },
-  { x: -30, y: 22 },
-];
 
 export interface ClockAntics {
   isAwake: boolean;
@@ -49,7 +36,7 @@ export function useClockAntics(isAwake: boolean): ClockAntics {
   const gazeY = useSharedValue(0);
   const gaze = useMemo(() => ({ x: gazeX, y: gazeY }), [gazeX, gazeY]);
   const tilt = useSharedValue(0);
-  const pokes = useRef(0);
+  const taps = useRef(0);
   const faceTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const makeFace = useCallback(
@@ -64,35 +51,27 @@ export function useClockAntics(isAwake: boolean): ClockAntics {
   useEffect(() => () => clearTimeout(faceTimeout.current), []);
 
   const stir = useCallback(() => {
-    if (Math.random() < 0.25) {
-      makeFace('winking', 450);
+    const next = nextStir();
+    if ('wink' in next) {
+      makeFace('winking', next.wink);
       return;
     }
-    const { x, y } = GLANCES[Math.floor(Math.random() * GLANCES.length)];
     const look = (to: number) =>
       withSequence(
-        withTiming(to, { duration: 160 }),
-        withDelay(900, withTiming(0, { duration: 200 }))
+        withTiming(to, { duration: GLANCE_MS.there }),
+        withDelay(GLANCE_MS.stay, withTiming(0, { duration: GLANCE_MS.back }))
       );
-    gazeX.set(look(x));
-    gazeY.set(look(y));
+    gazeX.set(look(next.glance.x));
+    gazeY.set(look(next.glance.y));
   }, [makeFace, gazeX, gazeY]);
 
   const poke = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(console.error);
-    const shake = (angle: number) =>
-      withSequence(
-        ...[-angle, angle, -angle / 2, angle / 2, 0].map((to) => withTiming(to, { duration: 70 }))
-      );
-    // Asleep, he only peeks
-    if (!isAwake) {
-      makeFace('oneEyeOpen', 1500);
-      tilt.set(shake(3));
-      return;
-    }
-    const { mood, ms } = REACTIONS[pokes.current++ % REACTIONS.length];
+    const { mood, ms, shake } = reactionTo(taps.current++, isAwake);
     makeFace(mood, ms);
-    tilt.set(shake(mood === 'winking' ? 4 : 9));
+    tilt.set(
+      withSequence(...shakeTurns(shake).map((to) => withTiming(to, { duration: SHAKE_MS })))
+    );
   }, [isAwake, makeFace, tilt]);
 
   return useMemo(

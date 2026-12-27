@@ -12,6 +12,7 @@ import {
   Stop,
 } from 'react-native-svg';
 
+import { EYE, type EyeAt, FACE_LINE } from '@/lib/clock/faces';
 import { useColorScheme } from './useColorScheme';
 
 /** What the clock wears on the other pages */
@@ -27,7 +28,7 @@ export interface Gaze {
   y: SharedValue<number>;
 }
 
-const LINE = '#3F2831';
+const LINE = FACE_LINE;
 const INK = '#2E1D26';
 const TEAL = '#125461';
 
@@ -57,26 +58,22 @@ const line = (d: string, width: number, color: string = LINE) => (
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-interface EyeProps {
-  x: number;
-  /** Where the pupil is, from the middle of the eye */
-  dx?: number;
-  dy?: number;
+interface EyeProps extends EyeAt {
   /** Of the pupil */
   fill?: string;
   /** Moves the pupil from there */
   gaze?: Gaze;
 }
 
-export function Eye({ x, dx = 0, dy = -14, fill = LINE, gaze }: EyeProps) {
-  const pupil = { x: x + dx, y: -38 + dy, fill };
+export function Eye({ x, dx = 0, dy = EYE.dy, fill = LINE, gaze }: EyeProps) {
+  const pupil = { x: x + dx, y: EYE.y + dy, fill };
   return (
     <>
-      <Circle cx={x} cy={-38} r={84} fill="#fff" />
+      <Circle cx={x} cy={EYE.y} r={EYE.radius} fill="#fff" />
       {gaze ? (
         <LookingPupil {...pupil} gaze={gaze} />
       ) : (
-        <Circle cx={pupil.x} cy={pupil.y} r={38} fill={fill} />
+        <Circle cx={pupil.x} cy={pupil.y} r={EYE.pupil} fill={fill} />
       )}
     </>
   );
@@ -84,7 +81,7 @@ export function Eye({ x, dx = 0, dy = -14, fill = LINE, gaze }: EyeProps) {
 
 function LookingPupil({ x, y, fill, gaze }: { x: number; y: number; fill: string; gaze: Gaze }) {
   const moved = useAnimatedProps(() => ({ cx: x + gaze.x.get(), cy: y + gaze.y.get() }));
-  return <AnimatedCircle r={38} fill={fill} animatedProps={moved} />;
+  return <AnimatedCircle r={EYE.pupil} fill={fill} animatedProps={moved} />;
 }
 
 /** The face that goes with what he wears */
