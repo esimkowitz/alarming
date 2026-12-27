@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import {
+  type LayoutChangeEvent,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Animated, {
   FadeIn,
   FadeOut,
@@ -17,7 +25,17 @@ import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
 import { belowTopEdge } from '@/constants/Layout';
 import type { Mood } from '@/lib/clock/faces';
-import { clockShare, ease, mix, shadowShare, swoop } from '@/lib/utils/collapse';
+import {
+  clockShare,
+  ease,
+  fitted,
+  mix,
+  shadowShare,
+  type ShortLine,
+  shortForm,
+  squeezeShare,
+  swoop,
+} from '@/lib/utils/collapse';
 import { CLOCK_EMPTY } from './ClockFace';
 import type { Accessory } from './ClockGear';
 import { LivelyClock } from './LivelyClock';
@@ -411,28 +429,47 @@ interface HeadlineProps {
   distance: number;
 }
 
+/** The width of a line at full size, and what cutting its units short takes off that */
+interface LineWidth {
+  full: number;
+  cut: number;
+}
+
+/** The lines of the title. Over two lines, a time cuts its units short as they join: "1d 11h". */
 function Headline({ parts, ...line }: HeadlineProps) {
-  const [firstWidth, setFirstWidth] = useState(0);
-  return parts.map((part, index) => (
-    <HeadlineLine
-      key={index}
-      index={index}
-      // There are never more than two parts
-      after={index === 0 ? 0 : firstWidth + WORD_SPACE * line.fontSize}
-      onWidth={index === 0 ? setFirstWidth : undefined}
-      {...line}
-    >
-      {part}
-    </HeadlineLine>
-  ));
+  const [room, setRoom] = useState(0);
+  const [first, setFirst] = useState<LineWidth>({ full: 0, cut: 0 });
+  const short = shortForm(parts);
+
+  return (
+    <View onLayout={(event) => setRoom(event.nativeEvent.layout.width)}>
+      {parts.map((part, index) => (
+        <HeadlineLine
+          // What was measured of a line in one form says nothing of it in the other
+          key={`${index}${short ? 'short' : ''}`}
+          index={index}
+          short={short?.[index]}
+          room={room}
+          first={first}
+          onWidth={index === 0 ? setFirst : undefined}
+          {...line}
+        >
+          {part}
+        </HeadlineLine>
+      ))}
+    </View>
+  );
 }
 
 type HeadlineLineProps = Omit<HeadlineProps, 'parts'> & {
   children: string;
   index: number;
-  /** How far to the right it goes once it shares the first line, at full size */
-  after: number;
-  onWidth?: (width: number) => void;
+  /** The pieces of the line, if its unit gets cut short */
+  short?: ShortLine;
+  /** How wide the title can be */
+  room: number;
+  first: LineWidth;
+  onWidth?: (width: LineWidth) => void;
 };
 
 /** A line that shrinks, and swoops onto the end of the first one, so that they never cross */
@@ -441,38 +478,89 @@ function HeadlineLine({
   color,
   fontSize,
   index,
-  after,
+  short,
+  room,
+  first,
   onWidth,
   lineHeight,
   scrollY,
   distance,
 }: HeadlineLineProps) {
+  // One width for a whole line, or one for each piece of a short one
+  const [widths, setWidths] = useState([0, 0, 0, 0]);
+  const isShort = short !== undefined;
+  const full = widths[0] + widths[1] + widths[2] + widths[3];
+  const space = isShort ? widths[1] : 0;
+  const cut = isShort ? widths[1] + widths[3] : 0;
+  useEffect(() => onWidth?.({ full, cut }), [full, cut, onWidth]);
+
+  const measure = (piece: number) => (event: LayoutChangeEvent) => {
+    const { width } = event.nativeEvent.layout;
+    setWidths((all) => all.map((each, at) => (at === piece ? width : each)));
+  };
+
   const moved = useAnimatedStyle(() => {
     const y = scrollY.get();
+    const squeeze = squeezeShare(y / distance);
     const scale = mix(1, SMALL_HEADLINE, ease(y, 0, distance));
     const { across, up } = swoop(y / distance);
+    // A whole line makes itself fit, by the size of its letters
+    const fit = isShort ? fitted(full, room, squeeze) : 1;
+    const firstFit = isShort ? fitted(first.full, room, squeeze) : 1;
+    const after =
+      index === 0 ? 0 : (first.full - first.cut * squeeze) * firstFit + WORD_SPACE * fontSize;
     return {
       transform: [
         { translateX: after * scale * across },
         { translateY: index * lineHeight * (scale * (1 - up) - 1) },
-        { scale },
+        { scale: scale * fit },
       ],
     };
   });
 
-  return (
-    <Animated.View
-      style={[styles.line, styles.origin, moved]}
-      onLayout={onWidth && ((event) => onWidth(event.nativeEvent.layout.width))}
+  // The first letter of the unit closes up to the count
+  const closedUp = useAnimatedStyle(() => ({
+    transform: [{ translateX: -space * squeezeShare(scrollY.get() / distance) }],
+  }));
+
+  // The rest of it follows, and is gone before the line has finished shortening
+  const dropped = useAnimatedStyle(() => {
+    const squeeze = squeezeShare(scrollY.get() / distance);
+    return {
+      opacity: Math.max(0, 1 - 1.6 * squeeze),
+      transform: [{ translateX: -space * squeeze }],
+    };
+  });
+
+  const text = (content: string) => (
+    <Text
+      style={[displayText(fontSize), { color }]}
+      maxFontSizeMultiplier={HEADLINE_MAX_SCALE}
+      numberOfLines={1}
+      adjustsFontSizeToFit={!isShort}
     >
-      <Text
-        style={[displayText(fontSize), { color }]}
-        maxFontSizeMultiplier={HEADLINE_MAX_SCALE}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-      >
-        {children}
-      </Text>
+      {content}
+    </Text>
+  );
+
+  if (!short) {
+    return (
+      <Animated.View style={[styles.line, styles.origin, moved]} onLayout={measure(0)}>
+        {text(children)}
+      </Animated.View>
+    );
+  }
+
+  return (
+    <Animated.View style={[styles.line, styles.origin, styles.pieces, moved]}>
+      <View onLayout={measure(0)}>{text(short.count)}</View>
+      <View onLayout={measure(1)}>{text(short.space)}</View>
+      <Animated.View style={closedUp} onLayout={measure(2)}>
+        {text(short.initial)}
+      </Animated.View>
+      <Animated.View style={dropped} onLayout={measure(3)}>
+        {text(short.rest)}
+      </Animated.View>
     </Animated.View>
   );
 }
@@ -508,6 +596,9 @@ const styles = StyleSheet.create({
   },
   line: {
     alignSelf: 'flex-start',
+  },
+  pieces: {
+    flexDirection: 'row',
   },
   intro: {
     fontFamily: Fonts.semibold,
