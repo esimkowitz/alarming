@@ -7,9 +7,8 @@ export type Mood =
   | 'oneEyeOpen'
   | 'winking'
   | 'giggling'
-  // For when nothing is set. The first four are awake, winking, giggling and startled, but sad.
+  // For when nothing is set
   | 'upset'
-  | 'brave'
   | 'sobbing'
   | 'dismayed'
   | 'hopeful'
@@ -93,14 +92,6 @@ export const FACES: Record<Mood, Face> = {
     ],
     lines: [SAD_BROWS, { d: 'M-70 172Q0 104 70 172', width: 22 }],
     looksAround: true,
-  },
-  brave: {
-    eyes: [{ x: -98 }],
-    lines: [
-      { d: 'M38-28Q98-84 158-28', width: 24 },
-      { d: 'M-160-134Q-108-150-56-190M56-176Q108-138 160-124', width: 24 },
-      { d: 'M-62 146Q14 176 74 124', width: 22 },
-    ],
   },
   sobbing: {
     eyes: [],

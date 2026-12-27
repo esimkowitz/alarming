@@ -69,19 +69,17 @@ export const TEMPERS = {
   },
   upset: {
     reactions: [
-      { mood: 'brave', ms: 700, shake: 4 },
       { mood: 'sobbing', ms: 900, shake: 9 },
       { mood: 'dismayed', ms: 1100, shake: 9 },
-      { mood: 'hopeful', ms: 1300, shake: 4 },
       // Up at you, then down at the add button
       { mood: 'pleading', ms: 1800, shake: 3, look: { x: 12, y: 58 } },
+      // His only smile, so it comes last
+      { mood: 'hopeful', ms: 1300, shake: 4 },
     ],
-    // Left, right, at the add button and at his feet. His pupils are already low.
+    // At his feet, and a little up. Never aside, which looks curious and not sad.
     glances: [
-      { x: -30, y: 4 },
-      { x: 30, y: 4 },
-      { x: 28, y: 14 },
-      { x: 0, y: 16 },
+      { x: 0, y: 26 },
+      { x: 0, y: -16 },
     ],
     winks: 0,
   },

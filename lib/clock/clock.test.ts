@@ -83,19 +83,22 @@ test('leaving stops the face, and he can stir again later', () => {
   expect(body.look).toHaveBeenCalledTimes(1);
 });
 
-test('upset, he has faces of his own, and looks down only while he pleads', () => {
+test('upset, he has faces of his own, and looks around only as he pleads', () => {
   const { body, antics } = clock('upset');
-  const faces = Array.from({ length: 5 }, () => {
+  const faces = Array.from({ length: 4 }, () => {
     antics.poke(true);
     return [body.makeFace.mock.lastCall[0], body.look.mock.calls.length];
   });
   expect(faces).toEqual([
-    ['brave', 0],
     ['sobbing', 0],
     ['dismayed', 0],
-    ['hopeful', 0],
     ['pleading', 1],
+    ['hopeful', 1],
   ]);
+});
+
+test('upset, he never looks aside on his own', () => {
+  expect(TEMPERS.upset.glances.map(({ x }) => x)).toEqual([0, 0]);
 });
 
 test('a face lasts until he has looked back', () => {
