@@ -9,7 +9,7 @@ import { useMorningsStore } from '../stores/mornings';
 import { useSettingsStore } from '../stores/settings';
 import { followTimeZone } from '../utils/timeZone';
 import { sendNewAlarmTemplate } from './alarms';
-import { moveFor } from './alarmScreen';
+import { follow } from './alarmScreen';
 import { refreshAlarms } from './refresh';
 
 /**
@@ -32,17 +32,7 @@ export function useAlarmRouting(ready: boolean): void {
   const show = useEffectEvent((session: AlarmSession | null) => {
     useActiveAlarmStore.setState({ session });
 
-    const move = moveFor(session, goingTo.current ?? pathname);
-    if (!move) return;
-    if (move.how === 'leave') {
-      goingTo.current = '/';
-      // Return to wherever the alarm interrupted, such as an unsaved alarm
-      if (router.canGoBack()) router.back();
-      else router.replace('/');
-    } else {
-      goingTo.current = move.pathname;
-      router[move.how](move.href);
-    }
+    goingTo.current = follow(router, session, pathname, goingTo.current);
   });
 
   const refresh = useEffectEvent(() => refreshAlarms(show));
