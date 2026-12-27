@@ -2,18 +2,18 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import Colors from '@/constants/Colors';
-import { createAntics, GLANCES, type Step } from './antics';
+import { createAntics, type Step, TEMPERS } from './antics';
 import { GHOST_OPACITY } from './drawing';
-import { EYE, FACES, handAngles } from './faces';
+import { EYE, FACES, handAngles, type Mood } from './faces';
 
 /** A clock that only remembers what he was told to do */
-function clock() {
+function clock(temper?: keyof typeof TEMPERS) {
   const body = {
     makeFace: jest.fn(),
     tilt: jest.fn<void, [Step[]]>(),
     look: jest.fn<void, [{ x: number; y: number }, Step[]]>(),
   };
-  return { body, antics: createAntics(body) };
+  return { body, antics: createAntics(body, temper) };
 }
 
 beforeEach(() => jest.useFakeTimers());
@@ -83,12 +83,60 @@ test('leaving stops the face, and he can stir again later', () => {
   expect(body.look).toHaveBeenCalledTimes(1);
 });
 
-test('pupils stay inside the eyes', () => {
-  const room = EYE.radius - EYE.pupil;
-  for (const { x, y } of GLANCES) expect(Math.hypot(x, y + EYE.dy)).toBeLessThanOrEqual(room + 5);
-  for (const { eyes } of Object.values(FACES)) {
-    for (const { dx = 0, dy = EYE.dy } of eyes) expect(Math.hypot(dx, dy)).toBeLessThan(room);
+test('upset, he has faces of his own, and looks down only while he pleads', () => {
+  const { body, antics } = clock('upset');
+  const faces = Array.from({ length: 5 }, () => {
+    antics.poke(true);
+    return [body.makeFace.mock.lastCall[0], body.look.mock.calls.length];
+  });
+  expect(faces).toEqual([
+    ['brave', 0],
+    ['sobbing', 0],
+    ['dismayed', 0],
+    ['hopeful', 0],
+    ['pleading', 1],
+  ]);
+});
+
+test('a face lasts until he has looked back', () => {
+  for (const { reactions } of Object.values(TEMPERS)) {
+    reactions.forEach((reaction, index) => {
+      if (!('look' in reaction)) return;
+      expect(FACES[reaction.mood].looksAround).toBe(true);
+      const { body, antics } = clock('upset');
+      for (let taps = 0; taps <= index; taps++) antics.poke(true);
+      const steps = body.look.mock.lastCall![1];
+      expect(steps.reduce((sum, { ms }) => sum + ms, 0)).toBeLessThan(reaction.ms);
+    });
   }
+});
+
+describe('pupils stay inside the eyes', () => {
+  /** They may go a little over the edge, which nobody can see */
+  const room = EYE.radius - EYE.pupil + 5;
+  const farthest = (mood: Mood, by = { x: 0, y: 0 }) =>
+    Math.max(
+      0,
+      ...FACES[mood].eyes.map(({ dx = 0, dy = EYE.dy }) => Math.hypot(dx + by.x, dy + by.y))
+    );
+
+  test.each(Object.keys(FACES) as Mood[])('%s', (mood) => {
+    expect(farthest(mood)).toBeLessThanOrEqual(room);
+  });
+
+  test.each([
+    ['cheerful', 'awake'],
+    ['upset', 'upset'],
+  ] as const)('looking around while %s', (temper, mood) => {
+    for (const glance of TEMPERS[temper].glances) {
+      expect(farthest(mood, glance)).toBeLessThanOrEqual(room);
+    }
+    for (const reaction of TEMPERS[temper].reactions) {
+      if ('look' in reaction) {
+        expect(farthest(reaction.mood, reaction.look)).toBeLessThanOrEqual(room);
+      }
+    }
+  });
 });
 
 test('the hands show the time', () => {

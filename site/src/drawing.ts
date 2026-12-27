@@ -75,8 +75,7 @@ export function clockSvg({ id, mood, size, isLively, label }: Drawing): string {
     `<svg id="${id}" class="clock${isLively ? ' lively' : ''}" data-mood="${mood}" ${meaning}`,
     ` width="${size}" height="${size}" viewBox="${VIEW_BOX}">`,
     toSvg([paints(id)]),
-    // Only startled he is seen double
-    `<g class="ghosts"${mood === 'startled' ? '' : ' style="display: none"'}>${toSvg(ghosts)}</g>`,
+    `<g class="ghosts"${FACES[mood].isDouble ? '' : ' style="display: none"'}>${toSvg(ghosts)}</g>`,
     toSvg(body(id)),
     `<g class="face">${faceSvg(mood, id)}</g>`,
     toSvg([hand('minute'), hand('hour'), ...cap]),

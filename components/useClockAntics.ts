@@ -9,7 +9,7 @@ import {
 } from 'react-native-reanimated';
 import { createStore, type StoreApi } from 'zustand';
 
-import { createAntics, type Step, STEP_PACE } from '@/lib/clock/antics';
+import { createAntics, type Step, STEP_PACE, type TEMPERS } from '@/lib/clock/antics';
 import type { Mood } from '@/lib/clock/faces';
 import type { Gaze } from './ClockGear';
 
@@ -30,7 +30,10 @@ export interface ClockAntics {
 }
 
 /** What the clock of a page does, for `LivelyClock` and for what is tapped to reach him. */
-export function useClockAntics(isAwake: boolean): ClockAntics {
+export function useClockAntics(
+  isAwake: boolean,
+  temper: keyof typeof TEMPERS = 'cheerful'
+): ClockAntics {
   const [face] = useState(() => createStore<Mood | null>()(() => null));
   const gazeX = useSharedValue(0);
   const gazeY = useSharedValue(0);
@@ -39,15 +42,22 @@ export function useClockAntics(isAwake: boolean): ClockAntics {
 
   const antics = useMemo(
     () =>
-      createAntics({
-        makeFace: (mood) => face.setState(mood, true),
-        tilt: (steps) => tilt.set(play(steps)),
-        look: (there, steps) => {
-          gazeX.set(play(steps, there.x));
-          gazeY.set(play(steps, there.y));
+      createAntics(
+        {
+          makeFace: (mood) => {
+            face.setState(mood, true);
+            gazeX.set(0);
+            gazeY.set(0);
+          },
+          tilt: (steps) => tilt.set(play(steps)),
+          look: (by, steps) => {
+            gazeX.set(play(steps, by.x));
+            gazeY.set(play(steps, by.y));
+          },
         },
-      }),
-    [face, tilt, gazeX, gazeY]
+        temper
+      ),
+    [face, tilt, gazeX, gazeY, temper]
   );
   useEffect(() => antics.leave, [antics]);
 

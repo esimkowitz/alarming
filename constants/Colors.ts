@@ -46,6 +46,8 @@ const light = {
   chosen: { background: '#FFD36B', text: INK },
   /** Marks and slider tracks that are not filled */
   unfilled: '#5E8D92',
+  /** Under a closed header, so that what is cut off there is seen to be behind it */
+  headerShadow: '0 6px 16px rgba(46, 29, 38, 0.26)',
 
   /** The bar with the tabs on Android. On iPhone it is glass and takes its color from the page. */
   androidTabs: {
@@ -107,6 +109,8 @@ const dark: typeof light = {
   ],
   chosen: { background: '#85580F', text: '#FFF1CC' },
   unfilled: '#7FB0B6',
+  // A shadow barely shows on a dark page, so a fine light line marks the edge too
+  headerShadow: '0 8px 18px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(227, 246, 243, 0.16)',
 
   androidTabs: {
     background: '#12333D',

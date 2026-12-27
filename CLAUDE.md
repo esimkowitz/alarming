@@ -208,7 +208,8 @@ every text and background pair is readable, so add new pairs there.
   comes before the page, so that VoiceOver reads it first, and the page only makes its room.
   `useCollapsingHeader` gives a page everything for both. `NextAlarmHeader` is the one over the alarms. Alarms, Mornings, Settings, Codes and
   tags, Sound and Licenses have one, each with something the clock wears (`ClockGear`).
-- `useClockAntics` lets the clock look around, wink and answer a tap. Still decoration only.
+- `useClockAntics` lets the clock look around, wink and answer a tap. While no alarm is set he is upset, with faces of
+  his own. Still decoration only.
 - The clock is plain data in `lib/clock/`, which the website uses too, so nothing there may import React or `@/`.
   `drawing.ts` and `faces.ts` are what he looks like, and `antics.ts` decides what he does and how each movement goes.
   The app and the website only carry that out, each as a `ClockBody`. The app icon is artwork of its own.

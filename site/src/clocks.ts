@@ -60,19 +60,22 @@ export class Clock implements ClockBody {
   makeFace(mood: Mood | null) {
     this.mood = mood ?? this.usual;
     this.part('face').innerHTML = faceSvg(this.mood, this.svg.id);
-    this.part('ghosts').style.display = this.mood === 'startled' ? '' : 'none';
+    this.part('ghosts').style.display = FACES[this.mood].isDouble ? '' : 'none';
   }
 
   tilt(steps: Step[]) {
     if (!calm.matches) play(this.svg, steps, (angle) => `rotate(${angle}deg)`);
   }
 
-  look(there: { x: number; y: number }, steps: Step[]) {
+  look(by: { x: number; y: number }, steps: Step[]) {
+    if (calm.matches) return;
     const pupils = this.svg.querySelectorAll('.pupil');
-    FACES[this.mood].eyes.forEach(({ dx = 0, dy = EYE.dy }, index) => {
-      // Not every face looks straight ahead, but `there` is from where one that does has its pupils
-      const x = there.x - dx;
-      const y = there.y + EYE.dy - dy;
+    const { eyes, looksAround } = FACES[this.mood];
+    eyes.forEach(({ dx = 0, dy = EYE.dy }, index) => {
+      // Here he also looks around with the others. Their pupils are off to a side, and could leave the
+      // eyes from there, so they go where those of an awake face would.
+      const x = looksAround ? by.x : by.x - dx;
+      const y = looksAround ? by.y : by.y + EYE.dy - dy;
       play(pupils[index], steps, (part) => `translate(${x * part}px, ${y * part}px)`);
     });
   }

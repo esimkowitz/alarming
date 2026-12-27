@@ -17,6 +17,7 @@ import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
 import { belowTopEdge } from '@/constants/Layout';
 import type { Mood } from '@/lib/clock/faces';
+import { clockShare, ease, mix, shadowShare, swoop } from '@/lib/utils/collapse';
 import { CLOCK_EMPTY } from './ClockFace';
 import type { Accessory } from './ClockGear';
 import { LivelyClock } from './LivelyClock';
@@ -49,18 +50,6 @@ const PEEK_SHARE = 0.57;
 const BESIDE_BACK = 48;
 /** The room a button at the top right of the screen takes from the small clock */
 const BUTTON_ROOM = 60;
-
-const mix = (from: number, to: number, share: number) => {
-  'worklet';
-  return from + (to - from) * share;
-};
-
-/** How far along the way from one point to another, from 0 to 1, starting and ending gently */
-const ease = (value: number, start: number, end: number) => {
-  'worklet';
-  const share = Math.min(1, Math.max(0, (value - start) / (end - start)));
-  return share * share * (3 - 2 * share);
-};
 
 export interface HeaderShape {
   /** The page has the stack's header over it, with its back button */
@@ -312,7 +301,7 @@ export function CollapsingHeader({
 
   // Scaled around its center, so the move is between the two centers
   const clock = useAnimatedStyle(() => {
-    const share = ease(scrollY.get(), 0, distance);
+    const share = clockShare(scrollY.get() / distance);
     const newSize = mix(size, smallSize, share);
     return {
       transform: [
@@ -343,64 +332,73 @@ export function CollapsingHeader({
     return { transform: [{ translateY: -lifted * share }] };
   });
 
+  const shadow = useAnimatedStyle(() => ({ opacity: shadowShare(scrollY.get() / distance) }));
+
   return (
-    <Animated.View
-      style={[styles.header, { backgroundColor: colors.background }, frame]}
-      pointerEvents="box-none"
-    >
-      <Animated.View style={[styles.contents, contents]} pointerEvents="none">
-        <Animated.View style={[styles.clock, { top, right }, clock]}>
-          <LivelyClock
-            antics={antics}
-            mood={mood}
-            accessory={accessory}
-            hour={shown.getHours()}
-            minute={shown.getMinutes()}
-            size={size}
-          />
-        </Animated.View>
-        <Animated.View style={[styles.contents, text]}>
-          {/* Not when the page opens, only when the text is about something else */}
-          <LayoutAnimationConfig skipEntering>
-            <Animated.View
-              key={changeKey}
-              entering={FadeIn.duration(250).delay(150)}
-              exiting={FadeOut.duration(150)}
-              accessible
-              accessibilityRole="header"
-              accessibilityLabel={[intro, title.join(' ')].filter(Boolean).join(' ')}
-              style={[styles.text, { top: textTop }]}
-            >
-              {intro !== undefined && (
-                <Animated.View style={[styles.origin, introStyle]}>
-                  <Text
-                    style={[styles.intro, { color: colors.text }]}
-                    maxFontSizeMultiplier={INTRO_MAX_SCALE}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                  >
-                    {intro}
-                  </Text>
+    <>
+      <Animated.View
+        style={[styles.header, { backgroundColor: colors.background }, frame]}
+        pointerEvents="box-none"
+      >
+        <Animated.View style={[styles.contents, contents]} pointerEvents="none">
+          <Animated.View style={[styles.clock, { top, right }, clock]}>
+            <LivelyClock
+              antics={antics}
+              mood={mood}
+              accessory={accessory}
+              hour={shown.getHours()}
+              minute={shown.getMinutes()}
+              size={size}
+            />
+          </Animated.View>
+          <Animated.View style={[styles.contents, text]}>
+            {/* Not when the page opens, only when the text is about something else */}
+            <LayoutAnimationConfig skipEntering>
+              <Animated.View
+                key={changeKey}
+                entering={FadeIn.duration(250).delay(150)}
+                exiting={FadeOut.duration(150)}
+                accessible
+                accessibilityRole="header"
+                accessibilityLabel={[intro, title.join(' ')].filter(Boolean).join(' ')}
+                style={[styles.text, { top: textTop }]}
+              >
+                {intro !== undefined && (
+                  <Animated.View style={[styles.origin, introStyle]}>
+                    <Text
+                      style={[styles.intro, { color: colors.text }]}
+                      maxFontSizeMultiplier={INTRO_MAX_SCALE}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                    >
+                      {intro}
+                    </Text>
+                  </Animated.View>
+                )}
+                <Animated.View style={[styles.headlineBox, headlineBox]}>
+                  <Headline
+                    parts={title}
+                    color={colors.text}
+                    fontSize={titleSize}
+                    lineHeight={headline.lineHeight * headlineScale}
+                    scrollY={scrollY}
+                    distance={distance}
+                  />
                 </Animated.View>
-              )}
-              <Animated.View style={[styles.headlineBox, headlineBox]}>
-                <Headline
-                  parts={title}
-                  color={colors.text}
-                  fontSize={titleSize}
-                  lineHeight={headline.lineHeight * headlineScale}
-                  scrollY={scrollY}
-                  distance={distance}
-                />
               </Animated.View>
-            </Animated.View>
-          </LayoutAnimationConfig>
+            </LayoutAnimationConfig>
+          </Animated.View>
         </Animated.View>
+        {isCollapsed && (
+          <ClockTarget size={smallSize} top={smallTop} right={smallRight} onPress={antics.poke} />
+        )}
       </Animated.View>
-      {isCollapsed && (
-        <ClockTarget size={smallSize} top={smallTop} right={smallRight} onPress={antics.poke} />
-      )}
-    </Animated.View>
+      {/* Of its own, as the header cuts off what is in it, and so that only the shadow fades in */}
+      <Animated.View
+        style={[styles.header, { boxShadow: colors.headerShadow }, frame, shadow]}
+        pointerEvents="none"
+      />
+    </>
   );
 }
 
@@ -437,7 +435,7 @@ type HeadlineLineProps = Omit<HeadlineProps, 'parts'> & {
   onWidth?: (width: number) => void;
 };
 
-/** A line that shrinks, and moves right and then up onto the first one, so that they never cross */
+/** A line that shrinks, and swoops onto the end of the first one, so that they never cross */
 function HeadlineLine({
   children,
   color,
@@ -452,10 +450,10 @@ function HeadlineLine({
   const moved = useAnimatedStyle(() => {
     const y = scrollY.get();
     const scale = mix(1, SMALL_HEADLINE, ease(y, 0, distance));
-    const up = ease(y, distance / 2, distance);
+    const { across, up } = swoop(y / distance);
     return {
       transform: [
-        { translateX: after * scale * ease(y, 0, distance / 2) },
+        { translateX: after * scale * across },
         { translateY: index * lineHeight * (scale * (1 - up) - 1) },
         { scale },
       ],

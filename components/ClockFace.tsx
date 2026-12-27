@@ -57,7 +57,7 @@ interface ClockFaceProps {
   hour: number;
   minute: number;
   size: number;
-  /** Moves the pupils of an awake face */
+  /** Moves the pupils of a face that looks around */
   gaze?: Gaze;
   /** What he wears. With it, a `mood` other than awake is one he makes for a moment. */
   accessory?: Accessory;
@@ -100,7 +100,7 @@ export function ClockDrawing({
   return (
     <>
       {draw([paints(id)])}
-      {mood === 'startled' &&
+      {FACES[mood].isDouble &&
         GHOSTS.map((ghost) => (
           <G key={ghost.fill} {...ghost}>
             {draw(outline(ghost.fill))}
@@ -118,7 +118,7 @@ export function ClockDrawing({
               key={eye.x}
               {...eye}
               fill={`url(#${id}pupil)`}
-              gaze={mood === 'awake' ? gaze : undefined}
+              gaze={FACES[mood].looksAround ? gaze : undefined}
             />
           ))}
           {draw(expression(mood, id))}
