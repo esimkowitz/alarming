@@ -1,4 +1,4 @@
-import { clockShare, shadowShare, swoop } from './collapse';
+import { clockShare, fitted, shadowShare, shortForm, squeezeShare, swoop } from './collapse';
 
 /** From open to closed, in small steps */
 const SHARES = Array.from({ length: 101 }, (_, step) => step / 100);
@@ -41,4 +41,41 @@ test('the shadow comes as the header closes', () => {
   expect(shadowShare(0.5)).toBe(0);
   expect(shadowShare(0.8)).toBeGreaterThan(0);
   expect(shadowShare(1)).toBe(1);
+});
+
+test('a time joining onto one line has its units cut to a letter', () => {
+  expect(shortForm(['1\u00a0day', '11\u00a0hours'])).toEqual([
+    { count: '1', space: '\u00a0', initial: 'd', rest: 'ay' },
+    { count: '11', space: '\u00a0', initial: 'h', rest: 'ours' },
+  ]);
+  expect(shortForm(['23\u00a0hours', '59\u00a0min'])?.[1]).toEqual({
+    count: '59',
+    space: '\u00a0',
+    initial: 'm',
+    rest: 'in',
+  });
+});
+
+test('other titles keep their words', () => {
+  expect(shortForm(['less than', 'a minute'])).toBeNull();
+  expect(shortForm(['No mornings', 'yet'])).toBeNull();
+  expect(shortForm(['Codes and', 'tags'])).toBeNull();
+  // One line has nothing to join, so it has no need to get shorter
+  expect(shortForm(['11\u00a0hours'])).toBeNull();
+});
+
+test('the units are gone before the second line reaches the first', () => {
+  expect(squeezeShare(0)).toBe(0);
+  for (const share of SHARES) {
+    if (swoop(share).up > 0.25) expect(squeezeShare(share)).toBe(1);
+  }
+});
+
+test('a line too wide for its room is drawn smaller until it has squeezed', () => {
+  expect(fitted(250, 200, 0)).toBe(0.8);
+  expect(fitted(250, 200, 0.5)).toBe(0.9);
+  expect(fitted(250, 200, 1)).toBe(1);
+  expect(fitted(150, 200, 0)).toBe(1);
+  // Before it has been measured
+  expect(fitted(0, 0, 0)).toBe(1);
 });

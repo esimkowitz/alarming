@@ -5,6 +5,8 @@
 
 /** Of the way to closed, when the clock has its small size and place */
 const CLOCK_ARRIVES = 0.65;
+/** Of the way to closed, when a time's units are down to a letter */
+const UNITS_ARE_SHORT = 0.55;
 /** Of the way to closed, when the shadow starts to show */
 const SHADOW_STARTS = 0.55;
 
@@ -30,6 +32,42 @@ export const swoop = (share: number) => {
   const along = Math.min(1, Math.max(0, share));
   return { across: 1 - (1 - along) ** 3, up: along ** 3 };
 };
+
+/** How far the units of a time have been cut to a letter, before the lines meet */
+export const squeezeShare = (share: number) => {
+  'worklet';
+  return ease(share, 0, UNITS_ARE_SHORT);
+};
+
+/**
+ * The scale of a line too wide for its room. It grows back to full size as the line gets shorter.
+ * Both widths are 0 until measured.
+ */
+export const fitted = (width: number, room: number, squeeze: number) => {
+  'worklet';
+  return room > 0 && width > room ? mix(room / width, 1, squeeze) : 1;
+};
+
+/** A count and its unit, with a no-break space between: "11 hours", "59 min" */
+const WAIT = /^(\d+)(\u00a0)([dhm])(ays?|ours?|in)$/;
+
+/** A line of a time, cut where it gets short: `space` and `rest` go, to leave "11h" */
+export interface ShortLine {
+  count: string;
+  space: string;
+  initial: string;
+  rest: string;
+}
+
+/**
+ * How a title of two lines gets short as they join, if it is a time. Null for one that keeps its
+ * words.
+ */
+export function shortForm(title: string[]): ShortLine[] | null {
+  const lines = title.map((line) => WAIT.exec(line));
+  if (lines.length < 2 || !lines.every((line) => line !== null)) return null;
+  return lines.map(([, count, space, initial, rest]) => ({ count, space, initial, rest }));
+}
 
 /** The clock shrinks ahead of the text, to be out of the second line's way */
 export const clockShare = (share: number) => {
