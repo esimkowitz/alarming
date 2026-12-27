@@ -111,10 +111,11 @@ An app can neither read the alarm volume nor play at it, so previews of sounds u
 alarm" rings a real alarm for that reason. The engine keeps it out of `records`, so it opens no screen and is
 not in the wake log.
 
-Swiping a ringing alarm out of the Dynamic Island makes iOS leave an empty Live Activity there, which the app
-cannot see or end. `StuckActivity` clears it the next time the app is opened between mornings (`isIdle`): it starts an
-unseen Live Activity with the highest score, then rings a silent alarm and stops it at once. Only the start needs the
-app on screen, as most people leave within seconds. Never do it during a countdown, which it would push out.
+When a ringing alarm ends, iOS can leave an empty Live Activity in the Dynamic Island, which the app cannot see or
+end. `StuckActivity` clears it the next time the app is on screen, also during a challenge or a snooze: it starts a Live
+Activity with the highest score, then rings a silent alarm and stops it at once. Only the start needs the app on screen.
+That works only if the empty one is alone there, so the next ring is set for a time meanwhile, not as a countdown
+(`isClearing`). Ours shows the countdown until the real one is back.
 
 Always schedule the next ring before silencing the current one, so a failure never leaves an alarm
 silent. Every ring also has a backup a minute later, because locking an unlocked phone cuts an alarm's

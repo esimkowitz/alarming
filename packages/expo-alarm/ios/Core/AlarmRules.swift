@@ -135,20 +135,34 @@ struct AlarmRules {
             + [.silence(record.mainID)] + previous + log
     }
 
-    // MARK: - Between mornings
+    // MARK: - Silent rings
 
     /// How close to the next alarm the engine still rings one of its own.
     static let idleMargin: TimeInterval = 30
+    /// The same while something counts down. Shorter, as an alarm returns so soon after leaving the app.
+    static let countdownMargin: TimeInterval = 5
 
-    /// Whether every alarm is answered and none is about to ring, so that the engine may ring a silent one.
-    func isIdle(_ records: [AlarmRecord]) -> Bool {
+    /// Whether nothing rings or is about to, so that the engine may ring a silent alarm.
+    func canRingSilently(_ records: [AlarmRecord]) -> Bool {
         records.allSatisfy { record in
             if record.phase == .finished { return true }
-            guard record.phase == .idle else { return false }
+            guard record.phase == .idle else {
+                return record.followUp.map { $0.at > now + Self.countdownMargin } ?? false
+            }
             if let last = rings(of: record, until: now).last, now < last + Self.unansweredAfter { return false }
             guard let next = nextDue(record.plan, after: now) else { return true }
             return next > now + Self.idleMargin
         }
+    }
+
+    /// Sets the next ring again for the same moment, for the engine to show or hide its countdown.
+    func resetCountdown(_ record: inout AlarmRecord) -> [AlarmEffect] {
+        guard record.phase != .idle, record.phase != .finished, let pending = record.followUp,
+            pending.at > now + 1
+        else { return [] }
+        let previous = cancelPending(record)
+        let time = pending.at.timeIntervalSince(now)
+        return ringAgain(&record, in: time, fadesIn: time > Self.returnTime) + previous
     }
 
     // MARK: - Setting alarms
@@ -512,7 +526,7 @@ struct AlarmRules {
         return plan.hasChallenge ? .startChallenge : .none
     }
 
-    private func nextButton(_ record: AlarmRecord) -> SecondButton {
+    func nextButton(_ record: AlarmRecord) -> SecondButton {
         if record.isChecking { return .wakeCheck }
         if record.phase != .challenge, record.snoozesUsed < record.plan.maxSnoozes { return .snooze }
         return record.challengeCount > 0 ? .startChallenge : .none

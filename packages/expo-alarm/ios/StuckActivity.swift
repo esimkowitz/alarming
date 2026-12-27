@@ -11,9 +11,19 @@ import UIKit
 /// Activity with a higher score, which can be ended as usual. It is started first and waits in line, because
 /// that needs the app on screen. The rest goes on if the app is left, which most people do within seconds.
 ///
+/// Our alarm only takes the place of the empty one if that is alone. So ours must not start before iOS has left
+/// it there, and no countdown may have a Live Activity meanwhile (`isClearing`). Ours shows the same.
+///
 /// AlarmKit has no setting to turn off vibration.
 @MainActor
 final class StuckActivity {
+    /// What an alarm counts down to, and the title it has there.
+    struct Countdown {
+        var title: LocalizedStringResource
+        var date: Date
+    }
+
+    private typealias LiveActivity = Activity<AlarmAttributes<AlarmDetails>>
     private enum Failure: Error { case neverRang }
 
     /// Our silent alarm, while there is one.
@@ -22,57 +32,72 @@ final class StuckActivity {
     private let manager = AlarmManager.shared
     private let sounds: SoundLibrary
     private var hasRung = false
+    /// Waits in line for the place of the empty one.
+    private var activity: LiveActivity?
     private var work: Task<Void, Never>?
+    /// While true, an alarm must be set for a time, not as a countdown.
+    private(set) var isClearing = false
 
     init(sounds: SoundLibrary) {
         self.sounds = sounds
         // Ours is still there if the app was quit before it could end it
         Task {
-            for activity in Activity<AlarmAttributes<AlarmDetails>>.activities {
-                guard case .paused = activity.content.state.mode else { continue }
-                await activity.end(nil, dismissalPolicy: .immediate)
+            for activity in LiveActivity.activities where activity.attributes.metadata?.alarmId == Self.noAlarm {
+                if activity.id != self.activity?.id { await activity.end(nil, dismissalPolicy: .immediate) }
             }
         }
     }
 
-    /// - Parameter date: When to begin. iOS leaves it more than a second after the swipe.
+    /// Call it with the app on screen.
+    ///
+    /// - Parameter date: When to begin. iOS leaves it more than a second after the alarm has ended.
+    /// - Parameter countdown: What to show meanwhile. Nil shows nothing.
     /// - Parameter isAllowed: Asked right before anything is set, as an alarm may have come in between.
+    /// - Parameter resetCountdowns: Sets every countdown again, as `isClearing` has changed.
     /// - Parameter onRing: Our alarm has rung, and may have vibrated.
     /// - Parameter onDone: The Dynamic Island is clear.
     func clear(
-        from date: Date, ifAllowed isAllowed: @escaping () -> Bool, onRing: @escaping () -> Void,
-        onDone: @escaping () -> Void
+        from date: Date, showing countdown: @escaping () -> Countdown?, ifAllowed isAllowed: @escaping () -> Bool,
+        resetCountdowns: @escaping () async -> Void, onRing: @escaping () -> Void, onDone: @escaping () -> Void
     ) {
         guard work == nil else { return }
         work = Task {
             let assertion = UIApplication.shared.beginBackgroundTask { [weak self] in
                 MainActor.assumeIsolated { self?.giveUp() }
             }
-            defer {
-                work = nil
-                UIApplication.shared.endBackgroundTask(assertion)
-            }
             do {
-                try await Task.sleep(for: .seconds(max(0, date.timeIntervalSinceNow)))
-                guard isAllowed() else { return }
                 // Without a file that is there, iOS would play its own sound
                 let sound = try sounds.silence()
-                let activity = try waitInLine()
-                do {
+                isClearing = true
+                await resetCountdowns()
+                // iOS needs a second to take away a countdown
+                try await Task.sleep(for: .seconds(max(countdown() == nil ? 0 : 1, date.timeIntervalSinceNow)))
+                if isAllowed() {
+                    activity = try waitInLine(showing: countdown())
                     try await ringAndStop(sound: sound)
                     onRing()
                     // iOS may need more than a second to put back what we left, and to give way
                     try await Task.sleep(for: .seconds(2.5))
                     onDone()
-                } catch {
-                    await activity.end(nil, dismissalPolicy: .immediate)
-                    throw error
                 }
-                await activity.end(nil, dismissalPolicy: .immediate)
             } catch {
                 NSLog("[ExpoAlarm] Could not clear the Dynamic Island: %@", String(describing: error))
             }
+            isClearing = false
+            await resetCountdowns()
+            await activity?.end(nil, dismissalPolicy: .immediate)
+            activity = nil
+            work = nil
+            UIApplication.shared.endBackgroundTask(assertion)
         }
+    }
+
+    /// The countdown has changed, such as when the app is left.
+    func show(_ countdown: Countdown?) {
+        guard let activity else { return }
+        let content = Self.content(countdown)
+        guard content.state.mode != activity.content.state.mode else { return }
+        Task { await activity.update(content) }
     }
 
     /// Stops our alarm the moment it rings.
@@ -114,13 +139,26 @@ final class StuckActivity {
         throw Failure.neverRang
     }
 
+    private func waitInLine(showing countdown: Countdown?) throws -> LiveActivity {
+        var attributes = Self.attributes
+        attributes.presentation.countdown = countdown.map { .init(title: $0.title) }
+        return try Activity.request(attributes: attributes, content: Self.content(countdown))
+    }
+
     /// Has the highest score there is. The widget extension draws nothing for one that is paused.
-    private func waitInLine() throws -> Activity<AlarmAttributes<AlarmDetails>> {
-        let state = AlarmPresentationState(
-            alarmID: UUID(), mode: .paused(.init(totalCountdownDuration: 1, previouslyElapsedDuration: 0)))
-        return try Activity.request(
-            attributes: Self.attributes,
-            content: .init(state: state, staleDate: nil, relevanceScore: .infinity))
+    private static func content(_ countdown: Countdown?) -> ActivityContent<AlarmPresentationState> {
+        let mode: AlarmPresentationState.Mode =
+            if let countdown {
+                // Always the same for the same date, so that nothing is updated for no reason
+                .countdown(
+                    .init(
+                        totalCountdownDuration: 60, previouslyElapsedDuration: 0, startDate: countdown.date - 60,
+                        fireDate: countdown.date))
+            } else {
+                .paused(.init(totalCountdownDuration: 1, previouslyElapsedDuration: 0))
+            }
+        return ActivityContent(
+            state: AlarmPresentationState(alarmID: UUID(), mode: mode), staleDate: nil, relevanceScore: .infinity)
     }
 
     private func end(_ id: UUID) {
@@ -129,10 +167,12 @@ final class StuckActivity {
         try? manager.cancel(id: id)
     }
 
-    /// Seen only if something goes wrong.
+    private static let noAlarm = ""
+
+    /// The title is seen only if something goes wrong.
     private static var attributes: AlarmAttributes<AlarmDetails> {
         AlarmAttributes(
             presentation: AlarmPresentation(alert: .init(title: "Alarm off")),
-            metadata: AlarmDetails(alarmId: "", canDismiss: false), tintColor: AlarmEngine.red)
+            metadata: AlarmDetails(alarmId: noAlarm, canDismiss: false), tintColor: AlarmEngine.red)
     }
 }
