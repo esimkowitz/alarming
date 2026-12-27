@@ -7,19 +7,27 @@ import {
   View,
   type GestureResponderEvent,
 } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, {
+  useAnimatedProps,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import Colors, { Brand } from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
 import {
+  clockAt,
   createMaze,
   findPath,
+  glide,
   MAZE_SIZES,
   partsDone,
   slide,
   swipe,
   wallsPath,
+  type Glide,
   type Point,
   type Side,
 } from '@/lib/challenges/maze';
@@ -33,6 +41,10 @@ import type { ChallengeProps } from './types';
 const WALL = 6;
 /** How long the clock takes to slide to where a swipe sends it */
 const GLIDE_MS = 120;
+/** More than can be swiped while the clock is still on its way */
+const GLIDES_KEPT = 8;
+
+const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 function useScreenReader(): boolean | null {
   const [isOn, setIsOn] = useState<boolean | null>(null);
@@ -78,14 +90,16 @@ function Board({ challenge, done, total, onStep, onFallback }: ChallengeProps) {
   const width = columns * size;
   const height = rows * size;
 
-  const [cell, setCell] = useState(0);
   // Moves can come faster than the screen updates
   const at = useRef(0);
   const reported = useRef(0);
 
-  // In cells, not points, so that nothing glides when the board changes size
-  const column = useSharedValue(0);
-  const row = useSharedValue(0);
+  // The clock goes through one glide after the other, so that it never cuts a corner. They are in
+  // cells, not points, so that nothing glides when the board changes size
+  const way = useRef<Glide[]>([]);
+  const glides = useSharedValue<Glide[]>([]);
+  // How many glides the clock is through
+  const travelled = useSharedValue(0);
   // The one finger that is followed
   const touch = useRef<{
     id: GestureResponderEvent['nativeEvent']['identifier'];
@@ -100,10 +114,11 @@ function Board({ challenge, done, total, onStep, onFallback }: ChallengeProps) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid).catch(console.error);
       return;
     }
+    const number = (way.current.at(-1)?.number ?? -1) + 1;
+    way.current = [...way.current, glide(maze, number, at.current, next)].slice(-GLIDES_KEPT);
     at.current = next;
-    setCell(next);
-    column.set(withTiming(next % columns, { duration: GLIDE_MS }));
-    row.set(withTiming(Math.floor(next / columns), { duration: GLIDE_MS }));
+    glides.set(way.current);
+    travelled.set(withTiming(number + 1, { duration: GLIDE_MS }));
     Haptics.selectionAsync().catch(console.error);
 
     const parts = partsDone(solution, findPath(maze, 0, next));
@@ -134,17 +149,22 @@ function Board({ challenge, done, total, onStep, onFallback }: ChallengeProps) {
     x: ((of % columns) + 0.5) * size,
     y: (Math.floor(of / columns) + 0.5) * size,
   });
-  const trail = findPath(maze, 0, cell)
-    .map((each, index) => {
-      const { x, y } = center(each);
-      return `${index === 0 ? 'M' : 'L'}${x} ${y}`;
-    })
-    .join('');
   // As wide as the cell, without the empty space around the drawing
   const clock = size / (1 - 2 * CLOCK_EMPTY.side);
-  const clockStyle = useAnimatedStyle(() => ({
-    left: (column.get() + 0.5) * size - clock / 2,
-    top: (row.get() + 0.5) * size - clock / 2,
+  // The clock and the line behind it both come from `clockAt`, so that neither gets ahead
+  const clockStyle = useAnimatedStyle(() => {
+    const { head } = clockAt(glides.get(), travelled.get());
+    return {
+      left: (head.x + 0.5) * size - clock / 2,
+      top: (head.y + 0.5) * size - clock / 2,
+    };
+  });
+  const trailProps = useAnimatedProps(() => ({
+    d: clockAt(glides.get(), travelled.get())
+      .trail.map(
+        ({ x, y }, index) => `${index === 0 ? 'M' : 'L'}${(x + 0.5) * size} ${(y + 0.5) * size}`
+      )
+      .join(''),
   }));
 
   return (
@@ -168,16 +188,14 @@ function Board({ challenge, done, total, onStep, onFallback }: ChallengeProps) {
                 viewBox={`${-WALL / 2} ${-WALL / 2} ${width + WALL} ${height + WALL}`}
                 style={styles.drawing}
               >
-                {cell !== 0 && (
-                  <Path
-                    d={trail}
-                    fill="none"
-                    stroke={Brand.red}
-                    strokeWidth={size / 4}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                )}
+                <AnimatedPath
+                  animatedProps={trailProps}
+                  fill="none"
+                  stroke={Brand.red}
+                  strokeWidth={size / 4}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
                 <Circle
                   {...{ cx: center(goal).x, cy: center(goal).y }}
                   r={size * 0.3}

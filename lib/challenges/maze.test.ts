@@ -1,13 +1,17 @@
 import {
+  clockAt,
   createMaze,
   findPath,
+  glide,
   MAZE_SIZES,
   partsDone,
   SIDES,
   slide,
   swipe,
   wallsPath,
+  type Glide,
   type Maze,
+  type Point,
   type Side,
 } from './maze';
 
@@ -83,6 +87,88 @@ test('swipes alone lead through every maze', () => {
       for (const side of Object.values(SIDES)) reached.add(slide(maze, cell, side));
     }
     expect(reached).toContain(62);
+  }
+});
+
+/** A cell as a point, in cells across and down */
+const at = (x: number, y: number): Point => ({ x, y });
+
+/** Along the top to the side passage, then down it */
+const roundTheCorner = [glide(corridor, 0, 0, 2), glide(corridor, 1, 2, 6)];
+
+test('a glide keeps the line drawn as far as its end nearer the start', () => {
+  const upToTheCorner = [at(0, 0), at(1, 0), at(2, 0)];
+  expect(glide(corridor, 0, 2, 6)).toEqual({
+    number: 0,
+    from: at(2, 0),
+    to: at(2, 1),
+    kept: upToTheCorner,
+  });
+  // And back the same way
+  expect(glide(corridor, 1, 6, 2).kept).toEqual(upToTheCorner);
+});
+
+test('the line ends where the clock is', () => {
+  expect(clockAt([], 0)).toEqual({ head: at(0, 0), trail: [at(0, 0)] });
+  expect(clockAt(roundTheCorner, 0.5)).toEqual({ head: at(1, 0), trail: [at(0, 0), at(1, 0)] });
+});
+
+test('a clock that is behind goes round the corner, not across it', () => {
+  expect(clockAt(roundTheCorner, 1).head).toEqual(at(2, 0));
+  expect(clockAt(roundTheCorner, 1.5)).toEqual({
+    head: at(2, 0.5),
+    trail: [at(0, 0), at(1, 0), at(2, 0), at(2, 0.5)],
+  });
+  expect(clockAt(roundTheCorner, 2).head).toEqual(at(2, 1));
+});
+
+test('only the latest glides are needed', () => {
+  const latest = roundTheCorner.slice(1);
+  expect(clockAt(latest, 1.5)).toEqual(clockAt(roundTheCorner, 1.5));
+  // Further behind than they go back, the clock starts with the oldest
+  expect(clockAt(latest, 0.5).head).toEqual(at(2, 0));
+});
+
+/** Whether a straight line from a cell to a point goes through no wall */
+function isInPassages({ columns, open }: Maze, from: Point, to: Point) {
+  if (from.x !== to.x && from.y !== to.y) return false;
+  const across = Math.sign(to.x - from.x);
+  const down = Math.sign(to.y - from.y);
+  const side = across
+    ? across > 0
+      ? SIDES.right
+      : SIDES.left
+    : down > 0
+      ? SIDES.bottom
+      : SIDES.top;
+  const length = Math.abs(to.x - from.x) + Math.abs(to.y - from.y);
+  for (let step = 0; step < length; step++) {
+    const cell = (from.y + down * step) * columns + from.x + across * step;
+    if (!(open[cell] & side)) return false;
+  }
+  return true;
+}
+
+test('through any run of swipes, the line and the clock stay in the passages', () => {
+  for (const seed of SEEDS) {
+    const maze = createMaze(7, 9, seed);
+    const glides: Glide[] = [];
+    let cell = 0;
+    for (let number = 0; number < 40; number++) {
+      const ways = Object.values(SIDES)
+        .map((side) => slide(maze, cell, side))
+        .filter((next) => next !== cell);
+      const next = ways[(seed + number * number) % ways.length];
+      glides.push(glide(maze, number, cell, next));
+      cell = next;
+    }
+
+    for (let travelled = 0; travelled <= glides.length; travelled += 0.25) {
+      const { head, trail } = clockAt(glides, travelled);
+      expect(trail.at(-1)).toEqual(head);
+      const isClear = trail.slice(1).every((to, index) => isInPassages(maze, trail[index], to));
+      expect({ seed, travelled, isClear }).toEqual({ seed, travelled, isClear: true });
+    }
   }
 });
 
