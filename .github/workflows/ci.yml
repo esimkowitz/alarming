@@ -33,6 +33,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       tasks: ${{ steps.choose.outputs.tasks }}
+      compile-kotlin: ${{ steps.choose.outputs.compile-kotlin }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -64,6 +65,13 @@ jobs:
           fi
           echo "tasks=$(jq -cn '$ARGS.positional' --args "${tasks[@]}")" | tee -a "$GITHUB_OUTPUT"
 
+          # Also when packages change, as the module is built on Expo's
+          compile_kotlin=false
+          if changed 'packages/expo-alarm/android/(src/|build\.gradle$)|pnpm-lock\.yaml$'; then
+            compile_kotlin=true
+          fi
+          echo "compile-kotlin=$compile_kotlin" | tee -a "$GITHUB_OUTPUT"
+
   check:
     name: ${{ matrix.task }}
     needs: choose
@@ -83,3 +91,26 @@ jobs:
       - uses: go-task/setup-task@v2
       - run: pnpm install --frozen-lockfile
       - run: task ${{ matrix.task }}
+
+  # test:kotlin only builds the alarm rules. This builds the whole Android module, against Expo.
+  compile-kotlin:
+    name: compile:kotlin
+    needs: choose
+    if: needs.choose.outputs.compile-kotlin == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: go-task/setup-task@v2
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm expo prebuild --platform android --no-install
+      - run: task compile:kotlin
