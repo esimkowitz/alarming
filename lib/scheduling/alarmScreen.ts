@@ -23,14 +23,18 @@ export function moveFor(session: AlarmSession | null, at: string) {
  *
  * @param at - The page that is open
  * @param goingTo - Where the app was told to go and is not yet known to be
+ * @param isHidden - iOS stalls a screen that opens or closes while the app is not on screen, and then
+ *   shows no other until the app is started again. Nothing moves then; ask again once it is in front.
  * @returns Where it is on its way to now
  */
 export function follow(
   router: Pick<ImperativeRouter, 'push' | 'replace' | 'back' | 'canGoBack'>,
   session: AlarmSession | null,
   at: string,
-  goingTo: string | null
+  goingTo: string | null,
+  isHidden = false
 ): string | null {
+  if (isHidden) return goingTo;
   const move = moveFor(session, goingTo ?? at);
   if (!move) return goingTo;
   if (move.how === 'leave') {

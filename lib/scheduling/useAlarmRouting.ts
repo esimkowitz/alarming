@@ -1,7 +1,7 @@
 import { addOutsideListener, addSessionListener, type AlarmSession } from 'expo-alarm';
 import { usePathname, useRouter } from 'expo-router';
 import { useEffect, useEffectEvent, useRef } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { useActiveAlarmStore } from '../stores/activeAlarm';
 import { useAlarmsStore } from '../stores/alarms';
@@ -32,7 +32,9 @@ export function useAlarmRouting(ready: boolean): void {
   const show = useEffectEvent((session: AlarmSession | null) => {
     useActiveAlarmStore.setState({ session });
 
-    goingTo.current = follow(router, session, pathname, goingTo.current);
+    // The app is often hidden here: snoozing from the lock screen runs it in the background
+    const isHidden = Platform.OS === 'ios' && AppState.currentState === 'background';
+    goingTo.current = follow(router, session, pathname, goingTo.current, isHidden);
   });
 
   const refresh = useEffectEvent(() => refreshAlarms(show));

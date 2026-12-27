@@ -77,6 +77,19 @@ describe('follow', () => {
     expect(router.stack).toEqual(['/']);
   });
 
+  it('opens and closes nothing while the app is hidden', () => {
+    const closed = fakeRouter('/');
+    const open = fakeRouter('/', '/ringing/a');
+
+    expect(follow(closed, session('ringing'), '/', null, true)).toBeNull();
+    expect(follow(open, null, '/ringing/a', null, true)).toBeNull();
+    closed.render();
+    open.render();
+
+    expect(closed.stack).toEqual(['/']);
+    expect(open.stack).toEqual(['/', '/ringing/a']);
+  });
+
   it('returns to the page that the alarm interrupted', () => {
     const router = fakeRouter('/', '/alarm/new');
     follow(router, session('ringing'), '/alarm/new', null);
