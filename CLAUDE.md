@@ -206,7 +206,8 @@ every text and background pair is readable, so add new pairs there.
   comes before the page, so that VoiceOver reads it first, and the page only makes its room.
   `useCollapsingHeader` gives a page everything for both. `NextAlarmHeader` is the one over the alarms. Alarms, Mornings, Settings, Codes and
   tags, Sound and Licenses have one, each with something the clock wears (`ClockGear`).
-- `useClockAntics` lets the clock look around, wink and answer a tap. Still decoration only.
+- `useClockAntics` lets the clock look around, wink and answer a tap. While no alarm is set he is upset, with faces of
+  his own. Still decoration only.
 - `TextButton` is the less important way on, below a `BigButton`.
 - `BellSwitch` turns an alarm on and off, and is a switch for VoiceOver.
 - `WakeLayout` places the text, clock and buttons of a screen that wakes someone up.

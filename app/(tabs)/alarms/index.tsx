@@ -1,14 +1,15 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddButton } from '@/components/AddButton';
 import { AlarmList } from '@/components/AlarmList';
-import { ClockFace } from '@/components/ClockFace';
 import { useCollapsingHeader } from '@/components/CollapsingHeader';
+import { LivelyClock } from '@/components/LivelyClock';
 import { isClockAwake, NextAlarmHeader } from '@/components/NextAlarmHeader';
 import { SnoozedBanner } from '@/components/SnoozedBanner';
+import { useClockAntics } from '@/components/useClockAntics';
 import { useColorScheme } from '@/components/useColorScheme';
 import { useNow } from '@/components/useNow';
 import { useTopInset } from '@/components/useTopInset';
@@ -77,6 +78,7 @@ function NothingSet({ now }: { now: Date }) {
   const colors = Colors[useColorScheme()];
   const width = useWindowDimensions().width - insets.right;
   const size = Math.min(width * 1.13, 520);
+  const antics = useClockAntics(true, 'upset');
 
   return (
     <View
@@ -91,9 +93,20 @@ function NothingSet({ now }: { now: Date }) {
       <Text style={[styles.invitation, { color: colors.text }]}>
         Sleep as long as you like, or add an alarm.
       </Text>
-      <View style={{ width: size, marginLeft: (width - size) / 2 - 24, marginTop: 24 }}>
-        <ClockFace mood="asleep" hour={now.getHours()} minute={now.getMinutes()} size={size} />
-      </View>
+      <Pressable
+        // Decoration only, so VoiceOver passes it by
+        accessible={false}
+        onPress={antics.poke}
+        style={{ width: size, marginLeft: (width - size) / 2 - 24, marginTop: 24 }}
+      >
+        <LivelyClock
+          antics={antics}
+          mood="upset"
+          hour={now.getHours()}
+          minute={now.getMinutes()}
+          size={size}
+        />
+      </Pressable>
     </View>
   );
 }
