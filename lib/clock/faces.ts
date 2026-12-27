@@ -1,7 +1,4 @@
-/**
- * The faces and hands of the clock, as SVG paths around his middle. The app and the website both draw
- * him from these, so nothing here may need React or anything else of the app.
- */
+/** The faces and hands of the clock, as SVG paths around his middle. `drawing.ts` has the rest of him. */
 
 export type Mood = 'awake' | 'asleep' | 'startled' | 'oneEyeOpen' | 'winking' | 'giggling';
 
@@ -19,12 +16,6 @@ export interface Face {
   /** An open mouth */
   mouth?: string;
 }
-
-/**
- * How strong his two shifted copies are, and those of a text seen double. Each shows through the
- * other where they cross. The drawing in `clock.svg` and the website's styles repeat it.
- */
-export const GHOST_OPACITY = 0.75;
 
 export const FACE_LINE = '#3F2831';
 export const EYE = { y: -38, radius: 84, pupil: 38, dy: -14 };
@@ -84,7 +75,6 @@ export const HANDS = {
     { radius: 21, color: '#D93A34' },
     { radius: 8, color: '#FFE08A' },
   ],
-  turnMs: 600,
 };
 
 /** Which way the hands point, in degrees from 12 */

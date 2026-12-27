@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 
 import Colors from '@/constants/Colors';
 import { displayText } from '@/constants/Fonts';
-import { GHOST_OPACITY } from '@/lib/clock/faces';
+import { GHOST_OPACITY } from '@/lib/clock/drawing';
 import { useColorScheme } from './useColorScheme';
 
 interface DoubleVisionProps {

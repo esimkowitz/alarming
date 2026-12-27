@@ -2,36 +2,90 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import Colors from '@/constants/Colors';
-import { nextStir, reactionTo, shakeTurns, stirDelay } from './antics';
-import { EYE, FACES, GHOST_OPACITY, handAngles } from './faces';
+import { createAntics, GLANCES, type Step } from './antics';
+import { GHOST_OPACITY } from './drawing';
+import { EYE, FACES, handAngles } from './faces';
+
+/** A clock that only remembers what he was told to do */
+function clock() {
+  const body = {
+    makeFace: jest.fn(),
+    tilt: jest.fn<void, [Step[]]>(),
+    look: jest.fn<void, [{ x: number; y: number }, Step[]]>(),
+  };
+  return { body, antics: createAntics(body) };
+}
+
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => {
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
 
 test('taps go through the faces in turn, and asleep he only peeks', () => {
-  expect([0, 1, 2, 3].map((taps) => reactionTo(taps, true).mood)).toEqual([
-    'winking',
-    'giggling',
-    'startled',
-    'winking',
-  ]);
-  expect([0, 1].map((taps) => reactionTo(taps, false).mood)).toEqual(['oneEyeOpen', 'oneEyeOpen']);
+  const { body, antics } = clock();
+  const faces = [true, true, true, true, false, false].map((isAwake) => {
+    antics.poke(isAwake);
+    return body.makeFace.mock.lastCall[0];
+  });
+  expect(faces).toEqual(['winking', 'giggling', 'startled', 'winking', 'oneEyeOpen', 'oneEyeOpen']);
 });
 
-test('a shake ends upright', () => {
-  expect(shakeTurns(8)).toEqual([-8, 8, -4, 4, 0]);
+test('a face lasts from the last tap, and then he has his usual one', () => {
+  const { body, antics } = clock();
+  antics.poke(true);
+  jest.advanceTimersByTime(600);
+  antics.poke(true);
+  jest.advanceTimersByTime(899);
+  expect(body.makeFace.mock.lastCall).toEqual(['giggling']);
+  jest.advanceTimersByTime(1);
+  expect(body.makeFace.mock.lastCall).toEqual([null]);
 });
 
-test('he mostly looks around, and winks now and then', () => {
-  expect(nextStir(() => 0)).toEqual({ wink: 450 });
-  expect(nextStir(() => 0.99)).toHaveProperty('glance');
-  expect(stirDelay(() => 0)).toBe(2500);
+test('a shake and a glance end where they began', () => {
+  jest.spyOn(Math, 'random').mockReturnValue(0.5);
+  const { body, antics } = clock();
+  antics.live();
+  jest.advanceTimersByTime(4500);
+  antics.poke(true);
+  expect(body.look.mock.lastCall![1].at(-1)!.to).toBe(0);
+  expect(body.tilt.mock.lastCall![0].at(-1)!.to).toBe(0);
+});
+
+test('he stirs now and then while he may, but not in the middle of a face', () => {
+  jest.spyOn(Math, 'random').mockReturnValue(0.5);
+  const { body, antics } = clock();
+  let mayStir = false;
+  const stop = antics.live(() => mayStir);
+  jest.advanceTimersByTime(4500);
+  expect(body.look).not.toHaveBeenCalled();
+  mayStir = true;
+  jest.advanceTimersByTime(4400);
+  antics.poke(true);
+  jest.advanceTimersByTime(100);
+  expect(body.look).not.toHaveBeenCalled();
+  jest.advanceTimersByTime(4500);
+  expect(body.look).toHaveBeenCalledTimes(1);
+  stop();
+  jest.advanceTimersByTime(60_000);
+  expect(body.look).toHaveBeenCalledTimes(1);
+});
+
+test('leaving stops the face, and he can stir again later', () => {
+  jest.spyOn(Math, 'random').mockReturnValue(0.5);
+  const { body, antics } = clock();
+  antics.poke(true);
+  antics.leave();
+  jest.advanceTimersByTime(5000);
+  expect(body.makeFace).toHaveBeenCalledTimes(1);
+  antics.live();
+  jest.advanceTimersByTime(4500);
+  expect(body.look).toHaveBeenCalledTimes(1);
 });
 
 test('pupils stay inside the eyes', () => {
   const room = EYE.radius - EYE.pupil;
-  for (const random of [0.25, 0.5, 0.75, 0.99]) {
-    const stir = nextStir(() => random);
-    if (!('glance' in stir)) throw new Error('Should look somewhere');
-    expect(Math.hypot(stir.glance.x, stir.glance.y + EYE.dy)).toBeLessThanOrEqual(room + 5);
-  }
+  for (const { x, y } of GLANCES) expect(Math.hypot(x, y + EYE.dy)).toBeLessThanOrEqual(room + 5);
   for (const { eyes } of Object.values(FACES)) {
     for (const { dx = 0, dy = EYE.dy } of eyes) expect(Math.hypot(dx, dy)).toBeLessThan(room);
   }
@@ -46,7 +100,7 @@ test('the hands show the time', () => {
 describe('the shifted copies', () => {
   const read = (path: string) => readFileSync(join(__dirname, '../..', path), 'utf-8');
 
-  test('are as strong in the drawing of the clock', () => {
+  test('are as strong in the app icon', () => {
     const [, ghosts] = read('assets/images/icon-source/clock.svg').split('<g id="ghosts">');
     const strengths = [...ghosts.matchAll(/rotate\(-?5\)" opacity="(.+?)"/g)].map(
       ([, value]) => +value

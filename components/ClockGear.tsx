@@ -12,7 +12,8 @@ import {
   Stop,
 } from 'react-native-svg';
 
-import { EYE, type EyeAt, FACE_LINE } from '@/lib/clock/faces';
+import { eyeWhite, pupilOf } from '@/lib/clock/drawing';
+import { type EyeAt, FACE_LINE } from '@/lib/clock/faces';
 import { useColorScheme } from './useColorScheme';
 
 /** What the clock wears on the other pages */
@@ -65,23 +66,24 @@ interface EyeProps extends EyeAt {
   gaze?: Gaze;
 }
 
-export function Eye({ x, dx = 0, dy = EYE.dy, fill = LINE, gaze }: EyeProps) {
-  const pupil = { x: x + dx, y: EYE.y + dy, fill };
+export function Eye({ fill = LINE, gaze, ...eye }: EyeProps) {
+  const pupil = { ...pupilOf(eye), fill };
   return (
     <>
-      <Circle cx={x} cy={EYE.y} r={EYE.radius} fill="#fff" />
-      {gaze ? (
-        <LookingPupil {...pupil} gaze={gaze} />
-      ) : (
-        <Circle cx={pupil.x} cy={pupil.y} r={EYE.pupil} fill={fill} />
-      )}
+      <Circle {...eyeWhite(eye)} />
+      {gaze ? <LookingPupil {...pupil} gaze={gaze} /> : <Circle {...pupil} />}
     </>
   );
 }
 
-function LookingPupil({ x, y, fill, gaze }: { x: number; y: number; fill: string; gaze: Gaze }) {
-  const moved = useAnimatedProps(() => ({ cx: x + gaze.x.get(), cy: y + gaze.y.get() }));
-  return <AnimatedCircle r={EYE.pupil} fill={fill} animatedProps={moved} />;
+function LookingPupil({
+  cx,
+  cy,
+  gaze,
+  ...pupil
+}: ReturnType<typeof pupilOf> & { fill: string; gaze: Gaze }) {
+  const moved = useAnimatedProps(() => ({ cx: cx + gaze.x.get(), cy: cy + gaze.y.get() }));
+  return <AnimatedCircle {...pupil} animatedProps={moved} />;
 }
 
 /** The face that goes with what he wears */

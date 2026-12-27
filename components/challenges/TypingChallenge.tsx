@@ -20,7 +20,7 @@ import Animated, {
 
 import Colors, { Brand } from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
-import { GHOST_OPACITY } from '@/lib/clock/faces';
+import { GHOST_OPACITY } from '@/lib/clock/drawing';
 import {
   isStuck,
   refusalsAfter,

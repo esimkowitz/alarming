@@ -1,108 +1,96 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { FACES, type Mood } from '../../lib/clock/faces';
 import { Clock } from './clocks';
+import { withClocks } from './drawing';
 
-const read = (file: string) => readFileSync(resolve(import.meta.dirname, file), 'utf-8');
+const animate = vi.fn();
 
 function clock(mood: Mood) {
-  document.body.innerHTML = `<img class="clock lively" data-mood="${mood}" alt="A clock" width="9" height="9">`;
-  const made = new Clock(document.querySelector('img')!, 0);
+  document.body.innerHTML = withClocks(`<!-- clock: ${mood} 9 lively: A clock -->`);
   // happy-dom can't animate
-  made.svg.animate = vi.fn();
+  Element.prototype.animate = animate;
+  const made = new Clock(document.querySelector('svg')!);
+  vi.spyOn(made.svg, 'getBoundingClientRect').mockReturnValue({ top: 0, bottom: 9 } as DOMRect);
   made.comeAlive();
   return made;
 }
 
 const tap = () => document.querySelector('svg')!.dispatchEvent(new MouseEvent('click'));
 const paths = () =>
-  [...document.querySelectorAll('#clock0-face path')].map((path) => path.getAttribute('d'));
+  [...document.querySelectorAll('.face path')].map((path) => path.getAttribute('d'));
 const faceOf = (mood: Mood) => {
   const { lines, mouth } = FACES[mood];
   return [...lines.map(({ d }) => d), ...(mouth ? [mouth] : [])];
 };
-const isDouble = () =>
-  document.querySelector<SVGElement>('#clock0-ghosts')!.style.display !== 'none';
+const isDouble = () => document.querySelector<SVGElement>('.ghosts')!.style.display !== 'none';
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  animate.mockClear();
 });
 
-test('takes the place of the picture, and says the same', () => {
+test('is drawn with a face, and says what he is', () => {
   clock('startled');
-  expect(document.querySelector('img')).toBeNull();
   const svg = document.querySelector('svg')!;
   expect(svg.getAttribute('aria-label')).toBe('A clock');
   expect(svg.getAttribute('class')).toBe('clock lively');
   expect(paths()).toEqual(faceOf('startled'));
+  expect(isDouble()).toBe(true);
+});
+
+test('without words he is hidden from screen readers', () => {
+  expect(withClocks('<!-- clock: asleep 9 -->')).toMatch(
+    /^<svg [^>]*class="clock" [^>]*aria-hidden/
+  );
+});
+
+test('refuses a face he does not have', () => {
+  expect(() => withClocks('<!-- clock: bored 9 -->')).toThrow('bored');
+});
+
+test('each clock has paints of its own, and uses only those', () => {
+  const svg = withClocks('<!-- clock: asleep 9 --><!-- clock: startled 9 -->');
+  const ids = [...svg.matchAll(/ id="(.+?)"/g)].map(([, id]) => id);
+  expect(new Set(ids).size).toBe(ids.length);
+  for (const [, id] of svg.matchAll(/url\(#(.+?)\)/g)) expect(ids).toContain(id);
 });
 
 test('the hands show the time', () => {
   clock('startled').setTime(new Date(2026, 0, 1, 15, 30));
-  const turns = [...document.querySelectorAll<SVGElement>('#clock0-hands path')].map(
-    (hand) => hand.style.transform
+  const turns = ['minute', 'hour'].map(
+    (name) => document.querySelector<SVGElement>(`.${name}`)!.style.transform
   );
   // The hour hand came from 7, and went back the shorter way
   expect(turns).toEqual(['rotate(-180deg)', 'rotate(105deg)']);
 });
 
-test('taps go through his faces, and he goes back to his usual one', () => {
-  clock('oneEyeOpen');
-  expect(isDouble()).toBe(false);
-  for (const mood of ['winking', 'giggling', 'startled'] as const) {
-    tap();
-    expect(paths()).toEqual(faceOf(mood));
-    expect(isDouble()).toBe(mood === 'startled');
-  }
-  vi.advanceTimersByTime(1100);
-  expect(paths()).toEqual(faceOf('oneEyeOpen'));
-});
-
-test('asleep, he only peeks', () => {
-  clock('asleep');
-  tap();
-  expect(paths()).toEqual(faceOf('oneEyeOpen'));
-  vi.advanceTimersByTime(1500);
-  expect(paths()).toEqual(faceOf('asleep'));
-});
-
-test('looks around, but not in the middle of a face he makes', () => {
-  // Always the first glance, to the left, and as soon as he may
-  vi.spyOn(Math, 'random').mockReturnValueOnce(0).mockReturnValue(0.25);
+test('a tap changes his face and shakes him, and then he has his usual one', () => {
   const { svg } = clock('oneEyeOpen');
-  vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue({ top: 0, bottom: 9 } as DOMRect);
-  const pupil = () =>
-    [...svg.querySelectorAll<SVGElement>('#clock0-face circle')].at(-1)!.style.transform;
-  const usual = pupil();
-
-  vi.advanceTimersByTime(2500);
-  expect(pupil()).not.toBe(usual);
-  vi.advanceTimersByTime(1100);
-  expect(pupil()).toBe(usual);
-
-  // The next one comes 3.5 seconds after the first
-  vi.advanceTimersByTime(2300);
   tap();
-  const winking = pupil();
-  vi.advanceTimersByTime(200);
-  expect(pupil()).toBe(winking);
+  expect(paths()).toEqual(faceOf('winking'));
+  expect(isDouble()).toBe(false);
+  expect(animate.mock.contexts).toEqual([svg]);
+  expect(animate.mock.calls[0][0].at(-1)).toMatchObject({ transform: 'rotate(0deg)', offset: 1 });
+
+  tap();
+  tap();
+  expect(paths()).toEqual(faceOf('startled'));
+  expect(isDouble()).toBe(true);
+  vi.advanceTimersByTime(1100);
+  expect(paths()).toEqual(faceOf('oneEyeOpen'));
+  expect(isDouble()).toBe(false);
 });
 
-test('every clock on a page has a mood', () => {
-  for (const page of ['../index.html', '../404.html', 'parts/header.html']) {
-    const document = new DOMParser().parseFromString(read(page), 'text/html');
-    for (const image of document.querySelectorAll<HTMLImageElement>('img[src*="clock"]')) {
-      expect(image.classList).toContain('clock');
-      expect(FACES).toHaveProperty(image.dataset.mood!);
-    }
-  }
-});
-
-test('is the clock of the app icon', () => {
-  expect(read('images/clock.svg')).toBe(read('../../assets/images/icon-source/clock.svg'));
+test('looks around with every pupil, from where it is', () => {
+  // As soon as he may, and always the second glance, to the right
+  vi.spyOn(Math, 'random').mockReturnValueOnce(0).mockReturnValue(0.25);
+  clock('startled');
+  vi.advanceTimersByTime(2500);
+  expect(animate.mock.contexts).toEqual([...document.querySelectorAll('.pupil')]);
+  // One is right of the middle of its eye and the other left, and both end up as far to the right
+  const farthest = animate.mock.calls.map(([frames]) => frames[1].transform);
+  expect(farthest).toEqual(['translate(10px, -20px)', 'translate(62px, -20px)']);
 });

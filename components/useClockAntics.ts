@@ -1,15 +1,15 @@
 import * as Haptics from 'expo-haptics';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Easing,
   type SharedValue,
   useSharedValue,
-  withDelay,
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
 import { createStore, type StoreApi } from 'zustand';
 
-import { GLANCE_MS, nextStir, reactionTo, SHAKE_MS, shakeTurns } from '@/lib/clock/antics';
+import { createAntics, type Step, STEP_PACE } from '@/lib/clock/antics';
 import type { Mood } from '@/lib/clock/faces';
 import type { Gaze } from './ClockGear';
 
@@ -23,8 +23,8 @@ export interface ClockAntics {
   gaze: Gaze;
   /** In degrees, as he shakes */
   tilt: SharedValue<number>;
-  /** Winks, or looks somewhere for a moment */
-  stir: () => void;
+  /** Winks or looks around now and then, until the returned function is called */
+  live: () => () => void;
   /** A tap on him */
   poke: () => void;
 }
@@ -36,46 +36,36 @@ export function useClockAntics(isAwake: boolean): ClockAntics {
   const gazeY = useSharedValue(0);
   const gaze = useMemo(() => ({ x: gazeX, y: gazeY }), [gazeX, gazeY]);
   const tilt = useSharedValue(0);
-  const taps = useRef(0);
-  const faceTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const makeFace = useCallback(
-    (mood: Mood, ms: number) => {
-      clearTimeout(faceTimeout.current);
-      face.setState(mood);
-      faceTimeout.current = setTimeout(() => face.setState(null), ms);
-    },
-    [face]
+  const antics = useMemo(
+    () =>
+      createAntics({
+        makeFace: (mood) => face.setState(mood, true),
+        tilt: (steps) => tilt.set(play(steps)),
+        look: (there, steps) => {
+          gazeX.set(play(steps, there.x));
+          gazeY.set(play(steps, there.y));
+        },
+      }),
+    [face, tilt, gazeX, gazeY]
   );
-
-  useEffect(() => () => clearTimeout(faceTimeout.current), []);
-
-  const stir = useCallback(() => {
-    const next = nextStir();
-    if ('wink' in next) {
-      makeFace('winking', next.wink);
-      return;
-    }
-    const look = (to: number) =>
-      withSequence(
-        withTiming(to, { duration: GLANCE_MS.there }),
-        withDelay(GLANCE_MS.stay, withTiming(0, { duration: GLANCE_MS.back }))
-      );
-    gazeX.set(look(next.glance.x));
-    gazeY.set(look(next.glance.y));
-  }, [makeFace, gazeX, gazeY]);
+  useEffect(() => antics.leave, [antics]);
 
   const poke = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(console.error);
-    const { mood, ms, shake } = reactionTo(taps.current++, isAwake);
-    makeFace(mood, ms);
-    tilt.set(
-      withSequence(...shakeTurns(shake).map((to) => withTiming(to, { duration: SHAKE_MS })))
-    );
-  }, [isAwake, makeFace, tilt]);
+    antics.poke(isAwake);
+  }, [antics, isAwake]);
 
   return useMemo(
-    () => ({ isAwake, face, gaze, tilt, stir, poke }),
-    [isAwake, face, gaze, tilt, stir, poke]
+    () => ({ isAwake, face, gaze, tilt, live: antics.live, poke }),
+    [isAwake, face, gaze, tilt, antics, poke]
   );
 }
+
+/** Goes through the steps one after the other */
+const play = (steps: Step[], scale = 1) =>
+  withSequence(
+    ...steps.map(({ to, ms }) =>
+      withTiming(to * scale, { duration: ms, easing: Easing.bezier(...STEP_PACE) })
+    )
+  );
