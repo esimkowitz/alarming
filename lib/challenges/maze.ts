@@ -109,6 +109,43 @@ export interface Point {
   y: number;
 }
 
+/** One slide of the clock, in cells across and down */
+export interface Glide {
+  /** Counted from the first swipe, which is 0 */
+  number: number;
+  from: Point;
+  to: Point;
+  /** The part of the line that stays drawn all through it: the way to the end nearer the start */
+  kept: Point[];
+}
+
+export function glide(maze: Maze, number: number, from: number, to: number): Glide {
+  const before = findPath(maze, 0, from);
+  const after = findPath(maze, 0, to);
+  const point = (cell: number) => ({ x: cell % maze.columns, y: Math.floor(cell / maze.columns) });
+  return {
+    number,
+    from: point(from),
+    to: point(to),
+    kept: (before.length < after.length ? before : after).map(point),
+  };
+}
+
+/**
+ * Where the clock is, and the line from the start to it. `travelled` counts in glides: 1.5 is half way
+ * through the second. Only the latest glides need to be given.
+ */
+export function clockAt(glides: Glide[], travelled: number): { head: Point; trail: Point[] } {
+  'worklet';
+  if (glides.length === 0) return { head: { x: 0, y: 0 }, trail: [{ x: 0, y: 0 }] };
+  const since = travelled - glides[0].number;
+  const index = Math.max(0, Math.min(Math.floor(since), glides.length - 1));
+  const { from, to, kept } = glides[index];
+  const part = Math.max(0, Math.min(since - index, 1));
+  const head = { x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part };
+  return { head, trail: [...kept, head] };
+}
+
 /** How far a finger goes before it is a swipe */
 const SWIPE = 24;
 /** How much longer than wide a swipe is, or it is a diagonal */
