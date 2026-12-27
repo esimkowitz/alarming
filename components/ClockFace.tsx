@@ -33,7 +33,20 @@ import {
 /** How much of its square stays empty at each side, as a share of the size */
 export const CLOCK_EMPTY = { side: 0.145 };
 
-export type Mood = 'awake' | 'asleep' | 'startled' | 'oneEyeOpen' | 'winking' | 'giggling';
+export type Mood =
+  | 'awake'
+  | 'asleep'
+  | 'startled'
+  | 'oneEyeOpen'
+  | 'winking'
+  | 'giggling'
+  // For when nothing is set. The first four are awake, winking, giggling and startled, but sad.
+  | 'upset'
+  | 'brave'
+  | 'sobbing'
+  | 'dismayed'
+  | 'hopeful'
+  | 'pleading';
 
 interface ClockFaceProps {
   mood: Mood;
@@ -41,13 +54,15 @@ interface ClockFaceProps {
   hour: number;
   minute: number;
   size: number;
-  /** Moves the pupils of an awake face */
+  /** Moves the pupils of an awake, upset or pleading face */
   gaze?: Gaze;
   /** What he wears. With it, a `mood` other than awake is one he makes for a moment. */
   accessory?: Accessory;
 }
 
 const LINE = '#3F2831';
+/** Their inner ends are up, which alone makes any face sad */
+const SAD_BROWS = 'M-160-134Q-108-150-56-190M160-134Q108-150 56-190';
 const BELL =
   'M-138 0C-138-92-78-146 0-146C78-146 138-92 138 0Q138 26 112 26L-112 26Q-138 26-138 0Z';
 const TICKS = Array.from({ length: 12 }, (_, index) => index);
@@ -107,7 +122,9 @@ export function ClockDrawing({
         </LinearGradient>
       </Defs>
 
-      {mood === 'startled' && <Ghosts id={`${id}overlap`} accessory={accessory} />}
+      {(mood === 'startled' || mood === 'dismayed') && (
+        <Ghosts id={`${id}overlap`} accessory={accessory} />
+      )}
 
       <Path
         d="M-165 268L-218 352M165 268L218 352"
@@ -337,6 +354,59 @@ function Expression({
           <Eye x={98} dx={-14} dy={8} fill={pupil} />
           {line('M-160-34Q-98 22-36-34M52-170Q112-176 150-128')}
           {line('M-44 146H44', 22)}
+        </>
+      );
+    case 'upset':
+      return (
+        <>
+          <Eye x={-98} dy={20} fill={pupil} gaze={gaze} />
+          <Eye x={98} dy={20} fill={pupil} gaze={gaze} />
+          {line(SAD_BROWS)}
+          {line('M-70 172Q0 104 70 172', 22)}
+        </>
+      );
+    case 'brave':
+      return (
+        <>
+          <Eye x={-98} fill={pupil} />
+          {line('M38-28Q98-84 158-28')}
+          {line('M-160-134Q-108-150-56-190M56-176Q108-138 160-124')}
+          {line('M-62 146Q14 176 74 124', 22)}
+        </>
+      );
+    case 'sobbing':
+      return (
+        <>
+          {line('M-160-34Q-98 22-36-34M160-34Q98 22 36-34')}
+          {line('M-160-118Q-108-134-56-174M160-118Q108-134 56-174')}
+          <Path d="M-86 206Q0 186 86 206Q70 108 0 106Q-70 108-86 206Z" fill={mouth} />
+        </>
+      );
+    case 'dismayed':
+      return (
+        <>
+          <Eye x={-98} dx={26} dy={6} fill={pupil} />
+          <Eye x={98} dx={-26} dy={6} fill={pupil} />
+          {line(SAD_BROWS)}
+          <Circle cy={146} r={60} fill={mouth} />
+        </>
+      );
+    case 'hopeful':
+      return (
+        <>
+          <Eye x={-98} fill={pupil} />
+          <Eye x={98} fill={pupil} />
+          {line(SAD_BROWS)}
+          {line('M-58 128Q0 172 58 128', 22)}
+        </>
+      );
+    case 'pleading':
+      return (
+        <>
+          <Eye x={-98} dx={16} dy={-32} fill={pupil} gaze={gaze} />
+          <Eye x={98} dx={-16} dy={-32} fill={pupil} gaze={gaze} />
+          {line('M-160-146Q-108-160-56-204M160-146Q108-160 56-204')}
+          {line('M-40 160Q0 128 40 160', 22)}
         </>
       );
   }
