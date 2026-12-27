@@ -8,6 +8,7 @@ struct AlarmStore {
     private static let bookKey = "alarmBook"
     private static let streakKey = "streak"
     private static let templateKey = "newAlarmTemplate"
+    private static let triesKey = "stuckActivityTries"
     private let defaults: UserDefaults
 
     init() {
@@ -39,6 +40,12 @@ struct AlarmStore {
     var streak: Streak {
         get { value(Self.streakKey) ?? Streak() }
         nonmutating set { set(newValue, Self.streakKey) }
+    }
+
+    /// How often the app may still try to clear what a swiped alarm left in the Dynamic Island.
+    var stuckActivityTries: Int {
+        get { defaults.integer(forKey: Self.triesKey) }
+        nonmutating set { defaults.set(newValue, forKey: Self.triesKey) }
     }
 
     var snapshot: WidgetSnapshot {

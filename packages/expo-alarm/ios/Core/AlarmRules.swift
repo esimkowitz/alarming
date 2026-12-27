@@ -135,6 +135,22 @@ struct AlarmRules {
             + [.silence(record.mainID)] + previous + log
     }
 
+    // MARK: - Between mornings
+
+    /// How close to the next alarm the engine still rings one of its own.
+    static let idleMargin: TimeInterval = 30
+
+    /// Whether every alarm is answered and none is about to ring, so that the engine may ring a silent one.
+    func isIdle(_ records: [AlarmRecord]) -> Bool {
+        records.allSatisfy { record in
+            if record.phase == .finished { return true }
+            guard record.phase == .idle else { return false }
+            if let last = rings(of: record, until: now).last, now < last + Self.unansweredAfter { return false }
+            guard let next = nextDue(record.plan, after: now) else { return true }
+            return next > now + Self.idleMargin
+        }
+    }
+
     // MARK: - Setting alarms
 
     struct SetResult {

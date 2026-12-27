@@ -31,6 +31,22 @@ struct SoundLibrary: Sendable {
         try files.moveItem(at: draft, to: url(sound))
     }
 
+    /// The name of a sound that cannot be heard. Throws rather than return a file that is not there,
+    /// as iOS would then play its own.
+    func silence() throws -> String {
+        let name = "silence.wav"
+        let target = folder.appending(path: name)
+        guard !FileManager.default.fileExists(atPath: target.path) else { return name }
+
+        let files = FileManager.default
+        try files.createDirectory(at: folder, withIntermediateDirectories: true)
+        let draft = files.temporaryDirectory.appending(path: "\(UUID().uuidString)-\(name)")
+        defer { try? files.removeItem(at: draft) }
+        try writeSilence(to: draft)
+        try files.moveItem(at: draft, to: target)
+        return name
+    }
+
     /// The name to give AlarmKit. Falls back to the original, so that a problem
     /// here makes an alarm too loud but never silent. Nil if there is no such sound
     /// and no Argon either.
@@ -108,6 +124,22 @@ struct SoundLibrary: Sendable {
             try output.write(from: scaled)
             position += AVAudioFramePosition(scaled.frameLength)
         }
+    }
+
+    /// One second. The file is only complete once this has returned.
+    private func writeSilence(to url: URL) throws {
+        let rate = 44_100.0
+        guard let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1),
+            let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(rate)),
+            let samples = buffer.floatChannelData?[0]
+        else { throw Failure.unreadable }
+        buffer.frameLength = buffer.frameCapacity
+        samples.update(repeating: 0, count: Int(buffer.frameLength))
+        let settings: [String: Any] = [
+            AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: rate, AVNumberOfChannelsKey: 1,
+            AVLinearPCMBitDepthKey: 16,
+        ]
+        try AVAudioFile(forWriting: url, settings: settings).write(from: buffer)
     }
 
     private func scale(

@@ -54,6 +54,9 @@ final class AlarmEngine {
     private let sounds = SoundLibrary(
         originals: Bundle.main.bundleURL, folder: .libraryDirectory.appending(path: "Sounds"))
     private let challengeSound = ChallengeSound()
+    private let stuckActivity: StuckActivity
+    /// When an alarm was last stopped outside the app.
+    private var stoppedOutside = Date.distantPast
     /// How many changes are under way that may use sounds not yet in `records`.
     private var changesUsingSounds = 0
     /// The alarm that lets the user hear a sound at the alarm volume. Not in `records`,
@@ -65,9 +68,13 @@ final class AlarmEngine {
 
     private init() {
         records = store.load()
+        stuckActivity = StuckActivity(sounds: sounds)
 
         Task {
-            for await _ in manager.alarmUpdates { publishSession() }
+            for await alarms in manager.alarmUpdates {
+                stuckActivity.alarmsChanged(alarms)
+                publishSession()
+            }
         }
         challengeSound.onVolumeChange = { [weak self] in self?.publishSession() }
         observe(UIApplication.didEnterBackgroundNotification) { $0.leaveApp(&$1) }
@@ -131,7 +138,8 @@ final class AlarmEngine {
                 book.replace(with: entries)
                 self.store.book = book
 
-                let alarms = try self.manager.alarms.filter { $0.id != self.test?.id }
+                let own = [self.test?.id, self.stuckActivity.alarmID]
+                let alarms = try self.manager.alarms.filter { !own.contains($0.id) }
                 let result = self.rules.sync(
                     plans: book.entries.filter(\.isOn).map(\.plan), records: self.records,
                     live: Set(alarms.map(\.id)),
@@ -407,6 +415,11 @@ final class AlarmEngine {
 
     /// - Parameter ring: Which ring was stopped. Nil finds the one ringing now.
     func stop(_ id: String, ring: Ring? = nil) async throws {
+        // Pressed or swiped away outside the app: iOS does not say which. Locked, there is no Dynamic Island.
+        if ring != nil, UIApplication.shared.isProtectedDataAvailable {
+            store.stuckActivityTries = 2
+            stoppedOutside = .now
+        }
         try await update(id) { $0.stop(&$1, ring: ring ?? self.currentRing($1)) }
     }
 
@@ -475,10 +488,45 @@ final class AlarmEngine {
 
     private func publishSession() {
         challengeSound.play(soundToPlay)
+        clearStuckActivity()
         let session = session
         guard session != lastSession else { return }
         lastSession = session
         onSessionChange?(session)
+    }
+
+    private func clearStuckActivity() {
+        guard mayClearStuckActivity else { return }
+        stuckActivity.clear(from: stoppedOutside + 2) { [weak self] in
+            self?.mayClearStuckActivity ?? false
+        } onRing: { [weak self] in
+            self?.store.stuckActivityTries -= 1
+        } onDone: { [weak self] in
+            self?.store.stuckActivityTries = 0
+        }
+    }
+
+    /// Only between mornings. It would otherwise push out a countdown.
+    private var mayClearStuckActivity: Bool {
+        store.stuckActivityTries > 0 && UIApplication.shared.applicationState == .active && hasDynamicIsland
+            && authorization == .authorized && ActivityAuthorizationInfo().areActivitiesEnabled
+            && !isTesting && !records.contains(where: isRinging) && rules.isIdle(records)
+    }
+
+    /// Whether the test alarm rings, or is about to. `test` alone also stays when it is stopped outside the app.
+    private var isTesting: Bool {
+        guard let test, let alarms = try? manager.alarms else { return false }
+        return alarms.contains { $0.id == test.id }
+    }
+
+    /// Phones without one have less room around the screen, on every side.
+    private var hasDynamicIsland: Bool {
+        let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
+        return windows.contains { window in
+            let insets = window.safeAreaInsets
+            return window.traitCollection.userInterfaceIdiom == .phone
+                && max(insets.top, insets.left, insets.right) > 50
+        }
     }
 
     private func isRinging(_ id: UUID?) -> Bool {
@@ -573,7 +621,7 @@ final class AlarmEngine {
     }
 
     /// The red of the app icon
-    private static let red = Color(red: 0.933, green: 0.267, blue: 0.220)
+    static let red = Color(red: 0.933, green: 0.267, blue: 0.220)
 
     private static let weekdays: [Locale.Weekday] = [
         .sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday,
