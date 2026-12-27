@@ -10,9 +10,14 @@ repositories {
     mavenCentral()
 }
 
+// Read from the app's build file, where Dependabot updates it, so that the tests use the same version
+val gsonVersion = Regex("""com\.google\.code\.gson:gson:([\w.-]+)""")
+    .find(file("../build.gradle").readText())
+    ?.groupValues?.get(1)
+    ?: error("No Gson version found in ../build.gradle")
+
 dependencies {
-    // The same version as in ../build.gradle
-    implementation("com.google.code.gson:gson:2.13.2")
+    implementation("com.google.code.gson:gson:$gsonVersion")
     testImplementation(kotlin("test"))
 }
 
