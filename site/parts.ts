@@ -3,12 +3,16 @@ import { resolve } from 'node:path';
 
 import type { Plugin } from 'vite';
 
+import { withClocks } from './src/drawing';
+
 const FOLDER = resolve(import.meta.dirname, 'src/parts');
 
-/** Puts `src/parts/<name>.html` where a page has `<!-- part: <name> -->` */
+/** Puts `src/parts/<name>.html` where a page has `<!-- part: <name> -->`, and draws the clocks */
 export function withParts(html: string): string {
-  return html.replace(/<!-- part: ([\w-]+) -->/g, (_, name: string) =>
-    readFileSync(resolve(FOLDER, `${name}.html`), 'utf-8').trim()
+  return withClocks(
+    html.replace(/<!-- part: ([\w-]+) -->/g, (_, name: string) =>
+      readFileSync(resolve(FOLDER, `${name}.html`), 'utf-8').trim()
+    )
   );
 }
 

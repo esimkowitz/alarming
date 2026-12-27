@@ -12,6 +12,8 @@ import {
   Stop,
 } from 'react-native-svg';
 
+import { eyeWhite, pupilOf } from '@/lib/clock/drawing';
+import { type EyeAt, FACE_LINE } from '@/lib/clock/faces';
 import { useColorScheme } from './useColorScheme';
 
 /** What the clock wears on the other pages */
@@ -27,7 +29,7 @@ export interface Gaze {
   y: SharedValue<number>;
 }
 
-const LINE = '#3F2831';
+const LINE = FACE_LINE;
 const INK = '#2E1D26';
 const TEAL = '#125461';
 
@@ -57,34 +59,31 @@ const line = (d: string, width: number, color: string = LINE) => (
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-interface EyeProps {
-  x: number;
-  /** Where the pupil is, from the middle of the eye */
-  dx?: number;
-  dy?: number;
+interface EyeProps extends EyeAt {
   /** Of the pupil */
   fill?: string;
   /** Moves the pupil from there */
   gaze?: Gaze;
 }
 
-export function Eye({ x, dx = 0, dy = -14, fill = LINE, gaze }: EyeProps) {
-  const pupil = { x: x + dx, y: -38 + dy, fill };
+export function Eye({ fill = LINE, gaze, ...eye }: EyeProps) {
+  const pupil = { ...pupilOf(eye), fill };
   return (
     <>
-      <Circle cx={x} cy={-38} r={84} fill="#fff" />
-      {gaze ? (
-        <LookingPupil {...pupil} gaze={gaze} />
-      ) : (
-        <Circle cx={pupil.x} cy={pupil.y} r={38} fill={fill} />
-      )}
+      <Circle {...eyeWhite(eye)} />
+      {gaze ? <LookingPupil {...pupil} gaze={gaze} /> : <Circle {...pupil} />}
     </>
   );
 }
 
-function LookingPupil({ x, y, fill, gaze }: { x: number; y: number; fill: string; gaze: Gaze }) {
-  const moved = useAnimatedProps(() => ({ cx: x + gaze.x.get(), cy: y + gaze.y.get() }));
-  return <AnimatedCircle r={38} fill={fill} animatedProps={moved} />;
+function LookingPupil({
+  cx,
+  cy,
+  gaze,
+  ...pupil
+}: ReturnType<typeof pupilOf> & { fill: string; gaze: Gaze }) {
+  const moved = useAnimatedProps(() => ({ cx: cx + gaze.x.get(), cy: cy + gaze.y.get() }));
+  return <AnimatedCircle {...pupil} animatedProps={moved} />;
 }
 
 /** The face that goes with what he wears */

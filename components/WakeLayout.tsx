@@ -3,7 +3,8 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { belowAlarmBanner, isWideWindow } from '@/constants/Layout';
-import { ClockFace, type Mood } from './ClockFace';
+import type { Mood } from '@/lib/clock/faces';
+import { ClockFace } from './ClockFace';
 import { useNow } from './useNow';
 
 interface WakeLayoutProps {

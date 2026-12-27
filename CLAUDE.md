@@ -29,6 +29,7 @@ app/code/               # Adding a code: scan or make one, name it, print it
 app/welcome/            # What a new user sees first, up to the editor for the first alarm
 components/ui/          # Native controls, one file per platform
 lib/challenges/         # Rules of the challenges, and of choosing them
+lib/clock/              # The clock's drawing, faces and antics, which the website uses too
 lib/codes/              # Rules of the codes to scan, and the ones to print
 lib/mornings/           # Streaks and stats, worked out from the wake log
 lib/onboarding/         # Who sees the welcome, which page is next, and the tips in the editor
@@ -201,13 +202,17 @@ design, not an inverted copy) and `constants/Fonts.ts` the bundled fonts. `Color
 every text and background pair is readable, so add new pairs there.
 
 - `ClockFace` is the clock from the icon, with its moods. Decoration only: say the same in text.
-- `DoubleVision` is text seen double, and gets sharper as a challenge is solved.
+- `DoubleVision` is text seen double, and gets sharper as a challenge is solved. Its copies are see-through, as
+  the clock's are (`GHOST_OPACITY`). The website's `.double` and the app icon repeat that, and `clock.test.ts` compares them.
 - `CollapsingHeader` stays over a page and gets smaller as it scrolls: the clock sinks behind it. It
   comes before the page, so that VoiceOver reads it first, and the page only makes its room.
   `useCollapsingHeader` gives a page everything for both. `NextAlarmHeader` is the one over the alarms. Alarms, Mornings, Settings, Codes and
   tags, Sound and Licenses have one, each with something the clock wears (`ClockGear`).
 - `useClockAntics` lets the clock look around, wink and answer a tap. While no alarm is set he is upset, with faces of
   his own. Still decoration only.
+- The clock is plain data in `lib/clock/`, which the website uses too, so nothing there may import React or `@/`.
+  `drawing.ts` and `faces.ts` are what he looks like, and `antics.ts` decides what he does and how each movement goes.
+  The app and the website only carry that out, each as a `ClockBody`. The app icon is artwork of its own.
 - `TextButton` is the less important way on, below a `BigButton`.
 - `BellSwitch` turns an alarm on and off, and is a switch for VoiceOver.
 - `WakeLayout` places the text, clock and buttons of a screen that wakes someone up.
@@ -265,7 +270,8 @@ that wake someone up, and put nothing about the user or the version in an addres
 ### Website
 
 `site/` is alarming.app: plain HTML pages, built by Vite and deployed when `main` changes. Each HTML file in it
-is a page, so `support.html` is `/support`. `<!-- part: footer -->` puts in `src/parts/footer.html`. No cookies,
+is a page, so `support.html` is `/support`. `<!-- part: footer -->` puts in `src/parts/footer.html`. `<!-- clock: startled 620 lively -->`
+draws the app's clock (`src/drawing.ts`), and `clocks.ts` has him show the time, and answer taps if he is `lively`. No cookies,
 and nothing from other servers but the Cloudflare Web Analytics script, which Cloudflare adds to the live pages
 (it isn't in our code) and `privacy.html` describes. Once an address has shipped, redirect it but never remove it, as
 installed apps keep their links. The donation link may only be on the home page. What a page says must be true
