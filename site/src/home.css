@@ -113,13 +113,6 @@ html body {
   margin-top: 1rem;
   font-weight: 700;
 }
-.hero .pair > .clock {
-  width: min(620px, 116%);
-  height: auto;
-  margin: -10px -40px;
-  justify-self: center;
-}
-
 .scan {
   --shift: 4px;
   background: var(--step-1);

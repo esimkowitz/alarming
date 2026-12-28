@@ -1,7 +1,7 @@
 /**
- * Brings the clocks of a page to life: their hands show the time, and those marked `lively` look around,
- * wink and answer a tap. What they do comes from the app (`lib/clock/antics.ts`), and this carries it
- * out. Without this script they are only pictures.
+ * Brings the clocks of a page to life: their hands show the time, and those marked `lively` answer a tap.
+ * Nothing else moves on its own: a clock stays as drawn until someone taps it. What a tap does comes from
+ * the app (`lib/clock/antics.ts`), and this carries it out. Without this script they are only pictures.
  */
 import {
   createAntics,
@@ -73,31 +73,24 @@ export class Clock implements ClockBody {
     const { eyes, looksAround } = FACES[this.mood];
     eyes.forEach(({ dx = 0, dy = EYE.dy }, index) => {
       // Here he also looks around with the others. Their pupils are off to a side, and could leave the
-      // eyes from there, so they go where those of an awake face would.
+      // eyes from there, so they look from the middle instead.
       const x = looksAround ? by.x : by.x - dx;
       const y = looksAround ? by.y : by.y + EYE.dy - dy;
       play(pupils[index], steps, (part) => `translate(${x * part}px, ${y * part}px)`);
     });
   }
 
-  private get isSeen() {
-    const { top, bottom } = this.svg.getBoundingClientRect();
-    return !document.hidden && bottom > 0 && top < innerHeight;
-  }
-
-  /** From now on he answers taps, and does something now and then unless he sleeps */
-  comeAlive() {
+  /** From now on he answers taps. He never moves on his own, so he stays as he is drawn until then. */
+  answerTaps() {
     const isAwake = this.usual !== 'asleep';
     this.svg.addEventListener('click', () => this.antics.poke(isAwake));
-    // Nothing moves on its own with Reduce Motion on
-    if (isAwake) this.antics.live(() => this.isSeen && !calm.matches);
   }
 }
 
 const clocks = [...document.querySelectorAll<SVGSVGElement>('svg.clock')].map(
   (svg) => new Clock(svg)
 );
-for (const clock of clocks) if (clock.svg.classList.contains('lively')) clock.comeAlive();
+for (const clock of clocks) if (clock.svg.classList.contains('lively')) clock.answerTaps();
 
 let timer = 0;
 function showTime() {
