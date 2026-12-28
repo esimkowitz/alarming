@@ -23,6 +23,7 @@ import { displayText, Fonts } from '@/constants/Fonts';
 import { GHOST_OPACITY } from '@/lib/clock/drawing';
 import {
   isStuck,
+  PROBLEMS,
   refusalsAfter,
   sentenceFor,
   type,
@@ -32,11 +33,6 @@ import {
 import { TextButton } from '../TextButton';
 import { useColorScheme } from '../useColorScheme';
 import type { ChallengeProps } from './types';
-
-const PROBLEMS: Record<NonNullable<Typed['problem']>, string> = {
-  wrong: 'Not quite. Check the next letter.',
-  pasted: 'One letter at a time.',
-};
 
 /** How see-through the part still to type is, as the end of a hex color: 62% */
 const UNTYPED = '9E';

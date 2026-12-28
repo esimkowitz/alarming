@@ -4,7 +4,10 @@ export const SUMS_PER_CHALLENGE = 3;
 /** In place of a challenge that cannot be done, such as when its code is gone */
 export const SUMS_INSTEAD = 5;
 
-interface Sum {
+/** Of an answer */
+export const MAX_DIGITS = 3;
+
+export interface Sum {
   text: string;
   /** For VoiceOver */
   spoken: string;
@@ -48,4 +51,10 @@ export function createSums(level: ChallengeLevel, count = SUMS_PER_CHALLENGE): S
     sums.set(sum.text, sum);
   }
   return [...sums.values()];
+}
+
+export function encourage(done: number, total: number): string {
+  if (done === 0) return 'Every right answer makes the sums sharper.';
+  if (done === total) return 'All right!';
+  return done === total - 1 ? 'Nearly there.' : 'Getting clearer.';
 }

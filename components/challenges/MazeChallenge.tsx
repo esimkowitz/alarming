@@ -22,6 +22,7 @@ import {
   createMaze,
   findPath,
   glide,
+  GLIDE_MS,
   MAZE_SIZES,
   partsDone,
   slide,
@@ -39,8 +40,6 @@ import { Detour } from './Detour';
 import type { ChallengeProps } from './types';
 
 const WALL = 6;
-/** How long the clock takes to slide to where a swipe sends it */
-const GLIDE_MS = 120;
 /** More than can be swiped while the clock is still on its way */
 const GLIDES_KEPT = 8;
 

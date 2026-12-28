@@ -47,6 +47,9 @@ export interface MemoryGame {
   found: number[];
 }
 
+/** How long two different cards can be seen */
+export const LOOK_MS = 900;
+
 export const NEW_GAME: MemoryGame = { open: [], found: [] };
 
 export function flipCard(deck: readonly Picture[], game: MemoryGame, card: number): MemoryGame {

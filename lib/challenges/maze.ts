@@ -119,6 +119,9 @@ export interface Glide {
   kept: Point[];
 }
 
+/** How long the clock takes to slide to where a swipe sends it */
+export const GLIDE_MS = 120;
+
 export function glide(maze: Maze, number: number, from: number, to: number): Glide {
   const before = findPath(maze, 0, from);
   const after = findPath(maze, 0, to);
