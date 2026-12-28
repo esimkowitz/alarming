@@ -1,3 +1,5 @@
+import type { Alarm } from '../types';
+import { formatTime } from '../utils/time';
 import type { AlarmStats, ChallengeStats } from './details';
 
 const times = (value: number) => (value === 1 ? 'once' : `${value} times`);
@@ -14,6 +16,10 @@ function describeSnoozes(snoozes: number): string {
   const rounded = roundToTenth(snoozes);
   return rounded === 0 ? 'Almost never snoozed' : `Snoozed ${times(rounded)} a morning`;
 }
+
+/** An alarm that nobody named goes by its time alone. */
+export const alarmTitle = ({ label, hour, minute }: Pick<Alarm, 'label' | 'hour' | 'minute'>) =>
+  [label.trim(), formatTime(hour, minute)].filter(Boolean).join(', ');
 
 /** What to say about an alarm, besides its time to get up. */
 export const describeAlarm = ({
