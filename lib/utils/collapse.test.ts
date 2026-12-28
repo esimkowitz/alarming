@@ -1,39 +1,37 @@
 import {
   clockShare,
   fitted,
+  joinPath,
   roomToClose,
   shadowShare,
   shortForm,
   squeezeShare,
-  swoop,
 } from './collapse';
 
 /** From open to closed, in small steps */
 const SHARES = Array.from({ length: 101 }, (_, step) => step / 100);
 
 test('the second line starts where it is and ends on the first', () => {
-  expect(swoop(0)).toEqual({ across: 0, up: 0 });
-  expect(swoop(1)).toEqual({ across: 1, up: 1 });
+  expect(joinPath(0)).toEqual({ across: 0, up: 0 });
+  expect(joinPath(1)).toEqual({ across: 1, up: 1 });
 });
 
 test('it stays put when the page is pulled or scrolled past either end', () => {
-  expect(swoop(-0.5)).toEqual(swoop(0));
-  expect(swoop(1.5)).toEqual(swoop(1));
+  expect(joinPath(-0.5)).toEqual(joinPath(0));
+  expect(joinPath(1.5)).toEqual(joinPath(1));
 });
 
-test('it goes right and up all along, in one curve', () => {
+test('it only ever goes right and up, never back', () => {
   for (const [index, share] of SHARES.slice(1).entries()) {
-    expect(swoop(share).across).toBeGreaterThanOrEqual(swoop(SHARES[index]).across);
-    expect(swoop(share).up).toBeGreaterThan(swoop(SHARES[index]).up);
+    expect(joinPath(share).across).toBeGreaterThanOrEqual(joinPath(SHARES[index]).across);
+    expect(joinPath(share).up).toBeGreaterThanOrEqual(joinPath(SHARES[index]).up);
   }
 });
 
-test('it is past the first line before it rises into it', () => {
-  // Their letters meet once the second line is a quarter of the way up. A first line as short as
-  // "1 day" then needs it 91% of the way across.
+test('it stops below its place on the first line before it goes up', () => {
   for (const share of SHARES) {
-    const { across, up } = swoop(share);
-    if (up > 0.25) expect(across).toBeGreaterThan(0.93);
+    const { across, up } = joinPath(share);
+    if (up > 0) expect(across).toBe(1);
   }
 });
 
@@ -72,10 +70,10 @@ test('other titles keep their words', () => {
   expect(shortForm(['11\u00a0hours'])).toBeNull();
 });
 
-test('the units are gone before the second line reaches the first', () => {
+test('the title is small and its units are gone before the second line goes up', () => {
   expect(squeezeShare(0)).toBe(0);
   for (const share of SHARES) {
-    if (swoop(share).up > 0.25) expect(squeezeShare(share)).toBe(1);
+    if (joinPath(share).up > 0) expect(squeezeShare(share)).toBe(1);
   }
 });
 
