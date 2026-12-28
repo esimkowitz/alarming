@@ -1,4 +1,5 @@
 import type { ExpoConfig } from 'expo/config';
+import sharp from 'sharp';
 
 import appConfig from './app.config';
 import { expo as base } from './app.json';
@@ -58,6 +59,33 @@ test('the splash screen has the background of the app', () => {
     backgroundColor: Colors.light.background,
     dark: { backgroundColor: Colors.dark.background },
   });
+});
+
+/** Android shows only a circle of 192dp of the splash screen's icon, and cuts off the rest. */
+test('the whole clock fits in the circle of the Android splash screen', async () => {
+  const splash = base.plugins.find((plugin) => plugin[0] === 'expo-splash-screen')?.[1] as {
+    image: string;
+    imageWidth: number;
+    android?: { imageWidth?: number };
+  };
+  const { data, info } = await sharp(splash.image)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  let farthest = 0;
+  for (let y = 0; y < info.height; y++) {
+    for (let x = 0; x < info.width; x++) {
+      if (data[(y * info.width + x) * info.channels + 3] === 0) continue;
+      farthest = Math.max(
+        farthest,
+        Math.hypot(x + 0.5 - info.width / 2, y + 0.5 - info.height / 2)
+      );
+    }
+  }
+
+  const width = splash.android?.imageWidth ?? splash.imageWidth;
+  expect((farthest / info.width) * width).toBeLessThan(192 / 2);
 });
 
 /** The extension works the group out from its own bundle ID, so the two have to match. */
