@@ -54,6 +54,9 @@ final class AlarmEngine {
     private let sounds = SoundLibrary(
         originals: Bundle.main.bundleURL, folder: .libraryDirectory.appending(path: "Sounds"))
     private let challengeSound = ChallengeSound()
+    private let stuckActivity: StuckActivity
+    /// When a ringing alarm last ended, in any way.
+    private var lastRingEnded = Date.distantPast
     /// How many changes are under way that may use sounds not yet in `records`.
     private var changesUsingSounds = 0
     /// The alarm that lets the user hear a sound at the alarm volume. Not in `records`,
@@ -65,9 +68,13 @@ final class AlarmEngine {
 
     private init() {
         records = store.load()
+        stuckActivity = StuckActivity(sounds: sounds)
 
         Task {
-            for await _ in manager.alarmUpdates { publishSession() }
+            for await alarms in manager.alarmUpdates {
+                stuckActivity.alarmsChanged(alarms)
+                publishSession()
+            }
         }
         challengeSound.onVolumeChange = { [weak self] in self?.publishSession() }
         observe(UIApplication.didEnterBackgroundNotification) { $0.leaveApp(&$1) }
@@ -131,7 +138,8 @@ final class AlarmEngine {
                 book.replace(with: entries)
                 self.store.book = book
 
-                let alarms = try self.manager.alarms.filter { $0.id != self.test?.id }
+                let own = [self.test?.id, self.stuckActivity.alarmID]
+                let alarms = try self.manager.alarms.filter { !own.contains($0.id) }
                 let result = self.rules.sync(
                     plans: book.entries.filter(\.isOn).map(\.plan), records: self.records,
                     live: Set(alarms.map(\.id)),
@@ -390,6 +398,7 @@ final class AlarmEngine {
 
     func stopTest() {
         guard let id = test?.id else { return }
+        if isRinging(id) { mayLeaveStuckActivity() }
         test = nil
         end(id)
     }
@@ -407,10 +416,12 @@ final class AlarmEngine {
 
     /// - Parameter ring: Which ring was stopped. Nil finds the one ringing now.
     func stop(_ id: String, ring: Ring? = nil) async throws {
+        mayLeaveStuckActivity()
         try await update(id) { $0.stop(&$1, ring: ring ?? self.currentRing($1)) }
     }
 
     func snooze(_ id: String, ring: Ring? = nil) async throws {
+        mayLeaveStuckActivity()
         try await update(id) { $0.snooze(&$1, ring: ring ?? self.currentRing($1)) }
     }
 
@@ -475,10 +486,77 @@ final class AlarmEngine {
 
     private func publishSession() {
         challengeSound.play(soundToPlay)
+        clearStuckActivity()
         let session = session
         guard session != lastSession else { return }
         lastSession = session
         onSessionChange?(session)
+    }
+
+    /// Call it when a ringing alarm ends, in any way. Locked, there is no Dynamic Island.
+    private func mayLeaveStuckActivity() {
+        guard UIApplication.shared.isProtectedDataAvailable else { return }
+        store.stuckActivityTries = 2
+        lastRingEnded = .now
+    }
+
+    private func clearStuckActivity() {
+        stuckActivity.show(countdown)
+        guard UIApplication.shared.applicationState == .active, mayClearStuckActivity else { return }
+        stuckActivity.clear(from: lastRingEnded + 2) { [weak self] in
+            self?.countdown
+        } ifAllowed: { [weak self] in
+            self?.mayClearStuckActivity ?? false
+        } resetCountdowns: { [weak self] in
+            await self?.resetCountdowns()
+        } onRing: { [weak self] in
+            self?.store.stuckActivityTries -= 1
+        } onDone: { [weak self] in
+            self?.store.stuckActivityTries = 0
+        }
+    }
+
+    private var mayClearStuckActivity: Bool {
+        store.stuckActivityTries > 0 && hasDynamicIsland
+            && authorization == .authorized && ActivityAuthorizationInfo().areActivitiesEnabled
+            && !isTesting && !records.contains(where: isRinging) && rules.canRingSilently(records)
+    }
+
+    /// The next one, as the Live Activity of its alarm shows it.
+    private var countdown: StuckActivity.Countdown? {
+        let next = records.filter { $0.phase != .idle && $0.phase != .finished }
+            .compactMap { record in record.followUp.map { (record: record, at: $0.at) } }
+            .filter { $0.at > .now }
+            .min { $0.at < $1.at }
+        return next.map { .init(title: Self.countdownTitle($0.record.plan, rules.nextButton($0.record)), date: $0.at) }
+    }
+
+    /// Their time stays the same.
+    private func resetCountdowns() async {
+        for id in records.map(\.plan.id) {
+            do {
+                try await update(id, changesWidgets: false) { $0.resetCountdown(&$1) }
+            } catch {
+                // The one that is set still rings
+                NSLog("[ExpoAlarm] Could not set a countdown again: %@", String(describing: error))
+            }
+        }
+    }
+
+    /// Whether the test alarm rings, or is about to. `test` alone also stays when it is stopped outside the app.
+    private var isTesting: Bool {
+        guard let test, let alarms = try? manager.alarms else { return false }
+        return alarms.contains { $0.id == test.id }
+    }
+
+    /// Phones without one have less room around the screen, on every side.
+    private var hasDynamicIsland: Bool {
+        let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
+        return windows.contains { window in
+            let insets = window.safeAreaInsets
+            return window.traitCollection.userInterfaceIdiom == .phone
+                && max(insets.top, insets.left, insets.right) > 50
+        }
     }
 
     private func isRinging(_ id: UUID?) -> Bool {
@@ -552,7 +630,9 @@ final class AlarmEngine {
                 let schedule = Alarm.Schedule.Relative(time: time, repeats: days.isEmpty ? .never : .weekly(days))
                 try await self.schedule(id, .at(.relative(schedule)), plan, ring: .main, button, sound)
             case .scheduleFollowUp(let followUp, let plan, let button, let sound):
-                try await self.schedule(followUp.id, .countdown(to: followUp.at), plan, ring: .followUp, button, sound)
+                let time: RingTime =
+                    stuckActivity.isClearing ? .at(.fixed(followUp.at)) : .countdown(to: followUp.at)
+                try await self.schedule(followUp.id, time, plan, ring: .followUp, button, sound)
             case .scheduleBackup(let backup, let plan, let button):
                 do {
                     try await self.schedule(
@@ -573,7 +653,7 @@ final class AlarmEngine {
     }
 
     /// The red of the app icon
-    private static let red = Color(red: 0.933, green: 0.267, blue: 0.220)
+    static let red = Color(red: 0.933, green: 0.267, blue: 0.220)
 
     private static let weekdays: [Locale.Weekday] = [
         .sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday,
@@ -695,6 +775,8 @@ final class AlarmEngine {
     }
 
     private func leaveApp(_ record: inout AlarmRecord) -> [AlarmEffect] {
-        rules.leaveApp(&record, ringing: isRinging(record) ? currentRing(record) : nil)
+        guard isRinging(record) else { return rules.leaveApp(&record) }
+        mayLeaveStuckActivity()
+        return rules.leaveApp(&record, ringing: currentRing(record))
     }
 }

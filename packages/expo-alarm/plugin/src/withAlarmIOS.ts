@@ -24,6 +24,9 @@ export const withAlarmIOS: ConfigPlugin<ExpoAlarmPluginProps> = (config, props) 
       props.iosAlarmUsageDescription ??
       'This app uses alarms to wake you up at your scheduled times.';
 
+    // AlarmKit's countdowns do without, but StuckActivity.swift starts one of its own
+    config.modResults.NSSupportsLiveActivities = true;
+
     // Tells the native module where to save alarms
     if (props.iosAppGroupIdentifier) {
       config.modResults.ExpoAlarmAppGroup = props.iosAppGroupIdentifier;

@@ -8,17 +8,19 @@ import WidgetKit
 struct CountdownActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: AlarmAttributes<AlarmDetails>.self) { context in
-      HStack(spacing: 16) {
-        Clock(size: 40)
-        Text(title(context))
-          .font(.words(17, .bold, relativeTo: .headline))
-          .lineLimit(2)
-        Spacer()
-        TimeLeft(state: context.state)
-          .font(.display(34, relativeTo: .largeTitle).monospacedDigit())
-        DismissButton(details: context.attributes.metadata)
+      if !context.state.isUnseen {
+        HStack(spacing: 16) {
+          Clock(size: 40)
+          Text(title(context))
+            .font(.words(17, .bold, relativeTo: .headline))
+            .lineLimit(2)
+          Spacer()
+          TimeLeft(state: context.state)
+            .font(.display(34, relativeTo: .largeTitle).monospacedDigit())
+          DismissButton(details: context.attributes.metadata)
+        }
+        .padding()
       }
-      .padding()
     } dynamicIsland: { context in
       DynamicIsland {
         // One row below the camera: its sides are too narrow for the time and a button
@@ -39,13 +41,13 @@ struct CountdownActivity: Widget {
           }
         }
       } compactLeading: {
-        Clock(size: 22)
+        if !context.state.isUnseen { Clock(size: 22) }
       } compactTrailing: {
         TimeLeft(state: context.state)
           .font(.words(15, .bold, relativeTo: .subheadline).monospacedDigit())
           .frame(maxWidth: 56)
       } minimal: {
-        Clock(size: 22)
+        if !context.state.isUnseen { Clock(size: 22) }
       }
     }
   }
@@ -54,6 +56,13 @@ struct CountdownActivity: Widget {
     -> LocalizedStringResource
   {
     context.attributes.presentation.countdown?.title ?? context.attributes.presentation.alert.title
+  }
+}
+
+extension AlarmPresentationState {
+  /// The app never pauses an alarm. `StuckActivity` uses it for a Live Activity that nobody should see.
+  fileprivate var isUnseen: Bool {
+    if case .paused = mode { true } else { false }
   }
 }
 

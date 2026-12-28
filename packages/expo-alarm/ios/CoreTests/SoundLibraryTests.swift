@@ -47,6 +47,17 @@ import Testing
         #expect(abs(length - 2) < 0.001)
     }
 
+    @Test func silenceIsSilentAndIsKept() throws {
+        let name = try library.silence()
+        let (peak, length) = try measure(name, at: 0)
+        #expect(peak == 0)
+        #expect(length >= 1)
+
+        library.removeAll(except: [])
+        #expect(FileManager.default.fileExists(atPath: folder.appending(path: "Sounds/\(name)").path))
+        #expect(try library.silence() == name)
+    }
+
     @Test func aFadeStartsQuietAndOutlastsTheAlarm() throws {
         try library.prepare(sound(100, fade: 10))
         let name = sound(100, fade: 10).fileName
