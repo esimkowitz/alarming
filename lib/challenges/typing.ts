@@ -52,6 +52,12 @@ export interface Typed {
   problem: 'wrong' | 'pasted' | null;
 }
 
+/** What to say about it */
+export const PROBLEMS: Record<NonNullable<Typed['problem']>, string> = {
+  wrong: 'Not quite. Check the next letter.',
+  pasted: 'One letter at a time.',
+};
+
 /** The keys that type a text */
 const keysFor = (text: string) => spellOut(plain(text));
 

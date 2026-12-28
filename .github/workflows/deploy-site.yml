@@ -6,7 +6,10 @@ on:
     paths: &paths
       - 'site/**'
       # What the website shares with the app
+      - 'lib/challenges/**'
       - 'lib/clock/**'
+      - 'lib/mornings/stats.ts'
+      - 'lib/utils/challengeProgress.ts'
       - 'lib/utils/turn.ts'
       - 'Taskfile.yaml'
       - 'pnpm-lock.yaml'

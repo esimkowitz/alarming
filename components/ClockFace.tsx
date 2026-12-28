@@ -152,7 +152,7 @@ const TAGS = {
 };
 
 /** Not a component, as a gradient only finds stops that are its own children */
-const draw = (shapes: Shape[]): ReactElement[] =>
+export const draw = (shapes: Shape[]): ReactElement[] =>
   shapes.map(([tag, attributes, children], index) =>
     // Nothing in a drawing moves to another place in it, so its number will do as a key
     createElement(

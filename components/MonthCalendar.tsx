@@ -4,9 +4,10 @@ import Svg, { Path } from 'react-native-svg';
 
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
+import type { DayMark } from '@/lib/clock/day';
 import { dateKey, monthCells, type DateKey, type Day } from '@/lib/mornings/stats';
 import { formatTime } from '@/lib/utils/time';
-import { DayClock, type DayMark } from './DayClock';
+import { DayClock } from './DayClock';
 import { useColorScheme } from './useColorScheme';
 
 interface MonthCalendarProps {

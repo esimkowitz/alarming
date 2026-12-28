@@ -12,19 +12,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
 import { isWideWindow } from '@/constants/Layout';
-import { createSums } from '@/lib/challenges/math';
+import { createSums, encourage, MAX_DIGITS } from '@/lib/challenges/math';
 import { DoubleVision } from '../DoubleVision';
 import { useColorScheme } from '../useColorScheme';
 import { NumberPad } from './NumberPad';
 import type { ChallengeProps } from './types';
-
-const MAX_DIGITS = 3;
-
-function encourage(done: number, total: number): string {
-  if (done === 0) return 'Every right answer makes the sums sharper.';
-  if (done === total) return 'All right!';
-  return done === total - 1 ? 'Nearly there.' : 'Getting clearer.';
-}
 
 /** Sums that come into focus, one right answer at a time. */
 export function MathChallenge({ challenge, done, total, onStep, onMistake }: ChallengeProps) {

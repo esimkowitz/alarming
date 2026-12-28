@@ -9,6 +9,7 @@ import {
   createDeck,
   flipCard,
   GRIDS,
+  LOOK_MS,
   NEW_GAME,
   type MemoryGame,
   type Picture,
@@ -17,9 +18,6 @@ import { DoubleVision } from '../DoubleVision';
 import { useColorScheme } from '../useColorScheme';
 import { CardPicture } from './CardPicture';
 import type { ChallengeProps } from './types';
-
-/** How long two different cards can be seen */
-const LOOK_MS = 900;
 
 const GAP = 12;
 
