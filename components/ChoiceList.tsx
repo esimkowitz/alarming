@@ -50,7 +50,7 @@ export function ChoiceList({
   const { insets, window, isWide, width, paddingTop } = usePageLayout();
   const { accessory, ...shape } = collapsing ?? {};
   const hasHeader = collapsing !== undefined && !isWide;
-  const { header, scroll, space } = useCollapsingHeader({ ...shape, isOff: !hasHeader });
+  const { header, scroll, space, endRoom } = useCollapsingHeader({ ...shape, isOff: !hasHeader });
 
   // The status icons of an iPhone Duo need the page behind them, not a dark row
   const rowsTop = insets.right > 0 ? belowSideStatus(isWide) : 0;
@@ -72,7 +72,7 @@ export function ChoiceList({
         isWide && styles.wide,
         {
           paddingTop: isWide || hasHeader ? 0 : paddingTop,
-          paddingBottom: isWide ? 0 : insets.bottom + 24,
+          paddingBottom: isWide ? 0 : insets.bottom + 24 + endRoom,
         },
       ]}
       contentInsetAdjustmentBehavior="never"

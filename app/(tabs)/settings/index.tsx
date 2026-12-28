@@ -42,7 +42,7 @@ export default function SettingsScreen() {
   const camera = useCameraPermission();
   const nfc = useNfcStatus();
   const motion = useMotionAccess();
-  const { header, scroll, space } = useCollapsingHeader();
+  const { header, scroll, space, endRoom } = useCollapsingHeader();
 
   const heading = (text: string) => (
     <Text accessibilityRole="header" style={[styles.section, { color: colors.text }]}>
@@ -55,7 +55,7 @@ export default function SettingsScreen() {
       <CollapsingHeader {...header} title={['Settings']} accessory="hardHat" />
       <Animated.ScrollView
         {...scroll}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 + endRoom }}
         contentInsetAdjustmentBehavior="never"
       >
         {space}
