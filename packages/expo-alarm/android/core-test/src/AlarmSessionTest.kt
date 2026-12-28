@@ -52,6 +52,13 @@ class AlarmSessionTest {
     }
 
     @Test
+    fun `a challenge says whether its sound plays`() {
+        val alarm = Alarm(plan(challenges = 1).copy(soundInChallenge = true)).rings().stop(0)
+        assertEquals(true, session(alarm)?.soundInChallenge)
+        assertEquals(false, session(alarm.at(5) { setChallengeSound(it, false) })?.soundInChallenge)
+    }
+
+    @Test
     fun `an ignored challenge rings, and keeps what is done`() {
         val alarm = Alarm(plan(challenges = 2)).rings().stop(0).solve(10).ringsAgain(70)
         assertEquals(AlarmSession("a", Phase.RINGING, challengesDone = 1, asksForChallenge = true), session(alarm))

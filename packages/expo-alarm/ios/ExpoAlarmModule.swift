@@ -99,6 +99,10 @@ public class ExpoAlarmModule: Module {
             try await AlarmEngine.shared.confirmAwake(id)
         }
 
+        AsyncFunction("setChallengeSound") { (id: String, isOn: Bool) in
+            try await AlarmEngine.shared.setChallengeSound(id, isOn: isOn)
+        }
+
         AsyncFunction("extendChallengeDeadline") { (id: String) in
             try await AlarmEngine.shared.extendChallenge(id)
         }
@@ -137,6 +141,7 @@ extension AlarmSession {
             "challengesDone": challengesDone,
             "deadline": deadline.map { $0.timeIntervalSince1970 * 1000 } as Any,
             "soundIsQuiet": soundIsQuiet,
+            "soundInChallenge": soundInChallenge,
             "asksForChallenge": asksForChallenge,
         ]
     }

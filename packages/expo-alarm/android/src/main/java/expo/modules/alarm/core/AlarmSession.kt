@@ -11,6 +11,8 @@ data class AlarmSession(
     val challengesDone: Int = 0,
     /** When the alarm rings again unless the user answers. */
     val deadline: Instant? = null,
+    /** Whether the challenge plays a sound. */
+    val soundInChallenge: Boolean = false,
     /** A challenge comes before the end of the alarm. */
     val asksForChallenge: Boolean = false
 ) {
@@ -32,7 +34,7 @@ fun sessionOf(records: List<AlarmRecord>): AlarmSession? {
         ?: records.find { it.needsAnswer }
         ?: records.find { it.phase == AlarmPhase.CHECK }
         ?: return null
-    return AlarmSession(
+    val session = AlarmSession(
         alarmId = record.plan.id,
         phase = when {
             record.phase == AlarmPhase.ASKING -> AlarmSession.Phase.CHECK
@@ -48,5 +50,8 @@ fun sessionOf(records: List<AlarmRecord>): AlarmSession? {
         challengesDone = if (record.isChecking) 0 else record.challengesDone,
         deadline = record.followUpAt,
         asksForChallenge = !record.isChecking && record.challengeCount > 0
+    )
+    return session.copy(
+        soundInChallenge = session.phase == AlarmSession.Phase.CHALLENGE && record.soundsInChallenge
     )
 }

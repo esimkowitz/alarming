@@ -89,6 +89,9 @@ Lock Screen buttons must work while the app is closed. In `packages/expo-alarm/i
 An alarm without a challenge asks for easy math once its snoozes are used up. The engine decides that
 (`AlarmRecord.challengeCount`), and `challengesFor` says what to show.
 
+The speaker switch on the challenge page turns the challenge's sound on or off until the alarm rings again
+(`soundChoice` in the record). It doesn't count as progress, so it can't hold off the next ring. Android does the same.
+
 AlarmKit has no volume or fade-in, so `Core/SoundLibrary.swift` writes a changed copy of the sound to
 `Library/Sounds` when an alarm is saved. A new field in `AlarmPlan` or `AlarmRecord` needs a default in
 its `init(from:)`, or an app update forgets every alarm that is already set.

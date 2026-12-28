@@ -9,6 +9,7 @@ const session = (phase: AlarmSession['phase'], more: Partial<AlarmSession> = {})
   challengesDone: 0,
   deadline: null,
   soundIsQuiet: false,
+  soundInChallenge: false,
   asksForChallenge: false,
   ...more,
 });

@@ -103,6 +103,8 @@ struct AlarmRecord: Codable, Equatable, Sendable {
     var snoozesUsed = 0
     /// Finished since the alarm rang. They stay finished when it rings again.
     var challengesDone = 0
+    /// The challenge's sound as switched on the challenge page. Nil follows the alarm. Until it rings again.
+    var soundChoice: Bool?
     var followUp: FollowUp?
     /// For the ring that comes next, or is sounding now.
     var backup: Backup?
@@ -122,6 +124,9 @@ struct AlarmRecord: Codable, Equatable, Sendable {
         return plan.maxSnoozes > 0 && snoozesUsed >= plan.maxSnoozes ? 1 : 0
     }
 
+    /// Whether the app plays the alarm's sound while it waits for an answer.
+    var soundsInChallenge: Bool { soundChoice ?? plan.soundInChallenge }
+
     /// Whether the app is waiting for the user to do something on screen.
     var needsAnswer: Bool { phase == .challenge || phase == .asking }
 
@@ -140,6 +145,7 @@ extension AlarmRecord {
             phase: try values.decode(AlarmPhase.self, forKey: .phase),
             snoozesUsed: try values.decode(Int.self, forKey: .snoozesUsed),
             challengesDone: try values.decodeIfPresent(Int.self, forKey: .challengesDone) ?? 0,
+            soundChoice: try values.decodeIfPresent(Bool.self, forKey: .soundChoice),
             followUp: try values.decodeIfPresent(FollowUp.self, forKey: .followUp),
             backup: try values.decodeIfPresent(Backup.self, forKey: .backup),
             morning: try values.decodeIfPresent(UUID.self, forKey: .morning),

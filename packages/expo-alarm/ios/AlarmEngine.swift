@@ -24,6 +24,8 @@ struct AlarmSession: Equatable {
     var deadline: Date?
     /// The app's own sound is playing, but the media volume is very low.
     var soundIsQuiet = false
+    /// Whether the challenge plays a sound.
+    var soundInChallenge = false
     /// A challenge comes before the end of the alarm.
     var asksForChallenge = false
 }
@@ -442,6 +444,10 @@ final class AlarmEngine {
         try await update(id, changesWidgets: false) { $0.extendChallenge(&$1) }
     }
 
+    func setChallengeSound(_ id: String, isOn: Bool) async throws {
+        try await update(id, changesWidgets: false) { $0.setChallengeSound(&$1, isOn: isOn) }
+    }
+
     func finishChallenge(_ id: String, number: Int, details: String?) async throws {
         try await update(id) { $0.finishChallenge(&$1, number: number, details: details) }
     }
@@ -469,7 +475,8 @@ final class AlarmEngine {
             return AlarmSession(
                 alarmId: record.plan.id, phase: record.phase == .asking ? .check : .challenge, snoozesLeft: 0,
                 challengesDone: record.challengesDone, deadline: record.followUp?.at,
-                soundIsQuiet: challengeSound.isQuiet, asksForChallenge: record.phase == .challenge)
+                soundIsQuiet: challengeSound.isQuiet, soundInChallenge: record.soundsInChallenge,
+                asksForChallenge: record.phase == .challenge)
         }
         guard let record = records.first(where: { $0.phase == .check }) else { return nil }
         return AlarmSession(
@@ -479,9 +486,9 @@ final class AlarmEngine {
     /// The sound the app itself should be playing now, if any.
     private var soundToPlay: URL? {
         guard UIApplication.shared.applicationState != .background, !records.contains(where: isRinging),
-            let plan = records.first(where: \.needsAnswer)?.plan, plan.soundInChallenge
+            let record = records.first(where: \.needsAnswer), record.soundsInChallenge
         else { return nil }
-        return sounds.playableURL(plan.steadySound)
+        return sounds.playableURL(record.plan.steadySound)
     }
 
     private func publishSession() {
