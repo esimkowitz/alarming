@@ -25,7 +25,7 @@ const NAMES: Record<string, string> = {
 const attribute = ([name, value]: [string, string | number]) =>
   ` ${NAMES[name] ?? name}="${value}"`;
 
-const toSvg = (shapes: Shape[]): string =>
+export const toSvg = (shapes: Shape[]): string =>
   shapes
     .map(([tag, attributes, children = []]) => {
       const start = `<${tag}${Object.entries(attributes).map(attribute).join('')}`;

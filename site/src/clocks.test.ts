@@ -91,3 +91,14 @@ test('stays as drawn on his own, however long he waits', () => {
   expect(paths()).toEqual(faceOf('oneEyeOpen'));
   expect(isDouble()).toBe(false);
 });
+
+test('a button beside a clock taps him', async () => {
+  document.body.innerHTML = withClocks(
+    '<div><!-- clock: oneEyeOpen 9 lively --><button data-taps></button></div>'
+  );
+  Element.prototype.animate = animate;
+  vi.resetModules();
+  await import('./clocks');
+  document.querySelector('button')!.click();
+  expect(paths()).toEqual(faceOf('winking'));
+});

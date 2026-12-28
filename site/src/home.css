@@ -1,13 +1,10 @@
-/* The page starts gold and seen double, then cools and gets sharper, like a challenge being solved */
+/* The page starts gold and seen double, like a morning. The tiles below have the colors of the app's lists. */
 :root {
   --hero-text: #2e1d26;
   --edge: #2e1d26;
-  --step-0: #ffbe33;
-  --step-1: #ffd36b;
-  --step-2: #e6de96;
-  --step-3: #c9e3a8;
-  --step-4: #a6e6e0;
-  --end: #a6e6e0;
+  --hero: #ffbe33;
+  --mornings: #a6e6e0;
+  --end: #c9e3a8;
   --math: #125461;
   --math-text: #fff;
   --scan: #f28a6a;
@@ -20,6 +17,10 @@
   --typing-text: #2e1d26;
   --maze: #f6b7a6;
   --maze-text: #2e1d26;
+  --day-empty: #5e8d92;
+  --day-asleep: #c6f1ed;
+  --day-asleep-text: #17414a;
+  --widget: #a6e6e0;
 
   /* Inside the pictures of the app */
   --wake-text: #2e1d26;
@@ -27,7 +28,6 @@
   --wake-1: #ffd36b;
   --wake-2: #c9e3a8;
   --wake-3: #a6e6e0;
-  --check: #ffd36b;
   --key: rgb(255 255 255 / 0.45);
   --card: #e8891e;
   --card-found: #fff;
@@ -37,12 +37,9 @@
   :root {
     --hero-text: #ffd98a;
     --edge: #4f6c78;
-    --step-0: #3d1022;
-    --step-1: #33182e;
-    --step-2: #292132;
-    --step-3: #1e2333;
-    --step-4: #14303b;
-    --end: #0f3b47;
+    --hero: #3d1022;
+    --mornings: #14303b;
+    --end: #1e2333;
     --math: #1c6070;
     --scan: #8a3b2a;
     --scan-text: #fff;
@@ -54,13 +51,16 @@
     --typing-text: #fff;
     --maze: #6e3040;
     --maze-text: #fff;
+    --day-empty: #7fb0b6;
+    --day-asleep: #14363f;
+    --day-asleep-text: #a9cdd1;
+    --widget: #0b2a33;
 
     --wake-text: #ffd98a;
     --wake-0: #3d1022;
     --wake-1: #33182e;
     --wake-2: #1e2333;
     --wake-3: #0b2a33;
-    --check: #17505b;
     --key: rgb(255 255 255 / 0.13);
     --card: #7a2a3c;
     --card-found: #ffbe33;
@@ -76,36 +76,16 @@ html {
   background-size: 100% var(--page-height, 100%);
 }
 html.at-top {
-  background-color: var(--step-0);
+  background-color: var(--hero);
 }
 /* Not just `body`: the build puts style.css after this file, and its color would win and cover this */
 html body {
   background: none;
 }
-.band {
-  overflow: hidden;
-  padding-block: 5.5rem;
-}
-.pair {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
-  gap: 3rem 4.5rem;
-  align-items: center;
-}
-.band h2 {
-  font-size: clamp(2.5rem, 5vw, 4rem);
-}
-.band h2 + p {
-  max-width: 30em;
-  margin-top: 1.25rem;
-  font-size: 1.3125rem;
-  line-height: 1.5;
-}
-
 /* First screen: what it is, the ways to prove it, and a phone to try them on */
 .hero {
   overflow: hidden;
-  background: var(--step-0);
+  background: var(--hero);
   color: var(--hero-text);
 }
 .pitch {
@@ -195,8 +175,8 @@ html body {
   align-items: center;
   min-height: 4rem;
   padding: 0.75rem 1.5rem;
-  /* As the rest of this screen, and not as the section below it */
-  background: var(--step-0);
+  /* As the rest of this screen, and not as a way */
+  background: var(--hero);
   font-weight: 700;
 }
 .ways .math {
@@ -294,103 +274,291 @@ html body {
     grid-area: 1 / 3;
   }
 }
-.scan {
-  --shift: 4px;
-  background: var(--step-1);
+
+/* What else it does: tiles that touch, like the ways above, and run to the edges of the page */
+main {
+  container-type: inline-size;
 }
-.focus {
-  --shift: 2px;
-  background: var(--step-2);
+.wall {
+  /* In line with the header above it: see .wrap */
+  --side: max(1.5rem, calc(50cqw - 35rem));
+  display: grid;
 }
-/* The same sums, as they come into focus and cool */
-.sharper {
-  width: min(100%, 26rem);
-  margin-inline: auto;
+.wall section {
+  position: relative;
   overflow: hidden;
-  border: 9px solid var(--edge);
-  border-radius: 46px;
-  color: var(--wake-text);
-  font: 3.75rem/1 var(--display);
-  letter-spacing: 0.05em;
+  padding: 2rem 1.5rem;
+}
+.wall h2 {
+  font-size: 1.75rem;
+}
+.wall h2 + p {
+  max-width: 32em;
+  margin-top: 0.5rem;
+}
+.wall .mornings {
+  display: grid;
+  gap: 1.5rem;
+  background: var(--mornings);
+}
+.wall .mornings h2 {
+  font-size: 2.125rem;
+}
+.wall .glance {
+  background: var(--math);
+  color: var(--math-text);
+}
+.wall .siri {
+  background: var(--scan);
+  color: var(--scan-text);
+}
+.wall .check {
+  background: var(--tag);
+  color: var(--tag-text);
+}
+.wall .quiet {
+  background: var(--maze);
+  color: var(--maze-text);
+}
+
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 3rem));
+  gap: 0.375rem 0;
+  font-size: 0.875rem;
+  line-height: 1.2;
   text-align: center;
+}
+.calendar b {
+  grid-column: 1 / -1;
+  padding-left: 0.3125rem;
+  font-size: 1.25rem;
+  text-align: left;
+}
+.calendar svg {
+  width: 2.375rem;
+  max-width: 90%;
+  margin-inline: auto;
+}
+
+/* As on the Home Screen: see targets/widgets/. Both keep their proportions where there is less room. */
+.widgets {
+  container-type: inline-size;
+  display: flex;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+.widgets > div {
+  /* One point of iOS, where a widget is 158 wide */
+  --pt: min(1px, calc((100cqw - 1rem) / 316));
+  display: flex;
+  flex-direction: column;
+  width: calc(158 * var(--pt));
+  height: calc(158 * var(--pt));
+  padding: calc(16 * var(--pt));
+  border-radius: calc(24 * var(--pt));
+  background: var(--widget);
+  color: var(--text);
+  font-size: calc(13 * var(--pt));
+  line-height: 1.2;
   white-space: nowrap;
 }
-.sharper p {
-  padding-block: 1.75rem;
-  background: var(--wake-0);
-  --shift: 0.16em;
-  --drop: 0.04em;
+.widgets .clock {
+  width: calc(48 * var(--pt));
+  height: calc(48 * var(--pt));
+  margin: calc(-4 * var(--pt)) 0 auto calc(-6 * var(--pt));
 }
-.sharper p:nth-child(2) {
-  background: var(--wake-1);
-  --shift: 0.1em;
+.widgets strong {
+  font: calc(28 * var(--pt)) / 1.15 var(--display);
 }
-.sharper p:nth-child(3) {
-  background: var(--wake-2);
-  --shift: 0.05em;
+.widgets .clock + strong {
+  font-size: calc(46 * var(--pt));
+  line-height: 1;
 }
-.sharper p:nth-child(4) {
-  background: var(--wake-3);
+.widgets strong + span {
+  font-size: calc(15 * var(--pt));
 }
-.check {
-  --shift: 1px;
-  background: var(--step-3);
-}
-.extras {
-  padding-block: 4.75rem;
-  background: var(--step-4);
-}
-.extras > div {
+
+.talk {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
-  gap: 2.5rem 3.5rem;
+  gap: 0.625rem;
+  max-width: 24rem;
+  margin-top: 1.125rem;
+  font-size: 1rem;
+  line-height: 1.3;
 }
-.extras section {
-  padding-top: 1.125rem;
-  border-top: 4px solid;
+.talk p {
+  justify-self: start;
+  max-width: 90%;
+  padding: 0.625rem 1rem;
+  border-radius: 1.375rem;
+  background: #fff;
+  color: #2e1d26;
 }
-.extras h3 {
-  font-size: 2rem;
-  line-height: 1.1;
+.talk p:first-child {
+  justify-self: end;
+  background: #2e1d26;
+  color: #fff;
 }
-.extras p {
-  margin-top: 0.75rem;
-  font-size: 1.1875rem;
-  line-height: 1.5;
+
+/* On a phone the clocks look in from the right, beside the words */
+.wall :is(.check, .quiet) {
+  min-height: 12.5rem;
+  padding-right: 8.75rem;
 }
-.private {
-  background: #0b2a33;
-  color: #e3f6f3;
+.scene .clock {
+  position: absolute;
+  top: 1rem;
+  right: -2.125rem;
+  width: 10.625rem;
+  height: 10.625rem;
 }
-.private .clock {
-  width: min(400px, 90%);
-  height: auto;
-  justify-self: center;
-}
-.private a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
+.scene button {
+  min-height: 3rem;
   margin-top: 1rem;
-  color: #ffbe33;
-  font-weight: 700;
+  padding: 0.5rem 1.625rem;
+  border: 0;
+  border-radius: 1.5rem;
+  background: var(--button);
+  color: var(--button-text);
+  font: 1.375rem/1.1 var(--display);
+  cursor: pointer;
+  touch-action: manipulation;
 }
+.scene button:active {
+  opacity: 0.8;
+}
+
+@media (min-width: 44rem) {
+  .wall {
+    grid-template-columns: 1fr 1fr;
+  }
+  .wall section {
+    padding: 2.25rem 2.25rem 2.25rem var(--side);
+  }
+  .wall .mornings {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2.25rem;
+    padding-block: 2.75rem;
+  }
+  .wall .mornings h2 {
+    font-size: 2.625rem;
+  }
+  .wall h2 {
+    font-size: 2rem;
+  }
+  .wall :is(.siri, .quiet) {
+    padding: 2.25rem var(--side) 2.25rem 2.25rem;
+  }
+  .wall :is(.check, .quiet) {
+    min-height: 23.75rem;
+  }
+  .wall .check {
+    padding: 2.25rem 2.25rem 2.25rem var(--side);
+  }
+  .scene .clock {
+    top: auto;
+    bottom: -1.5rem;
+    left: calc(var(--side) - 1.5rem);
+    width: 15rem;
+    height: 15rem;
+  }
+  .quiet .scene .clock {
+    right: max(1.5rem, calc(var(--side) - 3rem));
+    bottom: -2.25rem;
+    left: auto;
+    width: 13.75rem;
+    height: 13.75rem;
+  }
+  .scene button {
+    position: absolute;
+    right: 2.25rem;
+    bottom: 2rem;
+  }
+}
+/* From where the header is as wide as it gets, so that these always have the same room */
+@media (min-width: 73rem) {
+  .wall {
+    /* Seven of twelve columns and five, then four each */
+    grid-template-columns: var(--side) repeat(12, minmax(0, 1fr)) var(--side);
+  }
+  .wall .mornings {
+    grid-column: 1 / span 8;
+    padding-right: 1.5rem;
+  }
+  .wall .glance {
+    grid-column: 9 / -1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 2.25rem var(--side) 2.25rem 2.25rem;
+  }
+  .wall .siri {
+    grid-column: 1 / span 5;
+    padding: 2.25rem 2rem 2.25rem var(--side);
+  }
+  .wall .check {
+    grid-column: 6 / span 4;
+    padding-left: 2.25rem;
+  }
+  .wall .quiet {
+    grid-column: 10 / -1;
+  }
+  .check .scene .clock {
+    left: 0.875rem;
+  }
+}
+
 .end {
-  padding-block: 5rem 3.5rem;
+  padding-block: 2rem 1.5rem;
   background: var(--end);
+}
+.end > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
   text-align: center;
 }
 .end .clock {
-  width: 240px;
-  height: 240px;
-  margin-inline: auto;
+  width: 8.125rem;
+  height: 8.125rem;
 }
-.end .button {
-  margin-top: 2rem;
+.end h2 {
+  font-size: clamp(2rem, 4.5vw, 2.875rem);
 }
-.end p {
-  margin-top: 1.75rem;
-  margin-inline: auto;
+.end h2 + p {
+  max-width: 30em;
+  margin-top: 0.75rem;
+}
+.end .wrap a:not(.button) {
+  font-weight: 700;
+}
+.end .button + p {
+  margin-top: 0.625rem;
+  font-weight: 700;
+  text-align: center;
+}
+@media (min-width: 60rem) {
+  .end > div {
+    flex-direction: row;
+    gap: 2.5rem;
+    text-align: left;
+  }
+  .end .clock {
+    flex: none;
+    width: 13.75rem;
+    height: 13.75rem;
+    margin-left: -1.5rem;
+  }
+  .end .clock + div {
+    flex: 1;
+  }
+  .end .button {
+    white-space: nowrap;
+  }
 }
 
 /* Pictures of the app, drawn at its own size and made smaller */
@@ -760,31 +928,6 @@ html body {
   .drawn-keys {
     display: none;
   }
-}
-
-.check-screen {
-  background: var(--check);
-}
-.check-screen .title {
-  margin: 92px 24px 0;
-  font: 64px/0.98 var(--display);
-  letter-spacing: 0.02em;
-  --shift: 5px;
-}
-.check-screen .explanation {
-  width: 320px;
-  margin: 16px 24px 0;
-  font-size: 20px;
-}
-.check-screen .clock {
-  flex: none;
-  margin: 18px 0 0 -65px;
-}
-.check-screen .pill {
-  position: absolute;
-  inset: auto 24px 38px;
-  height: 76px;
-  font: 28px/1 var(--display);
 }
 
 @media (prefers-reduced-motion: no-preference) {

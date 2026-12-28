@@ -279,7 +279,8 @@ that wake someone up, and put nothing about the user or the version in an addres
 is a page, so `support.html` is `/support`. `<!-- part: footer -->` puts in `src/parts/footer.html`. `<!-- clock: startled 620 lively -->`
 draws the app's clock (`src/drawing.ts`), and `clocks.ts` has him show the time, and answer taps if he is `lively`.
 Math, memory, typing and the maze can be played on the first screen of the home page. `src/challenges/` only draws them: the
-rules are the app's own, so what it takes from `lib/challenges/` may not import React or `@/`. No cookies,
+rules are the app's own, so what it takes from `lib/challenges/` may not import React or `@/`. `<!-- calendar -->` draws a
+month of Mornings with the app's small clocks (`lib/clock/day.ts`), and a test keeps the streak beside it right. No cookies,
 and nothing from other servers but the Cloudflare Web Analytics script, which Cloudflare adds to the live pages
 (it isn't in our code) and `privacy.html` describes. Once an address has shipped, redirect it but never remove it, as
 installed apps keep their links. The donation link may only be on the home page. What a page says must be true

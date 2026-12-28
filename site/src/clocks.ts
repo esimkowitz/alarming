@@ -92,6 +92,12 @@ const clocks = [...document.querySelectorAll<SVGSVGElement>('svg.clock')].map(
 );
 for (const clock of clocks) if (clock.svg.classList.contains('lively')) clock.answerTaps();
 
+// A button beside a clock taps him
+for (const button of document.querySelectorAll<HTMLElement>('[data-taps]')) {
+  const svg = button.parentElement!.querySelector('svg.clock')!;
+  button.addEventListener('click', () => svg.dispatchEvent(new MouseEvent('click')));
+}
+
 let timer = 0;
 function showTime() {
   const now = new Date();

@@ -55,7 +55,7 @@
               aria-hidden="true"
             >
               <path d="M4 10V4h6M18 4h6v6M24 18v6h-6M10 24H4v-6M10 10h3v3h-3zM16 16h2v2h-2z" /></svg
-            ><span><b>Scan</b><span>A code, far from your pillow</span></span></label
+            ><span><b>Scan</b><span>The off switch is in the kitchen</span></span></label
           >
           <label class="memory"
             ><input type="radio" name="way" value="memory" /><svg
@@ -130,7 +130,15 @@
               <button type="button" value="check" aria-label="Check answer">OK</button>
             </div>
           </div>
-          <!-- part: scan-screen -->
+          <div class="screen scan-screen" aria-hidden="true">
+            <div class="status"><span>Last one</span><span>Rings in 0:41</span></div>
+            <p class="title">Go and find<br /><b>the kettle</b></p>
+            <img src="/src/images/kettle.svg" alt="" width="310" height="310" />
+            <p class="hint">Then point your phone at its code.</p>
+            <div class="actions">
+              <span class="pill">Turn on the light</span><span>Code missing?</span>
+            </div>
+          </div>
           <div class="screen memory-screen" role="group" aria-label="Try the memory challenge">
             <div class="status">
               <span class="to-go" aria-live="polite">Six to go</span
@@ -221,97 +229,70 @@
       </div>
     </div>
     <main>
-      <section class="band scan">
-        <div class="pair wrap">
+      <div class="wall">
+        <section class="mornings">
           <div>
-            <h2 class="double">The off switch is in the kitchen</h2>
+            <h2>It keeps the evidence</h2>
             <p>
-              Stick a code on the kettle, the bathroom mirror or the front door. When the alarm
-              goes, that’s where you’re going too.
+              Every day gets a small clock that shows when you got up. After a few weeks, you see
+              what gets you up faster, and what doesn’t.
             </p>
           </div>
-          <div class="phone"><!-- part: scan-screen --></div>
-        </div>
-      </section>
-      <section class="band focus">
-        <div class="pair wrap">
-          <div>
-            <h2 class="double">It starts out as blurry as you do</h2>
-            <p>
-              At first you see everything twice. Each right answer pulls the picture together, and
-              the screen cools from alarm yellow to morning blue.
-            </p>
-          </div>
-          <div class="sharper" aria-hidden="true">
-            <p class="double">17 + 8</p>
-            <p class="double">34 + 19</p>
-            <p class="double">26 + 45</p>
-            <p>7:01</p>
-          </div>
-        </div>
-      </section>
-      <section class="band check">
-        <div class="pair wrap">
-          <div>
-            <h2 class="double">Back in bed? Not for long.</h2>
-            <p>
-              Alarming can check on you a few minutes after you stop it. One tap says you’re up. Say
-              nothing, and it rings again.
-            </p>
-          </div>
-          <div class="phone" aria-hidden="true">
-            <div class="screen check-screen">
-              <p class="title double">Still up?</p>
-              <p class="explanation">
-                It’s been 5 minutes. If you don’t answer, the alarm rings again in 52 seconds.
-              </p>
-              <!-- clock: oneEyeOpen 520 -->
-              <span class="pill">I’m up</span>
+          <!-- calendar -->
+        </section>
+        <section class="glance">
+          <h2>Know before you go to bed</h2>
+          <p>Your next alarm and your streak, on the Home Screen and the Lock Screen.</p>
+          <div class="widgets">
+            <div role="img" aria-label="The Next alarm widget: tomorrow, 7:00 AM, Work">
+              <!-- clock: awake 48 --><b>Tomorrow</b><strong>7:00 AM</strong><span>Work</span>
+            </div>
+            <div role="img" aria-label="The Streak widget: 9 mornings in a row, longest 14">
+              <!-- clock: awake 48 --><strong>9</strong><b>mornings in a row</b
+              ><span>Longest 14</span>
             </div>
           </div>
-        </div>
-      </section>
-      <div class="band extras">
-        <div class="wrap">
-          <section>
-            <h3>Quiet phone, loud alarm</h3>
-            <p>
-              Your alarms ring in silent mode and in a Focus, so the phone can stay quiet all night.
-            </p>
-          </section>
-          <section>
-            <h3>Gentle, then not</h3>
-            <p>Choose how loud each alarm gets, and let it build up slowly.</p>
-          </section>
-          <section>
-            <h3>Snooze runs out</h3>
-            <p>
-              You decide how long it lasts and how often you get it. After that, it’s time to get
-              up.
-            </p>
-          </section>
-        </div>
-      </div>
-      <section class="band private">
-        <div class="pair wrap">
-          <!-- clock: asleep 400 lively -->
-          <div>
-            <h2>We don’t know how you sleep</h2>
-            <p>
-              There’s no account, no ads and no tracking. Your alarms and your history are stored on
-              your phone, and we never receive them.
-            </p>
-            <a href="/privacy">Read the privacy policy</a>
+        </section>
+        <section class="siri">
+          <h2>Or just ask Siri</h2>
+          <p>Set an alarm, or turn one off. There’s a switch for Control Center, too.</p>
+          <div class="talk">
+            <p>When is my next alarm in Alarming?</p>
+            <p>Your next alarm, Work, rings tomorrow at 7:00 AM.</p>
           </div>
-        </div>
-      </section>
-      <section class="band end">
+        </section>
+        <section class="check">
+          <h2>Back in bed? Not for long.</h2>
+          <p>It can check on you a few minutes later. Say nothing, and it rings again.</p>
+          <div class="scene">
+            <!-- clock: oneEyeOpen 240 lively -->
+            <button type="button" data-taps>I’m up</button>
+          </div>
+        </section>
+        <section class="quiet">
+          <h2>Quiet phone, loud alarm</h2>
+          <p>
+            It rings in silent mode and in a Focus. Let it build up slowly, and decide when snooze
+            runs out.
+          </p>
+          <div class="scene"><!-- clock: startled 220 lively --></div>
+        </section>
+      </div>
+      <section class="end">
         <div class="wrap">
-          <!-- clock: awake 240 lively -->
-          <h2>See you in the morning</h2>
-          <!-- At launch: the App Store badge again, and a link to /donate -->
-          <a class="button" href="/beta">Join the beta</a>
-          <p>Alarming is free and open source. Android is coming soon.</p>
+          <!-- clock: awake 220 lively -->
+          <div>
+            <h2>See you in the morning</h2>
+            <p>
+              No account, no ads, no tracking. Your alarms and your history stay on your phone.
+              <a href="/privacy">Read the privacy policy</a>
+            </p>
+          </div>
+          <div>
+            <!-- At launch: the App Store badge again, and a link to /donate -->
+            <a class="button" href="/beta">Join the beta</a>
+            <p>Free and open source</p>
+          </div>
         </div>
       </section>
     </main>
