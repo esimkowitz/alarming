@@ -1,4 +1,4 @@
-import { extendChallengeDeadline, finishChallenge } from 'expo-alarm';
+import { extendChallengeDeadline, finishChallenge, setChallengeSound } from 'expo-alarm';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
@@ -40,6 +40,12 @@ export default function ChallengeScreen() {
       heading={heading}
       deadline={answerBy(session)}
       soundIsQuiet={session?.soundIsQuiet}
+      soundOn={session?.soundInChallenge}
+      onSoundChange={
+        session?.phase === 'challenge'
+          ? (isOn) => void setChallengeSound(alarmId, isOn).catch(console.error)
+          : undefined
+      }
     >
       <Component key={number} {...props} />
     </ChallengeFrame>

@@ -71,6 +71,8 @@ class ExpoAlarmModule : Module() {
 
         AsyncFunction("confirmAwake") { id: String -> engine.confirmAwake(id) }
 
+        AsyncFunction("setChallengeSound") { id: String, isOn: Boolean -> engine.setChallengeSound(id, isOn) }
+
         AsyncFunction("extendChallengeDeadline") { id: String -> engine.extendChallenge(id) }
 
         AsyncFunction("getWakeLog") { engine.log.map { it.toMap() } }
@@ -119,6 +121,7 @@ private fun AlarmSession.toMap() = mapOf(
     "deadline" to deadline?.toEpochMilli()?.toDouble(),
     // The sound of a challenge plays at the alarm volume, which was raised when it rang
     "soundIsQuiet" to false,
+    "soundInChallenge" to soundInChallenge,
     "asksForChallenge" to asksForChallenge
 )
 

@@ -46,6 +46,8 @@ export interface AlarmSession {
   deadline: number | null;
   /** The challenge's sound is playing, but the media volume is very low (iOS) */
   soundIsQuiet: boolean;
+  /** Whether the challenge plays a sound: as the alarm says, unless switched on the challenge page */
+  soundInChallenge: boolean;
   /** A challenge comes before the end of the alarm */
   asksForChallenge: boolean;
 }

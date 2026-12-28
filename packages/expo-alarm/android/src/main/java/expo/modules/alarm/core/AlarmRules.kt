@@ -73,7 +73,7 @@ class AlarmRules(private val now: Instant, private val zone: ZoneId) {
     }
 
     private fun ringAgain(record: AlarmRecord, at: Instant): Outcome {
-        val ringing = record.copy(ringingSince = now, followUpAt = null)
+        val ringing = record.copy(ringingSince = now, followUpAt = null, soundChoice = null)
         // Someone who ignored the challenge needs waking, not another gentle start
         return Outcome(ringing, startRing(fadesIn = !record.needsAnswer) + log(ringing, WakeEvent.Kind.rang, at = at))
     }
@@ -114,6 +114,11 @@ class AlarmRules(private val now: Instant, private val zone: ZoneId) {
     /** The user made progress, so give them the full time again. */
     fun extendChallenge(record: AlarmRecord): Outcome =
         if (record.needsAnswer) comeBack(record, CHALLENGE_TIME) else Outcome(record)
+
+    /** The user switched the challenge's sound. That is not progress, or it would hold the alarm off. */
+    fun setChallengeSound(record: AlarmRecord, isOn: Boolean): Outcome = Outcome(
+        if (record.phase == AlarmPhase.CHALLENGE && !record.isRinging) record.copy(soundChoice = isOn) else record
+    )
 
     /** The sound of a ringing alarm goes on without the app, so only a challenge needs something. */
     fun leaveApp(record: AlarmRecord): Outcome {

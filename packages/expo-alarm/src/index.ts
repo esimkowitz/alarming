@@ -29,6 +29,7 @@ interface ExpoAlarmModuleType {
   extendChallengeDeadline(id: string): Promise<void>;
   syncAlarms(configs: AlarmConfig[]): Promise<string[]>;
   finishChallenge(id: string, number: number, details: string): Promise<void>;
+  setChallengeSound(id: string, isOn: boolean): Promise<void>;
   getWakeLog(): Promise<WakeEvent[]>;
   removeFromWakeLog(ids: string[]): Promise<void>;
   confirmAwake(id: string): Promise<void>;
@@ -130,6 +131,11 @@ export async function stopAlarm(id: string): Promise<void> {
 /** The user made progress in the challenge, so give them 60 seconds again. */
 export async function extendChallengeDeadline(id: string): Promise<void> {
   return ExpoAlarmModule.extendChallengeDeadline(id);
+}
+
+/** Switch the challenge's sound on or off, until the alarm rings again. */
+export async function setChallengeSound(id: string, isOn: boolean): Promise<void> {
+  return ExpoAlarmModule.setChallengeSound(id, isOn);
 }
 
 /**

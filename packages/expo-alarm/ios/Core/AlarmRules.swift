@@ -82,8 +82,22 @@ struct AlarmRules {
     /// The user made progress, so give them the full time again.
     func extendChallenge(_ record: inout AlarmRecord) -> [AlarmEffect] {
         guard record.needsAnswer else { return [] }
+        forgetSoundChoiceIfTimeRanOut(&record)
         let previous = cancelPending(record)
         return ringAgain(&record, in: Self.challengeTime) + previous
+    }
+
+    /// The user switched the challenge's sound. That is not progress, or it would hold the alarm off.
+    func setChallengeSound(_ record: inout AlarmRecord, isOn: Bool) -> [AlarmEffect] {
+        if record.phase == .challenge, let followUp = record.followUp, followUp.at > now {
+            record.soundChoice = isOn
+        }
+        return []
+    }
+
+    /// The alarm has rung since, so its sound is as the alarm says again.
+    private func forgetSoundChoiceIfTimeRanOut(_ record: inout AlarmRecord) {
+        if let followUp = record.followUp, followUp.at <= now { record.soundChoice = nil }
     }
 
     /// - Parameter ringing: The ring sounding right now, if any. iOS cuts its
@@ -326,6 +340,7 @@ struct AlarmRules {
             let missed = log(record, .missed)
             return endSession(&record) + previous + missed
         }
+        forgetSoundChoiceIfTimeRanOut(&record)
         if record.needsAnswer { return ringAgain(&record, in: Self.challengeTime) + previous }
         if followUp.at > now {
             return ringAgain(&record, in: followUp.at.timeIntervalSince(now)) + previous
@@ -405,6 +420,7 @@ struct AlarmRules {
     ) -> (cancel: [AlarmEffect], log: [AlarmEffect]) {
         let cancel = cancelPending(record)
         guard ring == .main else {
+            forgetSoundChoiceIfTimeRanOut(&record)
             guard let followUp = record.followUp, followUp.at <= now else { return (cancel, []) }
             return (cancel, log(record, .rang, at: followUp.at))
         }
@@ -412,6 +428,7 @@ struct AlarmRules {
         let logged = logRing(&record)
         record.snoozesUsed = 0
         record.challengesDone = 0
+        record.soundChoice = nil
         record.phase = .idle
         return (cancel, logged)
     }
@@ -427,6 +444,7 @@ struct AlarmRules {
         record.phase = record.isOneTime ? .finished : .idle
         record.snoozesUsed = 0
         record.challengesDone = 0
+        record.soundChoice = nil
         record.followUp = nil
         record.backup = nil
         record.morning = nil

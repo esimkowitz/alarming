@@ -26,6 +26,13 @@ class AlarmSoundTest {
     }
 
     @Test
+    fun `the challenge sound can be switched off and on`() {
+        val alarm = Alarm(plan(challenges = 1).copy(soundInChallenge = true)).rings().stop(0)
+        assertNull(sound(alarm.at(5) { setChallengeSound(it, false) }))
+        assertNotNull(sound(alarm.at(6) { setChallengeSound(it, true) }))
+    }
+
+    @Test
     fun `the first of two ringing alarms sounds, and then the other`() {
         val first = Alarm(plan()).rings()
         val second = Alarm(plan(id = "b")).rings(at = 30)

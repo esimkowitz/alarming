@@ -10,6 +10,47 @@ class ChallengeTest {
     private fun started(count: Int = 1, repeats: Set<Int> = emptySet(), check: Int = 0) =
         Alarm(plan(challenges = count, repeats = repeats, check = check)).rings().stop(0)
 
+    private fun sounding(count: Int = 1) = Alarm(plan(challenges = count).copy(soundInChallenge = true)).rings().stop(0)
+
+    private fun Alarm.switchSound(isOn: Boolean, at: Long = 5) = at(at) { setChallengeSound(it, isOn) }
+
+    @Test
+    fun `the challenge sound follows the alarm until it is switched, both ways`() {
+        assertTrue(sounding().record.soundsInChallenge)
+        assertFalse(started().record.soundsInChallenge)
+        assertFalse(sounding().switchSound(false).record.soundsInChallenge)
+        assertTrue(started().switchSound(true).record.soundsInChallenge)
+    }
+
+    /** Or switching it now and then would hold the alarm off. */
+    @Test
+    fun `switching the sound is not progress`() {
+        val alarm = sounding().switchSound(false, at = 50)
+        assertEquals(emptyList(), alarm.effects)
+        assertEquals(60, alarm.followUp)
+    }
+
+    @Test
+    fun `the switched sound lasts through progress, a short absence and the next challenge`() {
+        val alarm = sounding(2).switchSound(false).at(10) { extendChallenge(it) }.leave(20)
+            .at(25) { returnToApp(it) }.solve(30)
+        assertFalse(alarm.record.soundsInChallenge)
+    }
+
+    @Test
+    fun `the sound is back when the alarm rings again`() {
+        val alarm = sounding().switchSound(false).ringsAgain(60)
+        assertTrue(alarm.record.soundsInChallenge)
+        assertTrue(alarm.stop(65).record.soundsInChallenge)
+    }
+
+    @Test
+    fun `the sound can only be switched while a challenge waits`() {
+        val ringing = Alarm(plan(challenges = 1).copy(soundInChallenge = true)).rings()
+        assertTrue(ringing.switchSound(false).record.soundsInChallenge)
+        assertTrue(sounding().ringsAgain(60).switchSound(false, at = 61).record.soundsInChallenge)
+    }
+
     @Test
     fun `progress pushes the next ring back`() {
         val alarm = started().at(30) { extendChallenge(it) }
