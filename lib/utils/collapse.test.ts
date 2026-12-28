@@ -1,4 +1,12 @@
-import { clockShare, fitted, shadowShare, shortForm, squeezeShare, swoop } from './collapse';
+import {
+  clockShare,
+  fitted,
+  roomToClose,
+  shadowShare,
+  shortForm,
+  squeezeShare,
+  swoop,
+} from './collapse';
 
 /** From open to closed, in small steps */
 const SHARES = Array.from({ length: 101 }, (_, step) => step / 100);
@@ -78,4 +86,25 @@ test('a line too wide for its room is drawn smaller until it has squeezed', () =
   expect(fitted(150, 200, 0)).toBe(1);
   // Before it has been measured
   expect(fitted(0, 0, 0)).toBe(1);
+});
+
+test('a page that scrolls a little gets the room to close its header all the way', () => {
+  // Four alarms on an iPhone 17 Pro
+  expect(roomToClose(897, 874, 120)).toBe(97);
+  // Never short of it by a part of a point
+  expect(roomToClose(897.4, 874, 120)).toBe(97);
+});
+
+test('a page that fits, or scrolls far enough by itself, gets no room', () => {
+  expect(roomToClose(779, 874, 120)).toBe(0);
+  expect(roomToClose(874, 874, 120)).toBe(0);
+  expect(roomToClose(874.3, 874, 120)).toBe(0);
+  expect(roomToClose(994, 874, 120)).toBe(0);
+  expect(roomToClose(2000, 874, 120)).toBe(0);
+});
+
+test('a page gets no room before it has been measured', () => {
+  expect(roomToClose(0, 0, 120)).toBe(0);
+  expect(roomToClose(0, 874, 120)).toBe(0);
+  expect(roomToClose(897, 0, 120)).toBe(0);
 });

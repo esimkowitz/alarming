@@ -37,7 +37,7 @@ export default function AlarmsScreen() {
 
   // A snoozed alarm still rings, so he stays awake for it
   const snoozes = useSnoozesStore((state) => state.snoozes);
-  const { header, scroll, space } = useCollapsingHeader({
+  const { header, scroll, space, endRoom } = useCollapsingHeader({
     hasIntro: true,
     isAwake: isClockAwake(alarms, now, snoozes),
   });
@@ -60,7 +60,7 @@ export default function AlarmsScreen() {
             }
             scroll={scroll}
             // Lets the last bell scroll clear of the add button and the tab bar
-            bottomPadding={insets.bottom + 90}
+            bottomPadding={insets.bottom + 90 + endRoom}
             onToggle={toggleAlarm}
             onPress={openAlarm}
             onDelete={deleteAlarm}

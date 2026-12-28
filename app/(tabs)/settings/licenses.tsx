@@ -27,7 +27,7 @@ export default function LicensesScreen() {
   const colors = Colors[useColorScheme()];
   const { insets, isWide, paddingTop } = usePageLayout();
   const headerHeight = useHeaderHeight();
-  const { header, scroll, space } = useCollapsingHeader({ headerHeight, isOff: isWide });
+  const { header, scroll, space, endRoom } = useCollapsingHeader({ headerHeight, isOff: isWide });
 
   const list = (
     <AnimatedSectionList
@@ -35,7 +35,7 @@ export default function LicensesScreen() {
       {...scroll}
       contentContainerStyle={{
         paddingTop: isWide ? paddingTop : 0,
-        paddingBottom: insets.bottom + 24,
+        paddingBottom: insets.bottom + 24 + endRoom,
       }}
       contentInsetAdjustmentBehavior="never"
       stickySectionHeadersEnabled={false}

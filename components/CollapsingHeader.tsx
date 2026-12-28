@@ -30,6 +30,7 @@ import {
   ease,
   fitted,
   mix,
+  roomToClose,
   shadowShare,
   type ShortLine,
   shortForm,
@@ -180,8 +181,8 @@ interface HeaderOptions extends HeaderShape {
 /**
  * A header that gets smaller, and what the page under it needs.
  *
- * @returns `header` for `CollapsingHeader`, `scroll` for the list or scroll view of the page, and
- *   `space` to put first in that
+ * @returns `header` for `CollapsingHeader`, `scroll` for the list or scroll view of the page, `space`
+ *   to put first in that, and `endRoom` to add to the padding at its end
  */
 export function useCollapsingHeader({
   isOff = false,
@@ -194,6 +195,11 @@ export function useCollapsingHeader({
   useEffect(() => scrollY.set(0), [isOff, scrollY]);
   const onScroll = useAnimatedScrollHandler((event) => scrollY.set(event.contentOffset.y));
 
+  const [viewport, setViewport] = useState(0);
+  /** The height of the page, without the room added here */
+  const [content, setContent] = useState(0);
+  const endRoom = isOff ? 0 : roomToClose(content, viewport, sizes.distance);
+
   return {
     header: { sizes, scrollY, antics },
     scroll: isOff
@@ -204,8 +210,15 @@ export function useCollapsingHeader({
           // It never rests between large and small
           snapToOffsets: [0, sizes.distance],
           snapToEnd: false,
+          onLayout: (event: LayoutChangeEvent) => setViewport(event.nativeEvent.layout.height),
+          onContentSizeChange: (_: number, height: number) => {
+            const measured = height - endRoom;
+            // Rounding to pixels moves it a little each time the room changes
+            setContent((before) => (Math.abs(measured - before) < 1 ? before : measured));
+          },
         },
     space: isOff ? null : <HeaderSpace sizes={sizes} onPoke={antics.poke} />,
+    endRoom,
   };
 }
 

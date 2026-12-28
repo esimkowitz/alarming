@@ -83,7 +83,7 @@ export function SoundPicker({ soundId, volume, onChange }: SoundPickerProps) {
   const [playerTop, setPlayerTop] = useState(Infinity);
   const [isScrolled, setIsScrolled] = useState(false);
   const headerHeight = useHeaderHeight();
-  const { header, scroll, space } = useCollapsingHeader({
+  const { header, scroll, space, endRoom } = useCollapsingHeader({
     headerHeight,
     isBroad: true,
     isOff: isWide,
@@ -175,7 +175,7 @@ export function SoundPicker({ soundId, volume, onChange }: SoundPickerProps) {
           initialScrollIndex: Math.max(0, firstChosen - 2),
         })}
         contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={{ paddingBottom: insets.bottom + 12 }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 12 + endRoom }}
       />
       {!isWide && (
         <>

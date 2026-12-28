@@ -80,3 +80,16 @@ export const shadowShare = (share: number) => {
   'worklet';
   return ease(share, SHADOW_STARTS, 1);
 };
+
+/**
+ * The room to add at the end of a page that scrolls, but not far enough to close its header, which
+ * would then stay partly open at the end. A page that fits gets none, as it has no need to scroll.
+ * Both heights are 0 until measured.
+ *
+ * @param distance How far the page has to scroll to close the header
+ */
+export function roomToClose(content: number, viewport: number, distance: number): number {
+  const scrolls = content - viewport;
+  if (viewport === 0 || scrolls < 1 || scrolls >= distance) return 0;
+  return Math.ceil(distance - scrolls);
+}

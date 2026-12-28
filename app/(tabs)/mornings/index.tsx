@@ -84,7 +84,7 @@ export default function MorningsScreen() {
     hasMornings
   );
 
-  const { header, scroll, space } = useCollapsingHeader({ hasIntro: intro !== undefined });
+  const { header, scroll, space, endRoom } = useCollapsingHeader({ hasIntro: intro !== undefined });
 
   const isWide = isWideWindow(window);
   const width = (window.width - insets.right) / (isWide ? 2 : 1) - 2 * PAGE_MARGIN;
@@ -113,7 +113,7 @@ export default function MorningsScreen() {
       <CollapsingHeader {...header} intro={intro} title={titleParts(headline)} accessory="shades" />
       <Animated.ScrollView
         {...scroll}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 + endRoom }}
         contentInsetAdjustmentBehavior="never"
       >
         {space}
