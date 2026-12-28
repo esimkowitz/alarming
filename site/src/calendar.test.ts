@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 
 import { expect, test } from 'vitest';
 
+import { type Day, streaks } from '../../lib/mornings/stats';
 import { withParts } from '../parts';
 import { DAYS } from './calendar';
 
@@ -20,17 +21,22 @@ test('the month has a clock for each day', () => {
   expect(hands).toEqual(['rotate(212)', 'rotate(24)']);
 });
 
+test('weeks start on Monday, as in the app', () => {
+  // The first was a Tuesday
+  expect(page.querySelector<HTMLElement>('.calendar > span')!.style.gridColumnStart).toBe('2');
+});
+
 test('the widget has the streak of that month', () => {
-  // As in the app, a day without an alarm does not end a run
-  const runs = [0];
-  for (const { kind } of DAYS) {
-    if (kind === 'up') runs[runs.length - 1]++;
-    if (kind === 'gaveIn') runs.push(0);
-  }
+  const days = new Map<string, Day>();
+  DAYS.forEach(({ kind }, index) => {
+    if (kind !== 'up' && kind !== 'gaveIn') return;
+    days.set(`2026-12-${String(index + 1).padStart(2, '0')}`, { outcome: kind, upAt: null });
+  });
+  const { current, longest } = streaks(days);
   const widget = page.querySelector('.widgets > :last-child')!;
-  expect(widget.querySelector('strong')!.textContent).toBe(`${runs.at(-1)}`);
-  expect(widget.textContent).toContain(`Longest ${Math.max(...runs)}`);
+  expect(widget.querySelector('strong')!.textContent).toBe(`${current}`);
+  expect(widget.textContent).toContain(`Longest ${longest}`);
   expect(widget.getAttribute('aria-label')).toContain(
-    `${runs.at(-1)} mornings in a row, longest ${Math.max(...runs)}`
+    `${current} mornings in a row, longest ${longest}`
   );
 });
