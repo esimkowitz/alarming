@@ -8,8 +8,8 @@
  */
 const root = document.documentElement;
 
-/** Only the sections that run to the right edge of the page reach the side column */
-const SELECTOR = '.hero, main section';
+/** Only what runs to the right edge of the page reaches the side column */
+const SELECTOR = '.hero, .ways > *, main section';
 
 type Span = { top: number; bottom: number; color: string };
 let spans: Span[] = [];
