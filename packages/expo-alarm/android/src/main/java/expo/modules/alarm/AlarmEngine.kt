@@ -102,6 +102,9 @@ class AlarmEngine private constructor(private val context: Context) {
     fun extendChallenge(id: String) = update(id) { extendChallenge(it) }
 
     @Synchronized
+    fun setChallengeSound(id: String, isOn: Boolean) = update(id) { setChallengeSound(it, isOn) }
+
+    @Synchronized
     fun finishChallenge(id: String, number: Int, details: String?) = update(id) { finishChallenge(it, number, details) }
 
     @Synchronized

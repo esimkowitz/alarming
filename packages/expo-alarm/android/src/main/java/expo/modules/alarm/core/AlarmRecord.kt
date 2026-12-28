@@ -32,6 +32,8 @@ data class AlarmRecord(
     val snoozesUsed: Int = 0,
     /** Finished since the alarm rang. They stay finished when it rings again. */
     val challengesDone: Int = 0,
+    /** The challenge's sound as switched on the challenge page. Null follows the alarm. Until it rings again. */
+    val soundChoice: Boolean? = null,
     /** When it rings again: after a snooze, for an unfinished challenge, or for the wake-up check. */
     val followUpAt: Instant? = null,
     /** Until when the user may be away from the challenge: see `AlarmRules.startTrip`. */
@@ -42,6 +44,9 @@ data class AlarmRecord(
     val isOneTime: Boolean get() = plan.repeatDays.isEmpty()
 
     val isRinging: Boolean get() = ringingSince != null
+
+    /** Whether the alarm goes on sounding while it waits for an answer. */
+    val soundsInChallenge: Boolean get() = soundChoice ?: plan.soundInChallenge
 
     /** Whether the app is waiting for the user to do something on screen. */
     val needsAnswer: Boolean get() = phase == AlarmPhase.CHALLENGE || phase == AlarmPhase.ASKING

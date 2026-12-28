@@ -22,6 +22,8 @@ import { belowTopEdge } from '@/constants/Layout';
 import { describeToGo, shareDone } from '@/lib/utils/challengeProgress';
 import { formatSeconds } from '@/lib/utils/time';
 import { LightStatusBar } from './LightStatusBar';
+import { SpeakerIcon } from './ui/SpeakerIcon';
+import { Switch } from './ui/Switch';
 import { useColorScheme } from './useColorScheme';
 import { useSecondsUntil } from './useSecondsUntil';
 import { useTopInset } from './useTopInset';
@@ -55,6 +57,10 @@ interface ChallengeFrameProps {
   /** When the alarm rings again, if it does (Unix ms) */
   deadline?: number | null;
   soundIsQuiet?: boolean;
+  /** Whether the alarm's sound plays now */
+  soundOn?: boolean;
+  /** Shows a switch for the sound, if there is an alarm to sound */
+  onSoundChange?: (isOn: boolean) => void;
   /** Only when there is no alarm to stop */
   onClose?: () => void;
   children: ReactNode;
@@ -69,6 +75,8 @@ export function ChallengeFrame({
   heading,
   deadline,
   soundIsQuiet,
+  soundOn = false,
+  onSoundChange,
   onClose,
   children,
 }: ChallengeFrameProps) {
@@ -134,6 +142,23 @@ export function ChallengeFrame({
           </Pressable>
         )}
         <Countdown deadline={deadline} color={color} />
+        {onSoundChange && (
+          <View style={styles.sound}>
+            {/* The switch says it all to VoiceOver */}
+            <View
+              style={styles.speaker}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              <SpeakerIcon isOn={soundOn} color={color} />
+            </View>
+            <Switch
+              value={soundOn}
+              onValueChange={onSoundChange}
+              accessibilityLabel="Sound while solving"
+            />
+          </View>
+        )}
       </View>
       {soundIsQuiet && (
         <Text style={[styles.plain, { color }]}>
@@ -186,6 +211,20 @@ const styles = StyleSheet.create({
   },
   countdown: {
     fontVariant: ['tabular-nums'],
+  },
+  // Level with the first line beside it
+  sound: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 8,
+    // Android's switch is as tall as its touch target, so it takes more
+    marginTop: Platform.OS === 'android' ? -13 : -4,
+  },
+  // Both speakers get the same room, so that nothing moves when it is switched
+  speaker: {
+    width: 28,
+    alignItems: 'center',
   },
   challenge: {
     flex: 1,

@@ -16,7 +16,7 @@ data class AlarmSound(
 /** Of several ringing alarms only the first sounds. The next one follows once it is answered. */
 fun soundOf(records: List<AlarmRecord>): AlarmSound? {
     val record = records.filter { it.isRinging }.minByOrNull { it.ringingSince!! }
-        ?: records.find { it.needsAnswer }?.takeIf { it.plan.soundInChallenge }
+        ?: records.find { it.needsAnswer }?.takeIf { it.soundsInChallenge }
         ?: return null
     return AlarmSound(
         plan = record.plan,
