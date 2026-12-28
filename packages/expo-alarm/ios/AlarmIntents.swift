@@ -29,10 +29,14 @@ struct StopAlarmIntent: LiveActivityIntent {
 
 /// Stop, for an alarm with a challenge and for the wake-up check. Sets the
 /// re-ring, then opens the app.
+///
+/// It starts in the background: iOS runs nothing of an intent that opens the app
+/// first until the phone is unlocked, so a Stop on a locked phone would set no
+/// re-ring, and stopping its backup too would end the alarm.
 struct StartChallengeIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Start Challenge"
     static let isDiscoverable = false
-    static let supportedModes: IntentModes = .foreground(.immediate)
+    static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
 
     @Parameter(title: "Alarm") var alarmId: String
     @Parameter(title: "Ring") var ring: String
@@ -45,6 +49,9 @@ struct StartChallengeIntent: LiveActivityIntent {
 
     func perform() async throws -> some IntentResult {
         try await AlarmEngine.shared.stop(alarmId, ring: Ring(rawValue: ring))
+        // The alarm is set to ring again, so not getting into the app is no way out. No
+        // `canContinueInForeground` check, which might skip asking for an unlock.
+        try? await continueInForeground(alwaysConfirm: false)
         return .result()
     }
 }

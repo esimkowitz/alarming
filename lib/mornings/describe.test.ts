@@ -1,7 +1,18 @@
-import { describeAlarm, describeChallenge } from './describe';
+import { formatTime } from '../utils/time';
+import { alarmTitle, describeAlarm, describeChallenge } from './describe';
 import type { ChallengeStats } from './details';
 
 describe('an alarm', () => {
+  const at = formatTime(10, 30);
+
+  test.each([
+    ['Vacation', `Vacation, ${at}`],
+    ['', at],
+    ['  ', at],
+  ])('named %j is titled with its name and time', (label, title) => {
+    expect(alarmTitle({ label, hour: 10, minute: 30 })).toBe(title);
+  });
+
   test.each([
     [1, 0, null, 'Used once. Never snoozed.'],
     [12, 0.84, null, 'Used 12 times. Snoozed 0.8 times a morning.'],

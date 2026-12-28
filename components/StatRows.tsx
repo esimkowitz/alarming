@@ -5,7 +5,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import Colors, { bandFor } from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
 import { CHALLENGE_INFO } from '@/lib/challenges/info';
-import { describeAlarm, describeChallenge } from '@/lib/mornings/describe';
+import { alarmTitle, describeAlarm, describeChallenge } from '@/lib/mornings/describe';
 import {
   type AlarmStats,
   type ChallengeStats,
@@ -14,7 +14,7 @@ import {
 } from '@/lib/mornings/details';
 import type { DateKey } from '@/lib/mornings/stats';
 import type { Alarm } from '@/lib/types';
-import { count, describeDuration, formatTime, WEEKDAYS } from '@/lib/utils/time';
+import { count, describeDuration, WEEKDAYS } from '@/lib/utils/time';
 import { ChallengeIcon } from './ChallengeIcon';
 import { SettingRow } from './SettingRow';
 import { useColorScheme } from './useColorScheme';
@@ -28,7 +28,7 @@ export function AlarmStatRows({ stats }: { stats: AlarmStats<Alarm>[] }) {
   return (
     <Section title="Your alarms" values="Time to get up">
       {stats.map(({ alarm, getUp, ...rest }) => {
-        const { hour, minute, id, label } = alarm;
+        const { hour, minute, id } = alarm;
         const { background, text } = bands[bandFor(hour, minute)];
         return (
           <StatRow
@@ -49,7 +49,7 @@ export function AlarmStatRows({ stats }: { stats: AlarmStats<Alarm>[] }) {
                 <Path d="M0 0V-7.5" transform={`rotate(${minute * 6})`} />
               </Svg>
             }
-            title={`${label}, ${formatTime(hour, minute)}`}
+            title={alarmTitle(alarm)}
             value={getUp}
             spokenValue="to get up"
             text={describeAlarm(rest)}

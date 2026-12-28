@@ -41,18 +41,24 @@ export const EYE = { y: -38, radius: 84, pupil: 38, dy: -14 };
 
 export const FACES: Record<Mood, Face> = {
   awake: {
-    eyes: [{ x: -98 }, { x: 98 }],
+    // A touch inward and level, so that he looks at you and not past you
+    eyes: [
+      { x: -98, dx: 8, dy: 0 },
+      { x: 98, dx: -8, dy: 0 },
+    ],
     lines: [
-      { d: 'M-150-148Q-98-176-52-150M150-148Q98-176 52-150', width: 24 },
+      // Nearly flat, as high arches over open eyes make him stare
+      { d: 'M-146-162Q-101-174-56-166M146-162Q101-174 56-166', width: 22 },
       { d: 'M-70 118Q0 186 70 118', width: 22 },
     ],
     looksAround: true,
   },
   winking: {
-    eyes: [{ x: -98 }],
+    // Where it is while he is awake, so that a wink does not move it
+    eyes: [{ x: -98, dx: 8, dy: 0 }],
     lines: [
       { d: 'M38-28Q98-84 158-28', width: 24 },
-      { d: 'M-150-148Q-98-176-52-150M52-128Q104-140 150-118', width: 24 },
+      { d: 'M-146-162Q-101-174-56-166M52-128Q104-140 150-118', width: 24 },
       { d: 'M-80 112Q10 196 90 104', width: 22 },
     ],
   },

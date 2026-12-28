@@ -12,7 +12,7 @@ function clock(mood: Mood) {
   Element.prototype.animate = animate;
   const made = new Clock(document.querySelector('svg')!);
   vi.spyOn(made.svg, 'getBoundingClientRect').mockReturnValue({ top: 0, bottom: 9 } as DOMRect);
-  made.comeAlive();
+  made.answerTaps();
   return made;
 }
 
@@ -84,13 +84,10 @@ test('a tap changes his face and shakes him, and then he has his usual one', () 
   expect(isDouble()).toBe(false);
 });
 
-test('looks around with every pupil, from where it is', () => {
-  // As soon as he may, and always the second glance, to the right
-  vi.spyOn(Math, 'random').mockReturnValueOnce(0).mockReturnValue(0.25);
-  clock('startled');
-  vi.advanceTimersByTime(2500);
-  expect(animate.mock.contexts).toEqual([...document.querySelectorAll('.pupil')]);
-  // One is right of the middle of its eye and the other left, and both end up as far to the right
-  const farthest = animate.mock.calls.map(([frames]) => frames[1].transform);
-  expect(farthest).toEqual(['translate(10px, -20px)', 'translate(62px, -20px)']);
+test('stays as drawn on his own, however long he waits', () => {
+  clock('oneEyeOpen');
+  vi.advanceTimersByTime(60_000);
+  expect(animate).not.toHaveBeenCalled();
+  expect(paths()).toEqual(faceOf('oneEyeOpen'));
+  expect(isDouble()).toBe(false);
 });
