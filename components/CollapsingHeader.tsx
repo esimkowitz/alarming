@@ -29,13 +29,13 @@ import {
   clockShare,
   ease,
   fitted,
+  joinPath,
   mix,
   roomToClose,
   shadowShare,
   type ShortLine,
   shortForm,
   squeezeShare,
-  swoop,
 } from '@/lib/utils/collapse';
 import { CLOCK_EMPTY } from './ClockFace';
 import type { Accessory } from './ClockGear';
@@ -485,7 +485,7 @@ type HeadlineLineProps = Omit<HeadlineProps, 'parts'> & {
   onWidth?: (width: LineWidth) => void;
 };
 
-/** A line that shrinks, and swoops onto the end of the first one, so that they never cross */
+/** A line that shrinks, and moves below the end of the first one, then up beside it */
 function HeadlineLine({
   children,
   color,
@@ -515,16 +515,16 @@ function HeadlineLine({
   const moved = useAnimatedStyle(() => {
     const y = scrollY.get();
     const squeeze = squeezeShare(y / distance);
-    const scale = mix(1, SMALL_HEADLINE, ease(y, 0, distance));
-    const { across, up } = swoop(y / distance);
+    const scale = mix(1, SMALL_HEADLINE, squeeze);
+    const { across, up } = joinPath(y / distance);
     // A whole line makes itself fit, by the size of its letters
     const fit = isShort ? fitted(full, room, squeeze) : 1;
-    const firstFit = isShort ? fitted(first.full, room, squeeze) : 1;
-    const after =
-      index === 0 ? 0 : (first.full - first.cut * squeeze) * firstFit + WORD_SPACE * fontSize;
+    // Where it ends up, not where the first line ends now, or it would go too far and come back
+    const place =
+      index === 0 ? 0 : (first.full - first.cut + WORD_SPACE * fontSize) * SMALL_HEADLINE;
     return {
       transform: [
-        { translateX: after * scale * across },
+        { translateX: place * across },
         { translateY: index * lineHeight * (scale * (1 - up) - 1) },
         { scale: scale * fit },
       ],

@@ -5,8 +5,11 @@
 
 /** Of the way to closed, when the clock has its small size and place */
 const CLOCK_ARRIVES = 0.65;
-/** Of the way to closed, when a time's units are down to a letter */
-const UNITS_ARE_SHORT = 0.55;
+/**
+ * Of the way to closed, when the title has its small size, with a time's units down to a letter, and
+ * its second line is right below its place on the first
+ */
+const TITLE_IS_SMALL = 0.55;
 /** Of the way to closed, when the shadow starts to show */
 const SHADOW_STARTS = 0.55;
 
@@ -23,20 +26,18 @@ export const ease = (value: number, start: number, end: number) => {
 };
 
 /**
- * The path of a second line onto the first, in one curve: how much of the way it has gone across, and
- * how much of the way up. It goes across early and up late, so that it is past the first line before
- * it reaches it.
+ * The path of a second line onto the first: how much of the way it has gone across, and how much of
+ * the way up. It goes up only once it is below its place, and the first line has made room for it.
  */
-export const swoop = (share: number) => {
+export const joinPath = (share: number) => {
   'worklet';
-  const along = Math.min(1, Math.max(0, share));
-  return { across: 1 - (1 - along) ** 3, up: along ** 3 };
+  return { across: ease(share, 0, TITLE_IS_SMALL), up: ease(share, TITLE_IS_SMALL, 1) };
 };
 
-/** How far the units of a time have been cut to a letter, before the lines meet */
+/** How far the title has shrunk, and the units of a time have been cut to a letter */
 export const squeezeShare = (share: number) => {
   'worklet';
-  return ease(share, 0, UNITS_ARE_SHORT);
+  return ease(share, 0, TITLE_IS_SMALL);
 };
 
 /**
