@@ -59,8 +59,11 @@ function paintGradient() {
 
 /**
  * The single color: what shows past the page, and in the side column. It is the band at the top of
- * the screen, but past the top the hero's gold (the class in home.css), and at the end the color the
- * page ends in, which Safari on a phone also shows below the footer, without being pulled.
+ * the screen, but past the top the hero's gold (the class in home.css), and near the end the color
+ * the page ends in, which a phone can also show below the footer, without being pulled.
+ *
+ * Safari draws the page under its toolbar, below the viewport it reports, and doesn't say how far.
+ * It is never past the bottom of the screen, so a screen's height before the end is early enough.
  */
 function paintSide() {
   if (scrollY <= 0) {
@@ -68,9 +71,9 @@ function paintSide() {
     root.style.removeProperty('background-color');
   } else {
     const end = root.scrollHeight;
-    const atEnd = scrollY + innerHeight >= end - 1;
+    const nearEnd = scrollY + window.screen.height >= end;
     root.classList.remove('at-top');
-    root.style.setProperty('background-color', colorAt(atEnd ? end - 1 : scrollY));
+    root.style.setProperty('background-color', colorAt(nearEnd ? end - 1 : scrollY));
   }
 }
 
