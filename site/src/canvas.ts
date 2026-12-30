@@ -3,8 +3,7 @@
  * shows it in its side column, where the page cannot be laid out and no element can be drawn.
  *
  * The page's background is a gradient down its full height, with a color for each band where the
- * band is. Safari's side column only takes a single color, so that is set to the band at the top
- * of the screen as the page scrolls.
+ * band is. Safari's side column only takes a single color, so that is set as the page scrolls.
  */
 const root = document.documentElement;
 
@@ -58,14 +57,20 @@ function paintGradient() {
   root.style.setProperty('--canvas', `linear-gradient(${stops.join(', ')})`);
 }
 
-/** Past the top, the color is the hero's gold (the class in home.css); elsewhere it is the band */
+/**
+ * The single color: what shows past the page, and in the side column. It is the band at the top of
+ * the screen, but past the top the hero's gold (the class in home.css), and at the end the color the
+ * page ends in, which Safari on a phone also shows below the footer, without being pulled.
+ */
 function paintSide() {
   if (scrollY <= 0) {
     root.classList.add('at-top');
     root.style.removeProperty('background-color');
   } else {
+    const end = root.scrollHeight;
+    const atEnd = scrollY + innerHeight >= end - 1;
     root.classList.remove('at-top');
-    root.style.setProperty('background-color', colorAt(scrollY));
+    root.style.setProperty('background-color', colorAt(atEnd ? end - 1 : scrollY));
   }
 }
 
