@@ -56,27 +56,55 @@ final class Tests: XCTestCase {
         if allow.waitForExistence(timeout: 5) { allow.tap() }
         sleep(1)
         start(lab, ["-lab", "ask"])
-        guard !lab.staticTexts["done authorized"].exists else { return }
+        for attempt in 1...3 where !isAuthorized {
+            attempt == 1 ? switchOnFromApp() : switchOnFromList(attempt)
+            settings.terminate()
+            start(lab, ["-lab", "ask"])
+        }
+        note("permission \(isAuthorized)")
+        XCTAssert(isAuthorized)
+    }
+
+    var isAuthorized: Bool { lab.staticTexts["done authorized"].exists }
+
+    func tapAlarmSwitch(_ name: String) {
+        let toggle = settings.switches.matching(NSPredicate(format: "label CONTAINS[c] 'alarm'")).firstMatch
+        let found = toggle.waitForExistence(timeout: 20)
+        dump(settings, "permission-\(name)")
+        note("alarm switch \(name) \(found) \(found ? String(describing: toggle.value) : "")")
+        guard found else { return }
+        let inner = toggle.switches.firstMatch
+        inner.exists ? inner.tap() : toggle.coordinate(withNormalizedOffset: .init(dx: 0.92, dy: 0.5)).tap()
+        sleep(2)
+        note("alarm switch now \(String(describing: toggle.value))")
+        shoot("permission-\(name)")
+    }
+
+    func switchOnFromApp() {
         lab.launchArguments = ["-lab", "settings"]
         lab.launch()
-        sleep(6)
-        shoot("permission-2")
-        dump(settings, "permission-settings")
-        let toggle = settings.switches.matching(NSPredicate(format: "label CONTAINS[c] 'alarm'")).firstMatch
-        if toggle.waitForExistence(timeout: 10) {
-            toggle.switches.firstMatch.exists ? toggle.switches.firstMatch.tap() : toggle.tap()
+        _ = settings.wait(for: .runningForeground, timeout: 40)
+        tapAlarmSwitch("app")
+    }
+
+    func switchOnFromList(_ attempt: Int) {
+        settings.launch()
+        for title in ["Apps", "Lab"] {
+            let row = settings.descendants(matching: .any).matching(NSPredicate(format: "label == %@", title)).firstMatch
+            for _ in 0..<6 where !(row.waitForExistence(timeout: 5) && row.isHittable) { settings.swipeUp() }
+            dump(settings, "permission-list-\(attempt)-\(title)")
+            guard row.exists else { note("no row \(title)"); return }
+            row.tap()
+            sleep(2)
         }
-        sleep(1)
-        shoot("permission-3")
-        settings.terminate()
-        note("permission \(start(lab, ["-lab", "ask"]))")
+        tapAlarmSwitch("list-\(attempt)")
     }
 
     func clean() {
-        press("pressHomeButton")
+        XCUIDevice.shared.press(.home)
         for blocker in blockers { start(blocker, ["-blocker", "end"]) }
         start(lab, ["-lab", "clean"])
-        press("pressHomeButton")
+        XCUIDevice.shared.press(.home)
         sleep(3)
     }
 
@@ -108,7 +136,7 @@ final class Tests: XCTestCase {
         sleep(3)
         shoot("\(name)-e-after")
         if locked {
-            press("pressHomeButton")
+            XCUIDevice.shared.press(.home)
             sleep(1)
             springboard.swipeUp()
         }

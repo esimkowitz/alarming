@@ -21,5 +21,10 @@ LOG=$!
 xcodebuild test-without-building -project Lab198.xcodeproj -scheme Lab -destination "id=$UDID" -derivedDataPath dd "$@" > $OUT/test.log 2>&1
 grep -E 'LAB198-NOTE|error|failed|Test Suite' $OUT/test.log
 kill $LOG
-ls -la $OUT; gzip -9 $OUT/system.log
+set +x
+cd $OUT; ls -la
+for f in *.png; do sips -s format jpeg -s formatOptions 60 -Z 900 "$f" --out "${f%.png}.jpg" > /dev/null; done
+tar czf /tmp/lab198.tgz *.jpg *.txt test.log system.log
+# Artifacts cannot be downloaded where these are read, but the log can
+echo "BEGIN-LAB198"; base64 -b 4000 -i /tmp/lab198.tgz; echo "END-LAB198"
 true
