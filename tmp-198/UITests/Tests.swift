@@ -2,7 +2,7 @@ import XCTest
 
 final class Tests: XCTestCase {
     var lab = XCUIApplication(bundleIdentifier: "app.alarming.lab")
-    var name = "Lab"
+    var appName = "Lab"
     let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
     var blockers: [XCUIApplication] {
@@ -88,7 +88,7 @@ final class Tests: XCTestCase {
 
     func switchOnFromList(_ attempt: Int) {
         settings.launch()
-        for title in ["Apps", name] {
+        for title in ["Apps", appName] {
             let row = settings.descendants(matching: .any).matching(NSPredicate(format: "label == %@", title)).firstMatch
             for _ in 0..<6 where !(row.waitForExistence(timeout: 5) && row.isHittable) { settings.swipeUp() }
             dump(settings, "permission-list-\(attempt)-\(title)")
@@ -230,7 +230,7 @@ final class Tests: XCTestCase {
 
     func useBare() {
         lab = XCUIApplication(bundleIdentifier: "app.alarming.bare")
-        name = "Bare"
+        appName = "Bare"
         allowAlarms()
     }
 
