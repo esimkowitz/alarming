@@ -11,7 +11,7 @@ concurrency:
 jobs:
   lab:
     runs-on: ${{ matrix.image }}
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -19,12 +19,12 @@ jobs:
         xcode: ['26.5']
         runtime: ['26.4']
         tests:
-          - testBare2 testBareBurst2 testBurst2
+          - testPost2 testAll2 testPre2
         include:
           - image: xcode-27
             xcode: '27.2'
             runtime: '27.2'
-            tests: testBare2 testBareBurst2 testBurst2 testBare0
+            tests: testGhost2 testPost2 testPre2 testAll2 testEngineThenLock2
     env:
       DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
       RUNTIME: ${{ matrix.runtime }}

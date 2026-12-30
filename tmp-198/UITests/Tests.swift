@@ -237,4 +237,21 @@ final class Tests: XCTestCase {
     func testBare0() { useBare(); ring("bare-0", blockers: 0) }
     func testBare2() { useBare(); ring("bare-2", blockers: 2) }
     func testBareBurst2() { useBare(); ring("bare-burst-2", blockers: 2, mode: "burst") }
+
+    /// Our own last alarm left its empty Live Activity behind before the others came. Does the next one take its place?
+    func testGhost2() {
+        begin("ghost-first")
+        let first = set("ghost-first", "raw")
+        home()
+        watch("ghost-first", due: first, at: [4])
+        let top = springboard.coordinate(withNormalizedOffset: .init(dx: 0.4, dy: 0.06))
+        top.press(forDuration: 0.05, thenDragTo: springboard.coordinate(withNormalizedOffset: .init(dx: 0.4, dy: 0)))
+        sleep(4)
+        shoot("ghost-left-behind")
+        block(2)
+        shoot("ghost-and-2")
+        let due = set("ghost-2", "raw")
+        home()
+        watch("ghost-2", due: due)
+    }
 }
