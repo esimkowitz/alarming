@@ -1,6 +1,7 @@
 import AVFAudio
 import ActivityKit
 import AlarmKit
+import AppIntents
 import SwiftUI
 
 /// -lab ask|settings|raw|timer|engine|enginetest|clean|open, -seconds <n>, -name <scenario>
@@ -41,11 +42,13 @@ struct LabApp: App {
         case "clean":
             try await engine.remove("lab")
             engine.stopTest()
-            for activity in Activity<AlarmAttributes<AlarmDetails>>.activities where activity.attributes.metadata?.alarmId == "hold" {
+            for activity in Activity<AlarmAttributes<AlarmDetails>>.activities {
                 await activity.end(nil, dismissalPolicy: .immediate)
             }
             for alarm in try manager.alarms { try? manager.stop(id: alarm.id); try? manager.cancel(id: alarm.id) }
             return "done"
+        case "spec":
+            return try await spec(defaults)
         case "burst":
             let seconds = defaults.double(forKey: "seconds")
             for time in [0, 0, 1, 2] {
@@ -152,6 +155,106 @@ struct LabApp: App {
                 } catch { say("OWN ACTIVITY refused \(error)") }
             }
         }
+    }
+
+    // MARK: - Theories, described by launch arguments. loop.py has the list.
+
+    private struct OtherDetails: AlarmMetadata {}
+
+    private func spec(_ defaults: UserDefaults) async throws -> String {
+        func text(_ key: String, _ fallback: String) -> String { defaults.string(forKey: key) ?? fallback }
+        let seconds = Double(text("seconds", "12"))!
+        var due = Date.now + seconds
+        if text("when", "fixed") == "relative" {
+            due = Date(timeIntervalSince1970: ((Date.now.timeIntervalSince1970 + seconds) / 60).rounded(.up) * 60)
+        }
+
+        // A Live Activity that starts by itself: <style>@<seconds before the alarm>, such as transient@10
+        let scheduled = text("starts", "").split(separator: "@")
+        if scheduled.count == 2 {
+            let start = due - Double(scheduled[1])!
+            let sound: AlertConfiguration.AlertSound = .named("argon.wav")
+            _ = try Activity.request(
+                attributes: ownAttributes, content: ownContent(until: due, text("own", "countdown")),
+                pushType: nil, style: scheduled[0] == "transient" ? .transient : .standard,
+                alertConfiguration: AlertConfiguration(title: "Alarm", body: "Soon", sound: sound), start: start)
+        }
+        // One that is there now
+        if text("hold", "") == "now" {
+            _ = try Activity.request(
+                attributes: ownAttributes, content: ownContent(until: .now + 3600, text("own", "countdown")))
+        }
+
+        for index in 0..<Int(text("count", "1"))! {
+            let at = due + Double(index) * Double(text("gap", "0"))!
+            switch text("meta", "drawn") {
+            case "other": try await setAlarm(at: at, OtherDetails(), defaults)
+            case "none": try await setAlarm(at: at, OtherDetails?.none, defaults)
+            default: try await setAlarm(at: at, AlarmDetails(alarmId: "raw", canDismiss: false), defaults)
+            }
+        }
+        return "done \(due.timeIntervalSince1970)"
+    }
+
+    private var ownAttributes: AlarmAttributes<AlarmDetails> {
+        AlarmAttributes(
+            presentation: AlarmPresentation(alert: .init(title: "Own"), countdown: .init(title: "Own countdown")),
+            metadata: AlarmDetails(alarmId: "own", canDismiss: false), tintColor: .red)
+    }
+
+    /// The widget extension draws nothing for one that is paused.
+    private func ownContent(until date: Date, _ kind: String) -> ActivityContent<AlarmPresentationState> {
+        let mode: AlarmPresentationState.Mode =
+            kind == "unseen"
+            ? .paused(.init(totalCountdownDuration: 1, previouslyElapsedDuration: 0))
+            : .countdown(
+                .init(totalCountdownDuration: 60, previouslyElapsedDuration: 0, startDate: date - 60, fireDate: date))
+        return .init(
+            state: AlarmPresentationState(alarmID: UUID(), mode: mode), staleDate: nil,
+            relevanceScore: UserDefaults.standard.double(forKey: "score"))
+    }
+
+    private func setAlarm<M: AlarmMetadata>(at date: Date, _ metadata: M?, _ defaults: UserDefaults) async throws {
+        func text(_ key: String, _ fallback: String) -> String { defaults.string(forKey: key) ?? fallback }
+        let button = AlarmButton(text: "Again", textColor: .white, systemImageName: "repeat")
+        let second = text("second", "none")
+        let behavior: AlarmPresentation.Alert.SecondaryButtonBehavior? =
+            switch second {
+            case "countdown": .countdown
+            case "custom": .custom
+            default: nil
+            }
+        let intent: (any LiveActivityIntent)? =
+            if second == "custom" { SnoozeAlarmIntent(alarmId: "raw", ring: .main) } else { nil }
+        let alert = AlarmPresentation.Alert(
+            title: "Raw alarm", secondaryButton: behavior == nil ? nil : button, secondaryButtonBehavior: behavior)
+        let when = text("when", "fixed")
+        let counts = when == "timer" || when == "pre" || second == "countdown" || text("present", "") == "all"
+        let attributes = AlarmAttributes<M>(
+            presentation: AlarmPresentation(
+                alert: alert, countdown: counts ? .init(title: "Raw countdown") : nil,
+                paused: text("present", "") == "all" ? .init(title: "Raw paused", resumeButton: button) : nil),
+            metadata: metadata, tintColor: .red)
+        let left = max(1, date.timeIntervalSinceNow)
+        let lead = min(left - 1, Double(text("lead", "8"))!)
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+        let schedule: Alarm.Schedule? =
+            switch when {
+            case "timer": nil
+            case "pre": .fixed(date - lead)
+            case "relative":
+                .relative(.init(time: .init(hour: parts.hour!, minute: parts.minute!), repeats: .never))
+            default: .fixed(date)
+            }
+        let before: TimeInterval? = when == "timer" ? left : when == "pre" ? lead : nil
+        let after: TimeInterval? = second == "countdown" ? 60 : nil
+        _ = try await AlarmManager.shared.schedule(
+            id: UUID(),
+            configuration: AlarmManager.AlarmConfiguration<M>(
+                countdownDuration: before == nil && after == nil ? nil : .init(preAlert: before, postAlert: after),
+                schedule: schedule, attributes: attributes, stopIntent: nil,
+                secondaryIntent: intent,
+                sound: text("sound", "named") == "named" ? .named("argon.wav") : .default))
     }
 
     private static var player: AVAudioPlayer?

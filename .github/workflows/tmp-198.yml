@@ -11,23 +11,17 @@ concurrency:
 jobs:
   lab:
     runs-on: ${{ matrix.image }}
-    timeout-minutes: 60
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        image: [macos-26]
-        xcode: ['26.5']
-        runtime: ['26.4']
-        tests:
-          - testPost2 testAll2 testPre2
         include:
-          - image: xcode-27
-            xcode: '27.2'
-            runtime: '27.2'
-            tests: testGhost2 testPost2 testPre2 testAll2 testEngineThenLock2
+          - { image: xcode-27, xcode: '27.2', runtime: '27.2' }
+          - { image: macos-26, xcode: '26.5', runtime: '26.4' }
     env:
       DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
       RUNTIME: ${{ matrix.runtime }}
+      LOOP: 1
     steps:
       - uses: actions/checkout@v7
-      - run: tmp-198/run.sh $(printf -- '-only-testing:UITests/Tests/%s ' test0Permission ${{ matrix.tests }})
+      - run: tmp-198/run.sh $(printf -- '-only-testing:UITests/Tests/%s ' test0Permission test0PermissionBare)

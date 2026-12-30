@@ -14,7 +14,11 @@ struct BlockerApp: App {
     private func run() async {
         let defaults = UserDefaults.standard
         for activity in Activity<BlockerAttributes>.activities { await activity.end(nil, dismissalPolicy: .immediate) }
-        guard defaults.string(forKey: "blocker") == "start" else { status = "done"; return }
+        guard defaults.string(forKey: "blocker") == "start" else {
+            status = "done"
+            NSLog("[LAB198] %@ done", Bundle.main.bundleIdentifier ?? "")
+            return
+        }
         do {
             try await Task.sleep(for: .seconds(1))
             _ = try Activity.request(

@@ -234,6 +234,7 @@ final class Tests: XCTestCase {
         allowAlarms()
     }
 
+    func test0PermissionBare() { useBare() }
     func testBare0() { useBare(); ring("bare-0", blockers: 0) }
     func testBare2() { useBare(); ring("bare-2", blockers: 2) }
     func testBareBurst2() { useBare(); ring("bare-burst-2", blockers: 2, mode: "burst") }
