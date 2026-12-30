@@ -1,0 +1,128 @@
+name: Lab198
+options:
+  deploymentTarget: { iOS: "26.1" }
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGNING_ALLOWED: YES
+    CODE_SIGN_STYLE: Manual
+    ENABLE_DEBUG_DYLIB: NO
+targets:
+  Lab:
+    type: application
+    platform: iOS
+    sources:
+      - path: Lab
+      - path: ../packages/expo-alarm/ios
+        excludes: [ExpoAlarmModule.swift, AlarmRecords.swift, AppTarget, CoreTests, "*.podspec"]
+      - path: ../assets/sounds/argon.wav
+        buildPhase: resources
+    entitlements:
+      path: gen/Lab.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.alarming.lab]
+    info:
+      path: gen/Lab-Info.plist
+      properties:
+        CFBundleDisplayName: Lab
+        UILaunchScreen: {}
+        NSAlarmKitUsageDescription: Test alarms
+        NSMotionUsageDescription: Test
+        NSSupportsLiveActivities: true
+        ExpoAlarmAppGroup: group.app.alarming.lab
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.alarming.lab
+    dependencies:
+      - target: LabWidget
+  LabWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ../targets/widgets
+        excludes: [Info.plist, expo-target.config.js]
+      - path: Assets.xcassets
+    entitlements:
+      path: gen/LabWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.alarming.lab]
+    info:
+      path: gen/LabWidget-Info.plist
+      properties:
+        CFBundleDisplayName: Lab
+        UIAppFonts: [BagelFatOne-Regular.ttf, AtkinsonHyperlegibleNext-Regular.ttf, AtkinsonHyperlegibleNext-SemiBold.ttf, AtkinsonHyperlegibleNext-Bold.ttf]
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.alarming.lab.widget
+        APPLICATION_EXTENSION_API_ONLY: YES
+  BlockerOne:
+    type: application
+    platform: iOS
+    sources: [{ path: Blocker }]
+    info:
+      path: gen/One-Info.plist
+      properties: { CFBundleDisplayName: Blocker One, UILaunchScreen: {}, NSSupportsLiveActivities: true }
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: test.blocker.one } }
+    dependencies: [{ target: BlockerOneWidget }]
+  BlockerOneWidget:
+    type: app-extension
+    platform: iOS
+    sources: [{ path: BlockerWidget }, { path: Blocker/Attributes.swift }]
+    info:
+      path: gen/OneWidget-Info.plist
+      properties:
+        CFBundleDisplayName: Blocker One
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: test.blocker.one.widget } }
+  BlockerTwo:
+    type: application
+    platform: iOS
+    sources: [{ path: Blocker }]
+    info:
+      path: gen/Two-Info.plist
+      properties: { CFBundleDisplayName: Blocker Two, UILaunchScreen: {}, NSSupportsLiveActivities: true }
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: test.blocker.two } }
+    dependencies: [{ target: BlockerTwoWidget }]
+  BlockerTwoWidget:
+    type: app-extension
+    platform: iOS
+    sources: [{ path: BlockerWidget }, { path: Blocker/Attributes.swift }]
+    info:
+      path: gen/TwoWidget-Info.plist
+      properties:
+        CFBundleDisplayName: Blocker Two
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: test.blocker.two.widget } }
+  BlockerThree:
+    type: application
+    platform: iOS
+    sources: [{ path: Blocker }]
+    info:
+      path: gen/Three-Info.plist
+      properties: { CFBundleDisplayName: Blocker Three, UILaunchScreen: {}, NSSupportsLiveActivities: true }
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: test.blocker.three } }
+    dependencies: [{ target: BlockerThreeWidget }]
+  BlockerThreeWidget:
+    type: app-extension
+    platform: iOS
+    sources: [{ path: BlockerWidget }, { path: Blocker/Attributes.swift }]
+    info:
+      path: gen/ThreeWidget-Info.plist
+      properties:
+        CFBundleDisplayName: Blocker Three
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: test.blocker.three.widget } }
+  UITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    info: { path: gen/UITests-Info.plist }
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: test.lab.uitests, TEST_TARGET_NAME: Lab } }
+    dependencies: [{ target: Lab }, { target: BlockerOne }, { target: BlockerTwo }, { target: BlockerThree }]
+schemes:
+  Lab:
+    build: { targets: { Lab: all, BlockerOne: all, BlockerTwo: all, BlockerThree: all, UITests: [test] } }
+    test: { targets: [UITests] }

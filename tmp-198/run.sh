@@ -1,0 +1,25 @@
+#!/bin/bash
+# Usage: run.sh <-only-testing arguments…>
+set -x
+cd "$(dirname "$0")"
+OUT=/tmp/lab198; mkdir -p $OUT
+xcrun simctl list runtimes; xcrun simctl list devices available | grep -E '^--|iPhone'
+UDID=$(xcrun simctl list devices available -j | python3 -c "
+import json,sys
+d=json.load(sys.stdin)['devices']
+c=[(tuple(int(x) for x in k.split('iOS-')[1].split('-')),v['udid'],v['name']) for k,l in d.items() if 'iOS-' in k for v in l if v['name']=='iPhone 17']
+c.sort(); print(c[-1][1]); print(c[-1],file=sys.stderr)")
+which xcodegen || brew install xcodegen
+xcodegen generate || exit 1
+xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+xcodebuild build-for-testing -project Lab198.xcodeproj -scheme Lab -destination "id=$UDID" -derivedDataPath dd > $OUT/build.log 2>&1 \
+  || { grep -E 'error:|warning: .*Lab' $OUT/build.log | sort -u | head -60; tail -40 $OUT/build.log; exit 1; }
+xcrun simctl spawn "$UDID" log stream --level debug --style compact --predicate \
+  'process IN {"mobiletimerd","liveactivitiesd","Lab"} OR (process == "SpringBoard" AND (eventMessage CONTAINS[c] "alarm" OR eventMessage CONTAINS[c] "aperture" OR eventMessage CONTAINS[c] "activit" OR eventMessage CONTAINS[c] "alert" OR subsystem CONTAINS[c] "aperture"))' \
+  > $OUT/system.log 2>&1 &
+LOG=$!
+xcodebuild test-without-building -project Lab198.xcodeproj -scheme Lab -destination "id=$UDID" -derivedDataPath dd "$@" > $OUT/test.log 2>&1
+grep -E 'LAB198-NOTE|error|failed|Test Suite' $OUT/test.log
+kill $LOG
+ls -la $OUT; gzip -9 $OUT/system.log
+true

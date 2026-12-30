@@ -1,0 +1,25 @@
+name: Temporary lab for 198
+on:
+  push:
+    branches: [claude/great-tesla-al5ovw]
+    paths: ['tmp-198/**', '.github/workflows/tmp-198.yml']
+permissions:
+  contents: read
+concurrency:
+  group: tmp-198
+  cancel-in-progress: true
+jobs:
+  lab:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+      - run: tmp-198/run.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: lab
+          path: /tmp/lab198
+          retention-days: 3
