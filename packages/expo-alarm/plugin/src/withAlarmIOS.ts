@@ -35,6 +35,12 @@ export const withAlarmIOS: ConfigPlugin<ExpoAlarmPluginProps> = (config, props) 
     return config;
   });
 
+  // Lets the notification beside a ring through a Focus
+  config = withEntitlementsPlist(config, (config) => {
+    config.modResults['com.apple.developer.usernotifications.time-sensitive'] = true;
+    return config;
+  });
+
   if (props.iosAppGroupIdentifier) {
     config = withEntitlementsPlist(config, (config) => {
       const existingGroups = config.modResults['com.apple.security.application-groups'];

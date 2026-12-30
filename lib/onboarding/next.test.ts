@@ -24,8 +24,8 @@ describe('after explaining how it works', () => {
     expect(nextStep('denied', 'authorized')).toBe('denied');
   });
 
-  // Android allows alarms by itself, and asks about notifications instead
-  test('Android asks to show alarms on the screen', () => {
+  // Android allows alarms by itself, and an iPhone may have been asked before we used notifications
+  test('someone who was only asked about alarms is asked about notifications', () => {
     expect(nextStep('authorized', 'notDetermined')).toBe('allow');
   });
 

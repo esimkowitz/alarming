@@ -114,10 +114,6 @@ extension [AlarmEffect] {
         rules(now).sync(plans: [record.plan], records: [record], live: live, ringing: [])
     }
 
-    private func live(_ record: AlarmRecord) -> Set<UUID> {
-        Set([record.mainID, record.followUp?.id, record.backup?.id].compactMap(\.self))
-    }
-
     @Test func aOneTimeAlarmNobodyAnswered() {
         let log = sync(made(plan()), live: [], at: sevenAM + 3600).effects.log
         #expect(log.map(\.kind) == [.rang, .missed])

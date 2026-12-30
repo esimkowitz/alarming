@@ -3,6 +3,7 @@ import AlarmKit
 import AppIntents
 import SwiftUI
 import UIKit
+import UserNotifications
 import WidgetKit
 
 /// What the app should be showing because of an alarm, if anything.
@@ -56,6 +57,7 @@ final class AlarmEngine {
     private let sounds = SoundLibrary(
         originals: Bundle.main.bundleURL, folder: .libraryDirectory.appending(path: "Sounds"))
     private let challengeSound = ChallengeSound()
+    private let notices = RingNotices()
     private let stuckActivity: StuckActivity
     /// When a ringing alarm last ended, in any way.
     private var lastRingEnded = Date.distantPast
@@ -100,6 +102,22 @@ final class AlarmEngine {
 
     func requestAuthorization() async throws -> AlarmManager.AuthorizationState {
         try await manager.requestAuthorization()
+    }
+
+    var noticeAuthorization: UNAuthorizationStatus {
+        get async { await notices.authorization }
+    }
+
+    /// For the alarms that are already set as well.
+    func requestNoticeAuthorization() async throws -> UNAuthorizationStatus {
+        let status = try await notices.requestAuthorization()
+        publishNotices()
+        return status
+    }
+
+    private func publishNotices() {
+        let ringing = (try? manager.alarms)?.filter { $0.state == .alerting }.map(\.id) ?? []
+        notices.set(rules.notices(records), ringing: Set(ringing))
     }
 
     // MARK: - Alarms
@@ -572,11 +590,11 @@ final class AlarmEngine {
     }
 
     private func isRinging(_ record: AlarmRecord) -> Bool {
-        isRinging(record.mainID) || isRinging(record.followUp?.id) || isRinging(record.backup?.id)
+        isRinging(record.mainID) || isRinging(record.followUp?.id) || record.backups.contains { isRinging($0.id) }
     }
 
     private func currentRing(_ record: AlarmRecord) -> Ring {
-        if let backup = record.backup, isRinging(backup.id) { return backup.ring }
+        if let backup = record.backups.first(where: { isRinging($0.id) }) { return backup.ring }
         return isRinging(record.mainID) ? .main : .followUp
     }
 
@@ -618,6 +636,7 @@ final class AlarmEngine {
             defer {
                 store.save(records)
                 publishSession()
+                publishNotices()
                 if changesWidgets { publishWidgets() }
             }
             return try await work()

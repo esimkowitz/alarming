@@ -15,3 +15,12 @@ func rules(_ now: Date = sevenAM) -> AlarmRules {
 func made(_ plan: AlarmPlan) -> AlarmRecord {
     rules(sevenAM - 36_000).set(plan, replacing: nil).record
 }
+
+/// Every alarm that iOS should have for it.
+func live(_ record: AlarmRecord) -> Set<UUID> {
+    Set([record.mainID, record.followUp?.id].compactMap(\.self) + record.backups.map(\.id))
+}
+
+func cancelBackups(of record: AlarmRecord) -> [AlarmEffect] {
+    record.backups.map { .cancel($0.id) }
+}

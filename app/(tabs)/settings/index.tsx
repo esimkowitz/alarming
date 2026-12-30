@@ -83,14 +83,12 @@ export default function SettingsScreen() {
               opens="screen"
               onPress={permission.change}
             />
-            {Platform.OS === 'android' && (
-              <SettingRow
-                label="Show on the screen"
-                value={screenValue(screen.access)}
-                opens="screen"
-                onPress={screen.change}
-              />
-            )}
+            <SettingRow
+              label={Platform.OS === 'ios' ? 'Notifications' : 'Show on the screen'}
+              value={screenValue(screen.access)}
+              opens="screen"
+              onPress={screen.change}
+            />
             <SettingRow
               label="Camera"
               value={cameraValue(camera.status)}
@@ -135,6 +133,7 @@ function cameraValue(status: PermissionStatus | null): string {
 function screenValue(access: ScreenAccess | null): string {
   if (access === null) return '';
   if (access === 'authorized') return 'Allowed';
+  if (access === 'notDetermined' && Platform.OS === 'ios') return 'Not asked yet';
   return access === 'notificationOnly' ? 'Only when unlocked' : 'Not allowed';
 }
 

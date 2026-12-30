@@ -316,7 +316,7 @@ extension [AlarmEffect] {
 
     @Test func changesNothingWhenEverythingMatches() {
         let record = made(plan(repeats: [1, 2]))
-        let result = sync([record.plan], [record], live: [record.mainID, record.backup!.id])
+        let result = sync([record.plan], [record], live: live(record))
 
         #expect(result.effects.isEmpty)
         #expect(result.records == [record])
@@ -333,7 +333,7 @@ extension [AlarmEffect] {
     @Test func leavesAChallengeAlone() {
         var record = made(plan(challenge: true))
         _ = rules().stop(&record, ring: .main)
-        let result = sync([record.plan], [record], live: [record.followUp!.id, record.backup!.id], at: sevenAM + 20)
+        let result = sync([record.plan], [record], live: live(record).subtracting([record.mainID]), at: sevenAM + 20)
 
         #expect(result.effects.isEmpty)
         #expect(result.records == [record])
@@ -354,7 +354,7 @@ extension [AlarmEffect] {
         _ = rules().stop(&record, ring: .main)
         let result = sync([record.plan], [record], live: [], at: sevenAM + 5 * 3600)
 
-        #expect(result.effects.dropLast() == [.cancel(record.followUp!.id), .cancel(record.backup!.id)])
+        #expect(result.effects.dropLast() == [.cancel(record.followUp!.id)] + cancelBackups(of: record))
         #expect(result.finished == ["a"])
     }
 
@@ -371,9 +371,8 @@ extension [AlarmEffect] {
         #expect(result.records.count == 1)
         #expect(
             result.effects == [
-                .scheduleMain(result.records[0].mainID, plan(), .snooze, plan().firstSound),
-                .scheduleBackup(result.records[0].backup!, plan(), .snooze),
-            ])
+                .scheduleMain(result.records[0].mainID, plan(), .snooze, plan().firstSound)
+            ] + result.records[0].backups.map { .scheduleBackup($0, plan(), .snooze) })
     }
 
     @Test func updatesAChangedAlarm() {
@@ -381,7 +380,7 @@ extension [AlarmEffect] {
         let result = sync([plan(repeats: [1, 2], hour: 8)], [record], live: [record.mainID])
 
         #expect(result.records.first?.plan.hour == 8)
-        #expect(result.effects.suffix(2) == [.cancel(record.mainID), .cancel(record.backup!.id)])
+        #expect(result.effects.suffix(5) == [.cancel(record.mainID)] + cancelBackups(of: record))
     }
 
     @Test func removesADeletedAlarm() {
@@ -389,7 +388,7 @@ extension [AlarmEffect] {
         let result = sync([], [record], live: [record.mainID])
 
         #expect(result.records.isEmpty)
-        #expect(result.effects == [.cancel(record.mainID), .cancel(record.backup!.id)])
+        #expect(result.effects == [.cancel(record.mainID)] + cancelBackups(of: record))
     }
 
     @Test func removesStrayAlarmsUnlessTheyAreRinging() {
@@ -425,7 +424,7 @@ extension [AlarmEffect] {
         let result = sync([record.plan], [record], live: [], at: sevenAM + 3600)
 
         #expect(result.finished == ["a"])
-        #expect(result.effects.prefix(1) == [.cancel(record.backup!.id)])
+        #expect(result.effects.prefix(4) == cancelBackups(of: record)[...])
     }
 
     @Test func treatsAnUnansweredSnoozeAsFinished() {
@@ -454,10 +453,9 @@ extension [AlarmEffect] {
 
         #expect(
             result.effects == [
-                .scheduleMain(result.record.mainID, result.record.plan, .snooze, result.record.plan.firstSound),
-                .scheduleBackup(result.record.backup!, result.record.plan, .snooze),
-                .cancel(old.mainID), .cancel(old.backup!.id),
-            ])
+                .scheduleMain(result.record.mainID, result.record.plan, .snooze, result.record.plan.firstSound)
+            ] + result.record.backups.map { .scheduleBackup($0, result.record.plan, .snooze) }
+                + [.cancel(old.mainID)] + cancelBackups(of: old))
         #expect(result.record.mainID != old.mainID)
     }
 

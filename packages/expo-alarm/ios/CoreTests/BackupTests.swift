@@ -29,6 +29,45 @@ extension [AlarmEffect] {
         #expect(result.record.backup == result.effects.backup)
     }
 
+    /// A phone in use that did not ring may lock itself only minutes later, and then a backup rings.
+    @Test func moreFollowInCaseThePhoneIsNotLockedByThen() {
+        let record = made(plan())
+
+        #expect(record.backups.map(\.at) == [60, 180, 360, 600].map { sevenAM + $0 })
+        #expect(record.backups.allSatisfy { $0.ring == .main && $0.followsLocalTime })
+        #expect(Set(record.backups.map(\.id)).count == 4)
+    }
+
+    @Test func aSnoozeHasAsMany() {
+        var record = made(plan())
+        _ = rules().snooze(&record, ring: .main)
+
+        #expect(record.backups.map(\.at) == [360, 480, 660, 900].map { sevenAM + $0 })
+        #expect(record.backups.allSatisfy { $0.ring == .followUp && !$0.followsLocalTime })
+    }
+
+    @Test func answeringAnyOfThemCancelsTheRest() {
+        var record = made(plan(challenge: false))
+        let old = record
+        let effects = rules(sevenAM + 185).stop(&record, ring: .main)
+
+        for backup in old.backups { #expect(effects.contains(.cancel(backup.id))) }
+        #expect(record.backups.isEmpty)
+        #expect(record.phase == .finished)
+    }
+
+    /// Set late in the evening, the first one is still today.
+    @Test func backupsMayCrossMidnight() {
+        let late = AlarmPlan(
+            id: "a", label: "Late", hour: 23, minute: 57, repeatDays: [], sound: "bell.wav", snoozeMinutes: 5,
+            maxSnoozes: 3, challengeCount: 0)
+        let record = rules().set(late, replacing: nil).record
+        let due = sevenAM + 16 * 3600 + 57 * 60
+
+        #expect(record.backups.map(\.at) == [60, 180, 360, 600].map { due + $0 })
+        #expect(record.backups.allSatisfy { $0.followsLocalTime })
+    }
+
     @Test func theBackupWaitsForTheFadeToFinish() {
         #expect(made(plan(fadeIn: 30)).backup?.at == sevenAM + 120)
         #expect(made(plan(fadeIn: 120)).backup?.at == sevenAM + 180)
@@ -108,10 +147,6 @@ extension [AlarmEffect] {
 }
 
 @Suite struct BackupsWhenTheAppOpens {
-    private func live(_ record: AlarmRecord) -> Set<UUID> {
-        Set([record.mainID, record.followUp?.id, record.backup?.id].compactMap(\.self))
-    }
-
     @Test func nothingChangesWhenAllIsWell() {
         let record = made(plan(repeats: [2]))
         let result = rules(sevenAM - 60).sync(
@@ -130,6 +165,31 @@ extension [AlarmEffect] {
 
         #expect(result.effects.backup?.at == sevenAM + 60)
         #expect(result.records[0].backup == result.effects.backup)
+    }
+
+    /// An alarm from a version with only one.
+    @Test func missingLaterBackupsAreSet() {
+        var record = made(plan(repeats: [2]))
+        record.laterBackups = []
+        let result = rules(sevenAM - 60).sync(
+            plans: [record.plan], records: [record], live: live(record), ringing: [])
+
+        #expect(result.records[0].backups.map(\.at) == [60, 180, 360, 600].map { sevenAM + $0 })
+        // The old one goes only after the new ones are set
+        #expect(result.effects.last == .cancel(record.backup!.id))
+    }
+
+    /// Opening the app while the second one rings must not cancel it.
+    @Test func aLaterRingingBackupIsLeftAlone() {
+        var record = made(plan())
+        _ = rules().snooze(&record, ring: .main)
+        let ringing = record.laterBackups[0]
+        let left = Set(record.laterBackups.map(\.id))
+        let result = rules(ringing.at + 5).sync(
+            plans: [record.plan], records: [record], live: left, ringing: [ringing.id])
+
+        #expect(result.effects.isEmpty)
+        #expect(result.records == [record])
     }
 
     @Test func anAlarmThatHasRungGetsNoNewBackup() {
@@ -165,9 +225,10 @@ extension [AlarmEffect] {
     @Test func alarmsSavedBeforeBackupsExistedStillLoad() throws {
         var saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(made(plan()))) as! [String: Any]
         saved["backup"] = nil
+        saved["laterBackups"] = nil
         let record = try JSONDecoder().decode(AlarmRecord.self, from: JSONSerialization.data(withJSONObject: saved))
 
-        #expect(record.backup == nil)
+        #expect(record.backups.isEmpty)
         #expect(record.plan == plan())
     }
 }

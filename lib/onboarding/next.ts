@@ -12,7 +12,7 @@ export const isNewHere = (
  * The page after "How I work", and after each answer to the system. An alarm that can't ring is a
  * false promise, so the first one is only made once alarms are allowed.
  *
- * @param screen - Whether alarms may show themselves, which only Android asks about
+ * @param screen - Whether notifications are allowed. Alarms ring without, so a no does not matter here.
  */
 export function nextStep(
   status: AuthorizationStatus,

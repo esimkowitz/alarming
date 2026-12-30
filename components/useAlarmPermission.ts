@@ -23,7 +23,7 @@ export function useAlarmPermission() {
   return { status, change };
 }
 
-/** Whether a ringing alarm can show itself. Android has permissions of their own for that. */
+/** Whether notifications are allowed, which Android needs to show a ringing alarm at all. */
 export function useScreenAccess() {
   const [access, setAccess] = useStatus(getScreenAccess);
 

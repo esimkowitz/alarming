@@ -74,6 +74,7 @@ private func plan(
         _ = rules(sevenAM + 4).leaveApp(&record)
         let before = try #require(record.followUp)
         let backup = try #require(record.backup)
+        let old = record.backups
 
         let effects = rules(sevenAM + 9).resetCountdown(&record)
         let after = try #require(record.followUp)
@@ -85,7 +86,7 @@ private func plan(
             Issue.record("The new countdown must come first")
             return
         }
-        #expect(effects.suffix(2) == [.cancel(before.id), .cancel(backup.id)])
+        #expect(effects.suffix(5) == [.cancel(before.id)] + old.map { .cancel($0.id) })
     }
 
     @Test func noNewCountdownOnceItRingsOrIsOver() {

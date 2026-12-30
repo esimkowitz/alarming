@@ -1,5 +1,5 @@
 import * as ExpoAlarm from 'expo-alarm';
-import { Alert, Linking } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 import { CHALLENGE_INFO } from '../challenges/info';
 import { alarmDefaults, type Alarm, type AppSettings, nameOf, NEW_ALARM } from '../types';
 import { settingsPlace } from '../utils/device';
@@ -85,7 +85,8 @@ async function schedule(config: ExpoAlarm.AlarmConfig): Promise<void> {
 /** The alarm is set, but may not wake anyone. One warning at a time, the worst first. */
 async function warnIfWeak(): Promise<void> {
   const access = await askForScreen();
-  if (access === 'authorized') await warnIfQuiet();
+  // An iPhone shows a ringing alarm without them, almost always
+  if (access === 'authorized' || Platform.OS === 'ios') await warnIfQuiet();
   else explainScreenAccess(access);
 }
 
