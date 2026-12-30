@@ -21,8 +21,16 @@ extension Font {
   }
 }
 
-/// The clock of the app icon. In color, or in one color where the system tints everything, as on
-/// the Lock Screen.
+extension Image {
+  /// The bell of the app's alarm switch, for the Lock Screen, where the clock is too small to make
+  /// out. It stands up for an alarm that is set, and lies on its side where there is none.
+  static func bell(isOn: Bool) -> Image {
+    Image(decorative: isOn ? "bellOnSymbol" : "bellOffSymbol")
+  }
+}
+
+/// The clock of the app icon, for the Home Screen. In color, or in one color where the Home Screen
+/// is clear or tinted.
 struct Clock: View {
   @Environment(\.widgetRenderingMode) private var renderingMode
   let size: CGFloat

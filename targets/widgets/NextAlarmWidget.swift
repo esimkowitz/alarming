@@ -86,7 +86,7 @@ private struct NextAlarmCountdownView: View {
     Label {
       text
     } icon: {
-      Image("clockSymbol")
+      Image.bell(isOn: entry.ring != nil)
     }
   }
 
@@ -108,22 +108,24 @@ private struct NextAlarmView: View {
       Label {
         if let ring = entry.ring { Text("\(time(ring)) \(ring.title)") } else { Text("No alarm") }
       } icon: {
-        Image("clockSymbol")
+        Image.bell(isOn: entry.ring != nil)
       }
     case .accessoryRectangular:
       VStack(alignment: .leading) {
         if let ring = entry.ring {
           HStack(spacing: 4) {
-            Clock(size: 16)
-            Text(day(ring)).font(.words(12, .semibold, relativeTo: .caption))
+            Image.bell(isOn: true)
+            Text(day(ring))
           }
+          .font(.words(12, .semibold, relativeTo: .caption))
           Text(time(ring)).font(.display(22, relativeTo: .title2))
           Text(ring.title).font(.words(12, relativeTo: .caption)).lineLimit(1)
         } else {
           HStack(spacing: 6) {
-            Clock(size: 24)
-            Text("No alarm").font(.words(17, .bold, relativeTo: .headline))
+            Image.bell(isOn: false)
+            Text("No alarm")
           }
+          .font(.words(17, .bold, relativeTo: .headline))
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)

@@ -68,7 +68,10 @@ struct AlarmControl: ControlWidget {
         value.alarm?.title ?? "Alarm", isOn: value.alarm?.isOn ?? false,
         action: SwitchAlarmIntent(alarmId: value.alarm?.id ?? "")
       ) { isOn in
-        Label(value.alarm == nil ? "Choose an alarm" : isOn ? "On" : "Off", image: "clockSymbol")
+        // The bell of the app's own switch: it stands up when on, and lies on its side when off
+        Label(
+          value.alarm == nil ? "Choose an alarm" : isOn ? "On" : "Off",
+          image: isOn ? "bellOnSymbol" : "bellOffSymbol")
       }
       // The red of the app, for when it is on
       .tint(Color(red: 0.659, green: 0.118, blue: 0.235))

@@ -19,8 +19,9 @@ module.exports = (config) => {
     images: {
       clock: '../../assets/images/widget-clock.png',
       clockMono: '../../assets/images/widget-clock-mono.png',
-      // A custom SF Symbol, for where only a symbol is drawn
-      clockSymbol: '../../assets/images/widget-clock-symbol.svg',
+      // Custom SF Symbols of the bell of the app's alarm switch, for Control Center and the Lock Screen
+      bellOnSymbol: '../../assets/images/widget-bell-on-symbol.svg',
+      bellOffSymbol: '../../assets/images/widget-bell-off-symbol.svg',
     },
     colors: {
       $accent: { light: '#A81E3C', dark: '#FF9B8A' },

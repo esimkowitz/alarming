@@ -44,7 +44,7 @@ private struct StreakView: View {
       ZStack {
         AccessoryWidgetBackground()
         VStack(spacing: 0) {
-          Clock(size: 18)
+          Image.bell(isOn: true).font(.system(size: 15))
           Text("\(streak.current)").font(.display(20, relativeTo: .title2))
         }
       }
