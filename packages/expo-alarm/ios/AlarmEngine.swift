@@ -501,16 +501,20 @@ final class AlarmEngine {
             alarmId: record.plan.id, phase: .waiting, snoozesLeft: 0, deadline: record.followUp?.at)
     }
 
-    /// The sound the app itself should be playing now, if any.
-    private var soundToPlay: URL? {
-        guard UIApplication.shared.applicationState != .background, !records.contains(where: isRinging),
-            let record = records.first(where: \.needsAnswer), record.soundsInChallenge
-        else { return nil }
-        return sounds.playableURL(record.plan.steadySound)
+    /// Plays what the app itself should be playing now, if anything.
+    private func playSound() {
+        guard UIApplication.shared.applicationState != .background else { return challengeSound.play(nil) }
+        if let record = records.first(where: isRinging) {
+            challengeSound.play(sounds.playableURL(record.plan.steadySound), after: 1.5)
+        } else if let record = records.first(where: \.needsAnswer), record.soundsInChallenge {
+            challengeSound.play(sounds.playableURL(record.plan.steadySound))
+        } else {
+            challengeSound.play(nil)
+        }
     }
 
     private func publishSession() {
-        challengeSound.play(soundToPlay)
+        playSound()
         clearStuckActivity()
         let session = session
         guard session != lastSession else { return }
