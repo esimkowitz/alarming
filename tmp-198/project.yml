@@ -15,7 +15,7 @@ targets:
     platform: iOS
     sources:
       - path: Lab
-      - path: ../packages/expo-alarm/ios
+      - path: gen/engine
         excludes: [ExpoAlarmModule.swift, AlarmRecords.swift, AppTarget, CoreTests, "*.podspec"]
       - path: ../assets/sounds/argon.wav
         buildPhase: resources

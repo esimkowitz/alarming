@@ -10,6 +10,19 @@ d=json.load(sys.stdin)['devices']
 c=[(tuple(int(x) for x in k.split('iOS-')[1].split('-')),v['udid'],v['name']) for k,l in d.items() if 'iOS-' in k for v in l if v['name']=='iPhone 17']
 c.sort(); print(c[-1][1]); print(c[-1],file=sys.stderr)")
 which xcodegen || brew install xcodegen
+mkdir -p gen; cp -R ../packages/expo-alarm/ios gen/engine
+if ! xcodebuild -version | grep -q 'Xcode 27'; then
+  # The iOS 27 SDK is not there, so leave out what only Siri needs
+  rm gen/engine/ClockIntents.swift
+  python3 - <<'P'
+import re
+p = 'gen/engine/AlarmEngine.swift'
+s = open(p).read()
+s, n = re.subn(r'\n        if #available\(iOS 27\.0, \*\).*?\n        }(?=\n)', '', s, flags=re.S)
+assert n == 1
+open(p, 'w').write(s)
+P
+fi
 xcodegen generate || exit 1
 xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
 xcodebuild build-for-testing -project Lab198.xcodeproj -scheme Lab -destination "id=$UDID" -derivedDataPath dd > $OUT/build.log 2>&1 \

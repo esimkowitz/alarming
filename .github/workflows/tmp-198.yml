@@ -10,14 +10,20 @@ concurrency:
   cancel-in-progress: true
 jobs:
   lab:
-    runs-on: xcode-27
+    runs-on: ${{ matrix.image }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        tests: [test1Raw, test2Timer test3Engine test4Locked test5AfterRing]
+        image: [macos-26]
+        xcode: ['26.5']
+        tests: [test1Raw, test2Timer test4Locked, test3Engine test5AfterRing]
+        include:
+          - image: xcode-27
+            xcode: '27.2'
+            tests: test1Raw test3Engine
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
       - run: tmp-198/run.sh $(printf -- '-only-testing:UITests/Tests/%s ' test0Permission ${{ matrix.tests }})
