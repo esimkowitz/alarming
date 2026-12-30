@@ -116,14 +116,22 @@ targets:
         CFBundleDisplayName: Blocker Three
         NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
     settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: test.blocker.three.widget } }
+  Bare:
+    type: application
+    platform: iOS
+    sources: [Bare]
+    info:
+      path: gen/Bare-Info.plist
+      properties: { CFBundleDisplayName: Bare, UILaunchScreen: {}, NSAlarmKitUsageDescription: Test alarms }
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: app.alarming.bare } }
   UITests:
     type: bundle.ui-testing
     platform: iOS
     sources: [UITests]
     info: { path: gen/UITests-Info.plist }
     settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: test.lab.uitests, TEST_TARGET_NAME: Lab } }
-    dependencies: [{ target: Lab }, { target: BlockerOne }, { target: BlockerTwo }, { target: BlockerThree }]
+    dependencies: [{ target: Lab }, { target: Bare }, { target: BlockerOne }, { target: BlockerTwo }, { target: BlockerThree }]
 schemes:
   Lab:
-    build: { targets: { Lab: all, BlockerOne: all, BlockerTwo: all, BlockerThree: all, UITests: [test] } }
+    build: { targets: { Lab: all, Bare: all, BlockerOne: all, BlockerTwo: all, BlockerThree: all, UITests: [test] } }
     test: { targets: [UITests] }

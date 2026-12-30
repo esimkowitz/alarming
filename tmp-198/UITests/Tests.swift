@@ -1,7 +1,8 @@
 import XCTest
 
 final class Tests: XCTestCase {
-    let lab = XCUIApplication(bundleIdentifier: "app.alarming.lab")
+    var lab = XCUIApplication(bundleIdentifier: "app.alarming.lab")
+    var name = "Lab"
     let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
     var blockers: [XCUIApplication] {
@@ -43,7 +44,9 @@ final class Tests: XCTestCase {
 
     override func setUp() { continueAfterFailure = true }
 
-    func test0Permission() {
+    func test0Permission() { allowAlarms() }
+
+    func allowAlarms() {
         lab.launchArguments = ["-lab", "ask"]
         lab.launch()
         sleep(3)
@@ -85,7 +88,7 @@ final class Tests: XCTestCase {
 
     func switchOnFromList(_ attempt: Int) {
         settings.launch()
-        for title in ["Apps", "Lab"] {
+        for title in ["Apps", name] {
             let row = settings.descendants(matching: .any).matching(NSPredicate(format: "label == %@", title)).firstMatch
             for _ in 0..<6 where !(row.waitForExistence(timeout: 5) && row.isHittable) { settings.swipeUp() }
             dump(settings, "permission-list-\(attempt)-\(title)")
@@ -222,4 +225,16 @@ final class Tests: XCTestCase {
         lock()
         watch("engine-then-lock-2 locked", due: due, at: [20, 40, 58, 63, 70])
     }
+
+    func testBurst2() { ring("burst-2", blockers: 2, mode: "burst") }
+
+    func useBare() {
+        lab = XCUIApplication(bundleIdentifier: "app.alarming.bare")
+        name = "Bare"
+        allowAlarms()
+    }
+
+    func testBare0() { useBare(); ring("bare-0", blockers: 0) }
+    func testBare2() { useBare(); ring("bare-2", blockers: 2) }
+    func testBareBurst2() { useBare(); ring("bare-burst-2", blockers: 2, mode: "burst") }
 }

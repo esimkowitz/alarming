@@ -30,7 +30,7 @@ xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
 xcodebuild build-for-testing -project Lab198.xcodeproj -scheme Lab -destination "id=$UDID" -derivedDataPath dd > $OUT/build.log 2>&1 \
   || { grep -E 'error:|warning: .*Lab' $OUT/build.log | sort -u | head -60; tail -40 $OUT/build.log; exit 1; }
 xcrun simctl spawn "$UDID" log stream --level debug --style compact --predicate \
-  'process IN {"mobiletimerd","liveactivitiesd","Lab"} OR (process == "SpringBoard" AND (eventMessage CONTAINS[c] "alarm" OR eventMessage CONTAINS[c] "aperture" OR eventMessage CONTAINS[c] "activit" OR eventMessage CONTAINS[c] "alert" OR subsystem CONTAINS[c] "aperture"))' \
+  'process IN {"mobiletimerd","liveactivitiesd","Lab","Bare"} OR (process == "SpringBoard" AND (eventMessage CONTAINS[c] "alarm" OR eventMessage CONTAINS[c] "aperture" OR eventMessage CONTAINS[c] "activit" OR eventMessage CONTAINS[c] "alert" OR subsystem CONTAINS[c] "aperture"))' \
   > $OUT/system.log 2>&1 &
 LOG=$!
 xcodebuild test-without-building -project Lab198.xcodeproj -scheme Lab -destination "id=$UDID" -derivedDataPath dd "$@" > $OUT/test.log 2>&1

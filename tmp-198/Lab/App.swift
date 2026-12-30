@@ -46,6 +46,17 @@ struct LabApp: App {
             }
             for alarm in try manager.alarms { try? manager.stop(id: alarm.id); try? manager.cancel(id: alarm.id) }
             return "done"
+        case "burst":
+            let seconds = defaults.double(forKey: "seconds")
+            for time in [0, 0, 1, 2] {
+                let attributes = AlarmAttributes<AlarmDetails>(
+                    presentation: AlarmPresentation(alert: .init(title: "Raw alarm")),
+                    metadata: AlarmDetails(alarmId: "raw", canDismiss: false), tintColor: .red)
+                _ = try await manager.schedule(
+                    id: UUID(),
+                    configuration: .alarm(schedule: .fixed(.now + seconds + Double(time)), attributes: attributes))
+            }
+            return "done \(Date.now.timeIntervalSince1970 + seconds)"
         case "raw", "timer":
             let seconds = defaults.double(forKey: "seconds")
             let attributes = AlarmAttributes<AlarmDetails>(
