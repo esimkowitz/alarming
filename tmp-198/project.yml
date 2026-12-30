@@ -31,6 +31,7 @@ targets:
         NSAlarmKitUsageDescription: Test alarms
         NSMotionUsageDescription: Test
         NSSupportsLiveActivities: true
+        UIBackgroundModes: [audio]
         ExpoAlarmAppGroup: group.app.alarming.lab
     settings:
       base:

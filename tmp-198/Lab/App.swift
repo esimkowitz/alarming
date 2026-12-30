@@ -1,3 +1,4 @@
+import AVFAudio
 import ActivityKit
 import AlarmKit
 import SwiftUI
@@ -57,6 +58,33 @@ struct LabApp: App {
                 : .timer(duration: seconds, attributes: attributes, sound: .named("argon.wav"))
             _ = try await manager.schedule(id: UUID(), configuration: configuration)
             return "done \(Date.now.timeIntervalSince1970 + seconds)"
+        case "post", "all", "pre", "default", "audio":
+            let seconds = defaults.double(forKey: "seconds")
+            let again = AlarmButton(text: "Again", textColor: .white, systemImageName: "repeat")
+            let alert: AlarmPresentation.Alert =
+                mode == "post"
+                ? .init(title: "Raw alarm", secondaryButton: again, secondaryButtonBehavior: .countdown)
+                : .init(title: "Raw alarm")
+            let presentation =
+                mode == "default" || mode == "audio"
+                ? AlarmPresentation(alert: alert)
+                : AlarmPresentation(
+                    alert: alert, countdown: .init(title: "Raw countdown"),
+                    paused: .init(title: "Raw paused", resumeButton: again))
+            let attributes = AlarmAttributes<AlarmDetails>(
+                presentation: presentation, metadata: AlarmDetails(alarmId: "raw", canDismiss: false), tintColor: .red)
+            let duration: Alarm.CountdownDuration? =
+                switch mode {
+                case "post": .init(preAlert: nil, postAlert: 60)
+                case "pre": .init(preAlert: 20, postAlert: nil)
+                default: nil
+                }
+            if mode == "audio" { try playInBackground() }
+            _ = try await manager.schedule(
+                id: UUID(),
+                configuration: AlarmManager.AlarmConfiguration<AlarmDetails>(
+                    countdownDuration: duration, schedule: .fixed(.now + seconds), attributes: attributes))
+            return "done \(Date.now.timeIntervalSince1970 + seconds)"
         case "hold":
             // A Live Activity of our own, to have a place in the Dynamic Island before others come
             let attributes = AlarmAttributes<AlarmDetails>(
@@ -84,6 +112,38 @@ struct LabApp: App {
             return "done"
         }
     }
+
+    /// What an app can still do if it plays (silent) audio all night, so that iOS never suspends it: notice the
+    /// ring, see that the phone is unlocked, and play a sound of its own.
+    private func playInBackground() throws {
+        try AVAudioSession.sharedInstance().setCategory(.playback, options: .mixWithOthers)
+        try AVAudioSession.sharedInstance().setActive(true)
+        let player = try AVAudioPlayer(contentsOf: Bundle.main.url(forResource: "argon", withExtension: "wav")!)
+        player.volume = 0
+        player.numberOfLoops = -1
+        player.play()
+        Self.player = player
+        Task {
+            for await alarms in AlarmManager.shared.alarmUpdates where alarms.contains(where: { $0.state == .alerting }) {
+                player.volume = 1
+                say("OWN SOUND playing \(player.isPlaying) unlocked \(UIApplication.shared.isProtectedDataAvailable) state \(UIApplication.shared.applicationState.rawValue)")
+                let attributes = AlarmAttributes<AlarmDetails>(
+                    presentation: AlarmPresentation(alert: .init(title: "Own")),
+                    metadata: AlarmDetails(alarmId: "hold", canDismiss: false), tintColor: .red)
+                do {
+                    _ = try Activity.request(
+                        attributes: attributes,
+                        content: .init(
+                            state: AlarmPresentationState(
+                                alarmID: UUID(), mode: .paused(.init(totalCountdownDuration: 1, previouslyElapsedDuration: 0))),
+                            staleDate: nil, relevanceScore: .infinity))
+                    say("OWN ACTIVITY started")
+                } catch { say("OWN ACTIVITY refused \(error)") }
+            }
+        }
+    }
+
+    private static var player: AVAudioPlayer?
 
     /// Reports what AlarmKit and ActivityKit tell the app, for as long as iOS lets it run.
     private func watch() {

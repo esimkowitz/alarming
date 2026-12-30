@@ -150,13 +150,13 @@ final class Tests: XCTestCase {
         note("--- \(name)")
     }
 
-    func ring(_ name: String, blockers count: Int, mode: String = "raw", locked: Bool = false, open: Bool = false) {
+    func ring(_ name: String, blockers count: Int, mode: String = "raw", locked: Bool = false, open: Bool = false, at times: [Double] = [-1, 1.5, 4, 8]) {
         begin(name)
         block(count)
         let due = set(name, mode)
         if !open { home() }
         if locked { lock() }
-        watch(name, due: due)
+        watch(name, due: due, at: times)
     }
 
     func testRaw0() { ring("raw-0", blockers: 0) }
@@ -204,5 +204,22 @@ final class Tests: XCTestCase {
         let due = set("engine-2", "engine")
         home()
         watch("engine-2", due: due, at: [-1, 2, 8, 58, 62, 68])
+    }
+
+    func testPost2() { ring("post-2", blockers: 2, mode: "post") }
+    func testAll2() { ring("all-2", blockers: 2, mode: "all") }
+    func testPre2() { ring("pre-2", blockers: 2, mode: "pre", at: [1.5, 8, 21.5, 28]) }
+    func testDefault2() { ring("default-2", blockers: 2, mode: "default") }
+    func testAudio2() { ring("audio-2", blockers: 2, mode: "audio") }
+
+    /// The first ring is stuck, and then the phone locks itself. Does that free the alarm, or its backup?
+    func testEngineThenLock2() {
+        begin("engine-then-lock-2")
+        block(2)
+        let due = set("engine-then-lock-2", "engine")
+        home()
+        watch("engine-then-lock-2 stuck", due: due, at: [2, 15])
+        lock()
+        watch("engine-then-lock-2 locked", due: due, at: [20, 40, 58, 63, 70])
     }
 }

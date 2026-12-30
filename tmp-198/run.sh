@@ -39,7 +39,7 @@ kill $LOG
 set +x
 cd $OUT; ls
 echo "What iOS decided:"
-grep -hE 'No element found for alerting|added to pending activities|removed from pending|Element for alerting|started, creating system aperture|uncaught exception|LAB198\] (begin|alarms|status)|\[Swapping|Play sound: |TLAlert.*-play|can present alert' system.log | cut -c12-300 | awk '!s[$0]++'
+grep -hE 'No element found for alerting|added to pending activities|removed from pending|Element for alerting|started, creating system aperture|uncaught exception|LAB198\] (begin|alarms|status|OWN)|\[Swapping|Play sound: |TLAlert.*-play|can present alert' system.log | cut -c12-300 | awk '!s[$0]++'
 for f in *.png; do sips -s format jpeg -s formatOptions 60 -Z 900 "$f" --out "${f%.png}.jpg" > /dev/null; done
 tar czf /tmp/lab198.tgz *.jpg *.txt test.log system.log
 # Artifacts cannot be downloaded where these are read, but the log can
