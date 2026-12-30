@@ -61,10 +61,27 @@ private func plan(repeats: [Int] = [], challenge: Bool = false, check: Int = 0, 
         #expect(notices.last?.title == "Work")
     }
 
-    /// Not again for a ring that is sounding now, but for its backups.
-    @Test func ringsThatHaveBegunAreLeftOut() {
-        let record = made(plan())
-        #expect(rules(sevenAM + 61).notices([record]).map(\.at) == [185, 365, 605].map { sevenAM + $0 })
+    /// iOS wakes the app as an alarm goes off, which looks at the notices again before the first has come.
+    @Test(arguments: [[], [2, 3]]) func aRingThatHasJustBegunKeepsIts(repeats: [Int]) {
+        let record = made(plan(repeats: repeats))
+        let before = rules(sevenAM - 60).notices([record])
+
+        #expect(rules(sevenAM + 0.1).notices([record]) == before)
+        #expect(rules(sevenAM + 60.1).notices([record]).contains { $0.at == sevenAM + 65 })
+    }
+
+    @Test func aSnoozeThatHasJustRunOutKeepsIts() {
+        var record = made(plan())
+        _ = rules(sevenAM).snooze(&record, ring: .main)
+        #expect(rules(sevenAM + 300.1).notices([record]).first?.id == record.followUp?.id)
+    }
+
+    /// Once it has been shown, there is only what comes next.
+    @Test func ringsLongUnderWayAreLeftOut() {
+        #expect(
+            rules(sevenAM + 66).notices([made(plan())]).map(\.at) == [185, 365, 605].map { sevenAM + $0 })
+        #expect(
+            rules(sevenAM + 700).notices([made(plan(repeats: [2, 3]))]).first?.at == sevenAM + 86_405)
     }
 
     @Test func theSoonestComeFirstWhenThereAreTooMany() {

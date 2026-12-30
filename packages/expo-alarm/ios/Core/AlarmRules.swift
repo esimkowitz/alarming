@@ -576,6 +576,9 @@ struct AlarmRules {
     /// When the main alarm rings next.
     func nextRing(_ record: AlarmRecord) -> Date? { nextDue(record.plan, after: now) }
 
+    /// When the main alarm last rang, if nobody has answered that yet.
+    func unansweredRing(_ record: AlarmRecord) -> Date? { rings(of: record, until: now).last }
+
     private func nextDue(_ plan: AlarmPlan) -> Date { nextDue(plan, after: now) ?? now }
 
     private func nextDue(_ plan: AlarmPlan, after date: Date) -> Date? {

@@ -19,20 +19,25 @@ extension AlarmRules {
     /// iOS keeps only the 64 soonest notifications of an app.
     static let mostNotices = 60
 
-    /// Every notice that should be waiting now, soonest first.
+    /// Every notice that should be waiting now, soonest first. That of a ring under way stays until it has come,
+    /// as iOS wakes the app when an alarm goes off. An answer changes the record, which takes it away.
     func notices(_ records: [AlarmRecord]) -> [RingNotice] {
         let all = records.filter { $0.phase != .finished }.flatMap { record in
             var rings: [RingNotice] = []
             func add(_ id: UUID, at: Date, followsClock: Bool, isCheck: Bool) {
-                guard at > now else { return }
+                guard at + Self.noticeDelay > now else { return }
                 rings.append(
                     RingNotice(
                         id: id, title: isCheck ? "Still up?" : record.plan.label,
                         body: isCheck ? "Tap to answer." : "Your alarm is ringing. Tap to open it.",
                         at: at + Self.noticeDelay, followsClock: followsClock))
             }
-            // A one-time alarm that has rung does not ring by itself again
-            if !record.isOneTime || (record.phase == .idle && record.mainDue > now), let due = nextRing(record) {
+            if let begun = unansweredRing(record), begun + Self.noticeDelay > now {
+                add(record.mainID, at: begun, followsClock: true, isCheck: false)
+            } else if !record.isOneTime || (record.phase == .idle && record.mainDue > now),
+                // A one-time alarm that has rung does not ring by itself again
+                let due = nextRing(record)
+            {
                 add(record.mainID, at: due, followsClock: true, isCheck: false)
             }
             if let followUp = record.followUp {
