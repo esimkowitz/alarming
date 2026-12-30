@@ -41,10 +41,6 @@ final class Tests: XCTestCase {
         return label
     }
 
-    func press(_ selector: String) {
-        XCUIDevice.shared.perform(NSSelectorFromString(selector))
-    }
-
     override func setUp() { continueAfterFailure = true }
 
     func test0Permission() {
@@ -100,74 +96,113 @@ final class Tests: XCTestCase {
         tapAlarmSwitch("list-\(attempt)")
     }
 
-    func clean() {
+    func home() {
         XCUIDevice.shared.press(.home)
+        sleep(1)
+    }
+
+    /// There is no public way to lock the screen.
+    func lock() {
+        for name in ["pressLockButton", "_pressLockButton", "lock"] {
+            let selector = NSSelectorFromString(name)
+            guard XCUIDevice.shared.responds(to: selector) else { continue }
+            XCUIDevice.shared.perform(selector)
+            note("locked with \(name)")
+            return
+        }
+        var count: UInt32 = 0
+        let methods = class_copyMethodList(XCUIDevice.self, &count)
+        let names = (0..<Int(count)).compactMap { index in methods.map { NSStringFromSelector(method_getName($0[index])) } }
+        note("CANNOT LOCK \(names)")
+    }
+
+    func clean() {
+        home()
         for blocker in blockers { start(blocker, ["-blocker", "end"]) }
         start(lab, ["-lab", "clean"])
-        XCUIDevice.shared.press(.home)
-        sleep(3)
-    }
-
-    func scenario(
-        _ name: String, blockers count: Int, mode: String, seconds: Int = 15, score: String = "0", locked: Bool = false,
-        cleans: Bool = true, dismisses: Bool = true
-    ) {
-        if cleans { clean() }
-        note("=== \(name)")
-        for blocker in blockers.prefix(count) {
-            start(blocker, ["-blocker", "start", "-score", score])
-            XCUIDevice.shared.press(.home)
-            sleep(1)
-        }
-        let label = start(lab, ["-lab", mode, "-seconds", "\(seconds)", "-name", name])
-        let due = Date(timeIntervalSince1970: Double(label.split(separator: " ").last ?? "") ?? 0)
-        XCUIDevice.shared.press(.home)
+        home()
         sleep(2)
-        if locked { press("pressLockButton") }
-        shoot("\(name)-a-before")
-        for (tag, after) in [("b", 1.5), ("c", 4.0), ("d", 10.0)] {
-            Thread.sleep(forTimeInterval: max(0, due.addingTimeInterval(after).timeIntervalSinceNow))
-            shoot("\(name)-\(tag)-\(Int(after))s")
-        }
-        dump(springboard, name)
-        let stop = springboard.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'stop' OR label CONTAINS[c] 'close' OR label CONTAINS[c] 'dismiss'"))
-        note("RESULT \(name): title=\(springboard.staticTexts.matching(NSPredicate(format: "label IN {'Raw alarm','Lab alarm'}")).count) buttons=\(stop.allElementsBoundByIndex.map(\.label))")
-        if dismisses, stop.firstMatch.exists { stop.firstMatch.tap() }
-        sleep(3)
-        shoot("\(name)-e-after")
-        if locked {
-            XCUIDevice.shared.press(.home)
-            sleep(1)
-            springboard.swipeUp()
+    }
+
+    func block(_ count: Int) {
+        for blocker in blockers.prefix(count) {
+            start(blocker, ["-blocker", "start"])
+            home()
         }
     }
 
-    func test1Raw() {
-        for count in 0...3 { scenario("raw-\(count)", blockers: count, mode: "raw") }
-        scenario("raw-2-score100", blockers: 2, mode: "raw", score: "100")
-    }
-
-    func test2Timer() {
-        scenario("timer-0", blockers: 0, mode: "timer")
-        scenario("timer-1", blockers: 1, mode: "timer")
-        scenario("timer-2", blockers: 2, mode: "timer")
-    }
-
-    func test3Engine() {
-        scenario("engine-2", blockers: 2, mode: "engine")
-        scenario("enginetest-2", blockers: 2, mode: "enginetest")
-    }
-
-    func test4Locked() {
-        scenario("raw-0-locked", blockers: 0, mode: "raw", locked: true)
-        scenario("raw-2-locked", blockers: 2, mode: "raw", locked: true)
-    }
-
-    /// Rings once and is dismissed, with nothing opened in between, then again with two others there.
-    func test5AfterRing() {
-        scenario("ghost-first", blockers: 0, mode: "raw")
-        scenario("ghost-second-2", blockers: 2, mode: "raw", cleans: false)
-        scenario("ghost-third-2", blockers: 2, mode: "raw", cleans: false)
+    func begin(_ name: String) {
         clean()
+        note("=== \(name)")
+    }
+
+    /// Sets an alarm, and returns when it is due.
+    func set(_ name: String, _ mode: String, seconds: Int = 15) -> Date {
+        let label = start(lab, ["-lab", mode, "-seconds", "\(seconds)", "-name", name])
+        return Date(timeIntervalSince1970: Double(label.split(separator: " ").last ?? "") ?? 0)
+    }
+
+    func watch(_ name: String, due: Date, at times: [Double] = [-1, 1.5, 4, 8]) {
+        for after in times {
+            Thread.sleep(forTimeInterval: max(0, due.addingTimeInterval(after).timeIntervalSinceNow))
+            shoot("\(name)@\(after)")
+        }
+        note("--- \(name)")
+    }
+
+    func ring(_ name: String, blockers count: Int, mode: String = "raw", locked: Bool = false, open: Bool = false) {
+        begin(name)
+        block(count)
+        let due = set(name, mode)
+        if !open { home() }
+        if locked { lock() }
+        watch(name, due: due)
+    }
+
+    func testRaw0() { ring("raw-0", blockers: 0) }
+    func testRaw1() { ring("raw-1", blockers: 1) }
+    func testRaw2() { ring("raw-2", blockers: 2) }
+    func testRaw3() { ring("raw-3", blockers: 3) }
+    func testLocked0() { ring("locked-0", blockers: 0, locked: true) }
+    func testLocked2() { ring("locked-2", blockers: 2, locked: true) }
+    func testOpen0() { ring("open-0", blockers: 0, open: true) }
+    func testOpen2() { ring("open-2", blockers: 2, open: true) }
+    func testTimerLast2() { ring("timer-last-2", blockers: 2, mode: "timer") }
+
+    /// The countdown is there before the others.
+    func testTimerFirst2() {
+        begin("timer-first-2")
+        let due = set("timer-first-2", "timer", seconds: 60)
+        home()
+        block(2)
+        watch("timer-first-2", due: due)
+    }
+
+    func testHoldFirst2() {
+        begin("hold-first-2")
+        start(lab, ["-lab", "hold", "-score", "0"])
+        home()
+        block(2)
+        let due = set("hold-first-2", "raw")
+        home()
+        watch("hold-first-2", due: due)
+    }
+
+    func testHoldLast2() {
+        begin("hold-last-2")
+        block(2)
+        start(lab, ["-lab", "hold", "-score", "0"])
+        let due = set("hold-last-2", "raw")
+        home()
+        watch("hold-last-2", due: due)
+    }
+
+    /// Whether the backup, a minute later, gets through.
+    func testEngine2() {
+        begin("engine-2")
+        block(2)
+        let due = set("engine-2", "engine")
+        home()
+        watch("engine-2", due: due, at: [-1, 2, 8, 58, 62, 68])
     }
 }

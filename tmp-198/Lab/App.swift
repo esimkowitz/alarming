@@ -40,6 +40,9 @@ struct LabApp: App {
         case "clean":
             try await engine.remove("lab")
             engine.stopTest()
+            for activity in Activity<AlarmAttributes<AlarmDetails>>.activities where activity.attributes.metadata?.alarmId == "hold" {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
             for alarm in try manager.alarms { try? manager.stop(id: alarm.id); try? manager.cancel(id: alarm.id) }
             return "done"
         case "raw", "timer":
@@ -54,6 +57,21 @@ struct LabApp: App {
                 : .timer(duration: seconds, attributes: attributes, sound: .named("argon.wav"))
             _ = try await manager.schedule(id: UUID(), configuration: configuration)
             return "done \(Date.now.timeIntervalSince1970 + seconds)"
+        case "hold":
+            // A Live Activity of our own, to have a place in the Dynamic Island before others come
+            let attributes = AlarmAttributes<AlarmDetails>(
+                presentation: AlarmPresentation(alert: .init(title: "Hold"), countdown: .init(title: "Hold")),
+                metadata: AlarmDetails(alarmId: "hold", canDismiss: false), tintColor: .red)
+            let state = AlarmPresentationState(
+                alarmID: UUID(),
+                mode: .countdown(
+                    .init(
+                        totalCountdownDuration: 3600, previouslyElapsedDuration: 0, startDate: .now,
+                        fireDate: .now + 3600)))
+            _ = try Activity.request(
+                attributes: attributes,
+                content: .init(state: state, staleDate: nil, relevanceScore: defaults.double(forKey: "score")))
+            return "done"
         case "engine":
             // The next whole minute that is at least 12 seconds away
             let due = Date(timeIntervalSince1970: ((Date.now.timeIntervalSince1970 + 12) / 60).rounded(.up) * 60)

@@ -8,7 +8,9 @@ UDID=$(xcrun simctl list devices available -j | python3 -c "
 import json,sys
 d=json.load(sys.stdin)['devices']
 c=[(tuple(int(x) for x in k.split('iOS-')[1].split('-')),v['udid'],v['name']) for k,l in d.items() if 'iOS-' in k for v in l if v['name']=='iPhone 17']
-c.sort(); print(c[-1][1]); print(c[-1],file=sys.stderr)")
+want=tuple(int(x) for x in '${RUNTIME:-0}'.split('.'))
+c.sort(); c=[x for x in c if x[0][:len(want)]==want] or c
+print(c[-1][1]); print(c[-1],file=sys.stderr)")
 which xcodegen || brew install xcodegen
 mkdir -p gen; cp -R ../packages/expo-alarm/ios gen/engine
 if ! xcodebuild -version | grep -q 'Xcode 27'; then
@@ -35,7 +37,9 @@ xcodebuild test-without-building -project Lab198.xcodeproj -scheme Lab -destinat
 grep -E 'LAB198-NOTE|error|failed|Test Suite' $OUT/test.log
 kill $LOG
 set +x
-cd $OUT; ls -la
+cd $OUT; ls
+echo "What iOS decided:"
+grep -hE 'No element found for alerting|added to pending activities|removed from pending|Element for alerting|started, creating system aperture|uncaught exception|LAB198\] (begin|alarms|status)|\[Swapping|Play sound: |TLAlert.*-play|can present alert' system.log | cut -c12-300 | awk '!s[$0]++'
 for f in *.png; do sips -s format jpeg -s formatOptions 60 -Z 900 "$f" --out "${f%.png}.jpg" > /dev/null; done
 tar czf /tmp/lab198.tgz *.jpg *.txt test.log system.log
 # Artifacts cannot be downloaded where these are read, but the log can
