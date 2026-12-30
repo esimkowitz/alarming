@@ -90,11 +90,21 @@ def others(count):
         launch(app, '-blocker', 'start' if number < count else 'end', done=rf'\[LAB198\] {app} (done|failed.*)')
 
 
+def clear_island():
+    """An alarm that rang leaves an empty Live Activity, whose place the app's next alarm takes. That would make
+    the next theory look right, so SpringBoard starts again, which forgets it."""
+    sim('spawn', args.device, 'launchctl', 'kickstart', '-k', 'system/com.apple.SpringBoard')
+    sim('spawn', args.device, 'launchctl', 'stop', 'com.apple.SpringBoard')
+    time.sleep(8)
+
+
 def try_theory(name, arguments, options):
     app = options.get('app', LAB)
     status = r'\[LAB198\] (?:bare )?status (.*)'
     for each in {LAB, app}: launch(each, '-lab', 'clean', done=status)
     others(0)
+    clear_island()
+    cleared = os.path.getsize(LOG)
     first = options.get('order') == 'first'
     if not first: others(options.get('others', 2))
     begin = os.path.getsize(LOG)
@@ -103,6 +113,8 @@ def try_theory(name, arguments, options):
     due = float(answer.split()[1])
     if first: others(2)
     if not options.get('open'): launch('com.apple.Preferences')
+    # Both others must have a place, or the trial proves nothing
+    slots = len(set(re.findall(r'ActivityID: (\S+)\] System aperture element is created and activate', '\n'.join(lines(cleared)))))
     time.sleep(max(0, due - 1 - time.time()))
     sim('io', args.device, 'screenshot', f'{args.out}/{name}-before.png')
     verdict, late = 'SILENT', ''
@@ -118,8 +130,8 @@ def try_theory(name, arguments, options):
     sim('io', args.device, 'screenshot', f'{args.out}/{name}-after.png')
     text = '\n'.join(lines(begin))
     signs = {'queued': 'added to pending activities', 'no element': 'No element found for alerting',
-             'swapped': 'Swapping item', 'element': '] Element for alerting', 'crash': 'uncaught exception'}
-    return verdict, late, ', '.join(k for k, v in signs.items() if v in text)
+             'took our own place': 'Swapping item', 'element': '] Element for alerting', 'crash': 'uncaught exception'}
+    return verdict, late, ', '.join([f'{slots} slots taken'] + [k for k, v in signs.items() if v in text])
 
 
 done = set()
