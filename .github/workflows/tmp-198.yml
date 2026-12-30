@@ -11,15 +11,19 @@ concurrency:
 jobs:
   lab:
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [test1Raw, test2Timer, test3Engine, test4Locked, test5AfterRing]
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
-      - run: tmp-198/run.sh
+      - run: tmp-198/run.sh -only-testing:UITests/Tests/test0Permission -only-testing:UITests/Tests/${{ matrix.test }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: lab
+          name: ${{ matrix.test }}
           path: /tmp/lab198
           retention-days: 3
