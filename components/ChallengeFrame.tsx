@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Stack } from 'expo-router';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
@@ -27,6 +27,13 @@ import { Switch } from './ui/Switch';
 import { useColorScheme } from './useColorScheme';
 import { useSecondsUntil } from './useSecondsUntil';
 import { useTopInset } from './useTopInset';
+
+/** Larger text would push the countdown into the switch beside it on a small phone */
+const MAX_TEXT_SCALE = 1.8;
+/** One line of the text around a challenge, at the default size */
+const LINE = 22;
+/** How tall the system's switch is. On Android that includes its touch target. */
+const SWITCH_HEIGHT = Platform.OS === 'android' ? 48 : 30;
 
 interface FrameColors {
   background: string;
@@ -103,7 +110,17 @@ export function ChallengeFrame({
       ),
   }));
 
+  const { fontScale } = useWindowDimensions();
+  const line = LINE * Math.min(fontScale, MAX_TEXT_SCALE);
+  // Not left to wrapping, which would change with the words along the way
+  const isLarge = fontScale > 1.3;
+
   const toGo = heading ?? describeToGo(done, total);
+  const left = toGo && (
+    <Text style={[styles.strong, { color }]} maxFontSizeMultiplier={MAX_TEXT_SCALE}>
+      {toGo}
+    </Text>
+  );
 
   return (
     <Animated.View
@@ -122,14 +139,10 @@ export function ChallengeFrame({
         <Stack.Screen options={{ statusBarStyle: ownColors ? 'light' : 'auto' }} />
       )}
       {ownColors && <LightStatusBar />}
-      <View style={styles.status}>
-        <View style={styles.progress}>
-          {toGo && <Text style={[styles.strong, { color }]}>{toGo}</Text>}
-          {count > 1 && (
-            <Text style={[styles.plain, { color }]}>
-              Challenge {number + 1} of {count}
-            </Text>
-          )}
+      {/* The switch is taller than small text, so it takes some of the space above */}
+      <View style={[styles.top, { marginTop: Math.min(0, (line - SWITCH_HEIGHT) / 2) }]}>
+        <View style={styles.first}>
+          {onClose ? left : <Countdown deadline={deadline} color={color} />}
         </View>
         {onClose && (
           <Pressable
@@ -138,10 +151,11 @@ export function ChallengeFrame({
             hitSlop={16}
             accessibilityRole="button"
           >
-            <Text style={[styles.strong, { color }]}>Close</Text>
+            <Text style={[styles.strong, { color }]} maxFontSizeMultiplier={MAX_TEXT_SCALE}>
+              Close
+            </Text>
           </Pressable>
         )}
-        <Countdown deadline={deadline} color={color} />
         {onSoundChange && (
           <View style={styles.sound}>
             {/* The switch says it all to VoiceOver */}
@@ -160,6 +174,25 @@ export function ChallengeFrame({
           </View>
         )}
       </View>
+      {!onClose && (
+        <View
+          style={[
+            isLarge ? styles.progressLarge : styles.progress,
+            // Room for both, so that a chain does not move the challenge down
+            { minHeight: isLarge && count > 1 ? 2 * line : line },
+          ]}
+        >
+          {left}
+          {count > 1 && (
+            <Text
+              style={[styles.plain, !isLarge && styles.atEnd, { color }]}
+              maxFontSizeMultiplier={MAX_TEXT_SCALE}
+            >
+              Challenge {number + 1} of {count}
+            </Text>
+          )}
+        </View>
+      )}
       {soundIsQuiet && (
         <Text style={[styles.plain, { color }]}>
           Your volume is low. Turn it up to hear the alarm.
@@ -178,7 +211,10 @@ function Countdown({ deadline, color }: { deadline?: number | null; color: strin
   if (secondsLeft === null) return null;
 
   return (
-    <Text style={[styles.strong, styles.countdown, { color }]}>
+    <Text
+      style={[styles.strong, styles.countdown, { color }]}
+      maxFontSizeMultiplier={MAX_TEXT_SCALE}
+    >
       Rings in {formatSeconds(secondsLeft)}
     </Text>
   );
@@ -189,14 +225,26 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingLeft: 24,
   },
-  status: {
+  top: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: 16,
-    // As high as two lines, so that a chain does not move the challenge down
-    minHeight: 46,
+    minHeight: SWITCH_HEIGHT,
   },
-  progress: {
+  first: {
     flex: 1,
+  },
+  // Wraps between the two texts, never within one
+  progress: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: 16,
+  },
+  progressLarge: {
+    alignItems: 'flex-start',
+  },
+  atEnd: {
+    marginLeft: 'auto',
   },
   strong: {
     fontFamily: Fonts.bold,
@@ -212,14 +260,10 @@ const styles = StyleSheet.create({
   countdown: {
     fontVariant: ['tabular-nums'],
   },
-  // Level with the first line beside it
   sound: {
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'flex-start',
     gap: 8,
-    // Android's switch is as tall as its touch target, so it takes more
-    marginTop: Platform.OS === 'android' ? -13 : -4,
   },
   // Both speakers get the same room, so that nothing moves when it is switched
   speaker: {
