@@ -215,8 +215,7 @@ struct AlarmRules {
         if record.phase == .finished { return true }
         if let followUp = record.followUp { return isUnanswered(followUp, of: record) }
         // iOS moves the alarm with the clock, so in another zone it may still be to come
-        let zoneChanged = record.zone != nil && record.zone != calendar.timeZone.identifier
-        return !zoneChanged && now > record.mainDue + Self.unansweredAfter
+        return !changedZone(record) && now > record.mainDue + Self.unansweredAfter
     }
 
     /// What switching the alarm on outside the app does. Nil is an alarm that is off.
