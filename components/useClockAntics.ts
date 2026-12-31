@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Easing,
@@ -12,6 +11,7 @@ import { createStore, type StoreApi } from 'zustand';
 import { createAntics, type Step, STEP_PACE, type TEMPERS } from '@/lib/clock/antics';
 import type { Mood } from '@/lib/clock/faces';
 import type { Gaze } from './ClockGear';
+import { tap } from './tap';
 
 export interface ClockAntics {
   isAwake: boolean;
@@ -62,7 +62,7 @@ export function useClockAntics(
   useEffect(() => antics.leave, [antics]);
 
   const poke = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(console.error);
+    tap();
     antics.poke(isAwake);
   }, [antics, isAwake]);
 
