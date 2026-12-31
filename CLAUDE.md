@@ -10,8 +10,8 @@ Use [Task](https://taskfile.dev) to run project commands. Available tasks are au
 
 ## Tech Stack
 
-- **Expo 58** with Expo Router (file-based routing)
-- **React Native 0.88** / React 19.3
+- **Expo** with Expo Router (file-based routing)
+- **React Native** / React
 - **TypeScript** (strict mode)
 - **Zustand** for state management
 - **Drizzle ORM** + expo-sqlite for persistence
@@ -267,7 +267,7 @@ native one at the bottom. Its colors are `androidTabs`, or Android takes them fr
 
 ### Onboarding
 
-The welcome (`app/welcome/`) ends in the real editor, where five tips point at its parts. `lib/onboarding/` decides who
+The welcome (`app/welcome/`) ends in the real editor, where tips point at its parts. `lib/onboarding/` decides who
 sees what. Someone with an alarm is never new, so an update or a restored phone shows neither. "Show the welcome again"
 in Settings starts it over, and `ready.tsx` brings back the tips. Nothing rings during it.
 
@@ -363,23 +363,14 @@ Emulators cannot read tags.
 
 **Never use `npm` to run scripts.** Always use `task` if the script exists in Taskfile.yaml (add it if it's a reusable script), otherwise use `pnpm`.
 
-Available tasks from `Taskfile.yaml` are automatically indexed on session start and after context compaction. Common tasks:
+Available tasks from `Taskfile.yaml` are automatically indexed on session start and after context compaction, and
+`task --list` shows every task. What the descriptions don't say:
 
-- `task ios` / `task android` - Build and run the dev app
 - `task release -- --dry-run` - Check that a release would work
-- `task clean:derived` - Remove Xcode build folders left by deleted worktrees (`task ios` also does it)
-- `task clean:stale` - List finished worktrees and merged branches; `/clean-stale` removes them
-- `task typecheck` - Run TypeScript type checking
-- `task test` - Run unit tests
-- `task test:swift` - Test the iOS alarm rules (no simulator needed)
-- `task test:kotlin` - Test the Android alarm rules (no emulator needed)
-- `task site:dev` - Run the website on this computer
-- `task site:typecheck` / `task site:test` - Check the website's types, and run its tests with Vitest
-- `task db:migration -- --name <name>` - Create a migration after changing the schema
-- `task lint` / `task lint:fix` - Run Oxlint, with the Expo rules from `eslint-plugin-expo`
-- `task format` / `task format:check` - Run Oxfmt
-- `task lint:swift` / `task format:swift` - Check or format the Swift code with swift-format
-- `task lint:kotlin` / `task format:kotlin` - Check or format the Kotlin code with ktlint
+- `task ios` - Also does `task clean:derived`
+- `task clean:stale` - Only lists; `/clean-stale` removes what it lists
+- `task lint` - Includes the Expo rules from `eslint-plugin-expo`
+- The Swift checks and formatting use swift-format, the Kotlin ones ktlint
 
 `task ios` and `task android` build **Alarming Dev** (`app.alarming.dev`), so they never replace the
 real app. Only `task release` builds the real one. Never run `task release` without being asked:
@@ -396,7 +387,5 @@ Run only the checks for what changed, as CI does: `lint:swift` and `test:swift` 
 
 ### MCP Servers (IMPORTANT)
 
-Available MCP tools:
-
-- `mcp__apple-docs__*` - Search Apple developer documentation (choose_technology, search_symbols, get_documentation)
-- `mcp__expo-mcp__*` - Query Expo documentation and APIs
+[.mcp.json](.mcp.json) sets up two MCP servers: use `apple-docs` for Apple developer documentation and `expo-mcp` for
+Expo documentation and APIs.
