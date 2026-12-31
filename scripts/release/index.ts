@@ -33,7 +33,7 @@ import {
   signingSettings,
   type ArchiveInfo,
 } from './checks';
-import { buildNumber } from './version';
+import { headBuildNumber } from './version';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CHECKS = ['typecheck', 'lint', 'format:check', 'test', 'test:swift', 'doctor'];
@@ -154,7 +154,7 @@ function inspect(app: string): ArchiveInfo {
 async function release() {
   const { expo } = JSON.parse(git('show', 'HEAD:app.json'));
   const head = git('rev-parse', 'HEAD');
-  const build = buildNumber(git('log', '-1', '--format=%ct'));
+  const build = headBuildNumber(ROOT);
   const keyExists = keyPath !== undefined && existsSync(keyPath);
 
   const problems = findProblems({

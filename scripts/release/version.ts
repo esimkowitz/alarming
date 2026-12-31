@@ -36,6 +36,11 @@ export function buildNumber(committedAt: string): string {
   return new Date(Number(committedAt) * 1000).toISOString().replace(/\D/g, '').slice(0, 12);
 }
 
+/** The build number of the commit that is checked out in `cwd` */
+export function headBuildNumber(cwd: string): string {
+  return buildNumber(execFileSync('git', ['log', '-1', '--format=%ct'], { cwd, encoding: 'utf8' }));
+}
+
 export interface Release {
   /** What app.json should say, such as 1.1.0. TestFlight only ever sees this. */
   version: string;
