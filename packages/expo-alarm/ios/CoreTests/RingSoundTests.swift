@@ -11,19 +11,19 @@ import Testing
     }
 
     @Test func aNewAlarmFadesIn() {
-        let result = AlarmRules(now: .now).set(plan(), replacing: nil)
+        let result = rules().set(plan(), replacing: nil)
         #expect(result.effects.sound == RingSound(source: "bell.wav", volume: 60, fadeInSeconds: 30))
     }
 
     @Test func aSnoozedAlarmFadesInAgain() {
-        var record = AlarmRules(now: .now).set(plan(), replacing: nil).record
-        let effects = AlarmRules(now: .now).snooze(&record, ring: .main)
+        var record = made(plan())
+        let effects = rules().snooze(&record, ring: .main)
         #expect(effects.sound?.fadeInSeconds == 30)
     }
 
     @Test func anIgnoredChallengeRingsAtFullLevelStraightAway() {
-        var record = AlarmRules(now: .now).set(plan(), replacing: nil).record
-        let effects = AlarmRules(now: .now).stop(&record, ring: .main)
+        var record = made(plan())
+        let effects = rules().stop(&record, ring: .main)
         #expect(effects.sound == RingSound(source: "bell.wav", volume: 60, fadeInSeconds: 0))
     }
 

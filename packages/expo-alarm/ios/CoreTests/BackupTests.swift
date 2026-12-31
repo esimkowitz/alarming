@@ -3,8 +3,6 @@ import Testing
 
 @testable import ExpoAlarmCore
 
-private let day: TimeInterval = 86_400
-
 private func plan(repeats: [Int] = [], challenge: Bool = true, fadeIn: Int = 0) -> AlarmPlan {
     AlarmPlan(
         id: "a", label: "Work", hour: 7, minute: 0, repeatDays: repeats, sound: "bell.wav",

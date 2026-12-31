@@ -145,10 +145,6 @@ extension [AlarmEffect] {
 }
 
 @Suite struct WakeChecksWhenTheAppOpens {
-    private func sync(_ record: AlarmRecord, live: Set<UUID>, at now: Date) -> AlarmRules.SyncResult {
-        rules(now).sync(plans: [record.plan], records: [record], live: live, ringing: [])
-    }
-
     @Test func aWaitingCheckIsLeftAlone() {
         let record = waiting()
         let result = sync(record, live: live(record).subtracting([record.mainID]), at: sevenAM + 60)
