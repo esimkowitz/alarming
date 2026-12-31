@@ -106,9 +106,9 @@ Group. `AlarmBook` keeps every alarm, off too, so that Control Center can switch
 closed. What Siri, Shortcuts and Control Center do waits in its `outbox`, and the app saves that to SQLite
 (`importOutside`) before it syncs. Each change there has a revision, which the app confirms, so that one that comes in
 while the app is saving is never lost. A switch must never be a way out of a morning (`switchOffRefusal`).
-Widgets use the app's fonts, as symlinks listed in the extension's `Info.plist`, and `Clock`, small
-pictures of the icon's clock that `task generate:icons` draws. Control Center and the one-line Lock
-Screen widget draw only symbols, so they get `clockSymbol`, from `scripts/clock-symbol.ts`.
+Widgets use the app's fonts, as symlinks listed in the extension's `Info.plist`. Those on the Home Screen have `Clock`,
+small pictures of the icon's clock that `task generate:icons` draws. Control Center and the Lock Screen widgets have the
+bell of `BellSwitch`, as custom symbols from `scripts/bell-symbol.ts`, which repeats its shapes: change both.
 
 An app can neither read the alarm volume nor play at it, so previews of sounds use the media volume. "Test
 alarm" rings a real alarm for that reason. The engine keeps it out of `records`, so it opens no screen and is
