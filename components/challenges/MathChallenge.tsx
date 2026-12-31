@@ -1,12 +1,11 @@
 import { useRef, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
-import { isWideWindow } from '@/constants/Layout';
 import { createSums, encourage, MAX_DIGITS } from '@/lib/challenges/math';
+import { useChallengeWidth } from '../ChallengeFrame';
 import { DoubleVision } from '../DoubleVision';
 import { wrong } from '../tap';
 import { useColorScheme } from '../useColorScheme';
@@ -17,8 +16,7 @@ import type { ChallengeProps } from './types';
 /** Sums that come into focus, one right answer at a time. */
 export function MathChallenge({ challenge, done, total, onStep, onMistake }: ChallengeProps) {
   const { wake } = Colors[useColorScheme()];
-  const insets = useSafeAreaInsets();
-  const window = useWindowDimensions();
+  const { isWide, width } = useChallengeWidth(styles.wide.gap);
 
   const [sums] = useState(() => createSums(challenge.level, total));
   const [answer, setAnswer] = useState('');
@@ -54,9 +52,6 @@ export function MathChallenge({ challenge, done, total, onStep, onMistake }: Cha
     shake();
   };
 
-  const isWide = isWideWindow(window);
-  const space = window.width - insets.right - 48;
-  const width = isWide ? (space - 24) / 2 : space;
   // On one line, with room for the ghosts
   const size = Math.min(76, (width - 24) / (sum.text.length * 0.62));
 
