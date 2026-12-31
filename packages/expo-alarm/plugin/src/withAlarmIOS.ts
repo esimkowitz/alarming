@@ -8,14 +8,16 @@ import {
 } from 'expo/config-plugins';
 import * as fs from 'fs';
 import * as path from 'path';
-import { bundledSounds } from './sounds';
-import { withAlarmShortcuts } from './withAlarmShortcuts';
+import { existingSounds } from './sounds';
+import { targetName, withAlarmShortcuts } from './withAlarmShortcuts';
 import { ExpoAlarmPluginProps } from './withExpoAlarm';
+
+const DEPLOYMENT_TARGET = '26.1';
 
 export const withAlarmIOS: ConfigPlugin<ExpoAlarmPluginProps> = (config, props) => {
   // CocoaPods reads its own copy of the minimum version
   config = withPodfileProperties(config, (config) => {
-    config.modResults['ios.deploymentTarget'] = '26.1';
+    config.modResults['ios.deploymentTarget'] = DEPLOYMENT_TARGET;
     return config;
   });
 
@@ -35,28 +37,23 @@ export const withAlarmIOS: ConfigPlugin<ExpoAlarmPluginProps> = (config, props) 
     return config;
   });
 
-  // Lets the notification beside a ring through a Focus
   config = withEntitlementsPlist(config, (config) => {
-    config.modResults['com.apple.developer.usernotifications.time-sensitive'] = true;
-    return config;
-  });
-
-  if (props.iosAppGroupIdentifier) {
-    config = withEntitlementsPlist(config, (config) => {
+    const group = props.iosAppGroupIdentifier;
+    if (group) {
       const existingGroups = config.modResults['com.apple.security.application-groups'];
 
       const groups: string[] = Array.isArray(existingGroups) ? (existingGroups as string[]) : [];
 
-      if (!groups.includes(props.iosAppGroupIdentifier!)) {
-        config.modResults['com.apple.security.application-groups'] = [
-          ...groups,
-          props.iosAppGroupIdentifier!,
-        ];
+      if (!groups.includes(group)) {
+        config.modResults['com.apple.security.application-groups'] = [...groups, group];
       }
+    }
 
-      return config;
-    });
-  }
+    // Lets the notification beside a ring through a Focus
+    config.modResults['com.apple.developer.usernotifications.time-sensitive'] = true;
+
+    return config;
+  });
 
   config = withXcodeProject(config, (config) => {
     const xcodeProject = config.modResults;
@@ -66,30 +63,26 @@ export const withAlarmIOS: ConfigPlugin<ExpoAlarmPluginProps> = (config, props) 
     if (buildConfigurations) {
       Object.values(buildConfigurations).forEach((config: any) => {
         if (config.buildSettings) {
-          config.buildSettings.IPHONEOS_DEPLOYMENT_TARGET = '26.1';
+          config.buildSettings.IPHONEOS_DEPLOYMENT_TARGET = DEPLOYMENT_TARGET;
         }
       });
     }
 
-    const sounds = bundledSounds(props);
+    const sounds = existingSounds(props, projectRoot);
     if (sounds.length > 0) {
-      const targetName = config.modRequest.projectName || 'Alarming';
+      const target = targetName(config.modRequest.projectName);
       const platformProjectRoot = config.modRequest.platformProjectRoot;
 
       for (const { source, name } of sounds) {
-        const absoluteSoundPath = path.resolve(projectRoot, source);
+        const destPath = path.join(platformProjectRoot, target, name);
 
-        if (fs.existsSync(absoluteSoundPath)) {
-          const destPath = path.join(platformProjectRoot, targetName, name);
-
-          fs.copyFileSync(absoluteSoundPath, destPath);
-          IOSConfig.XcodeUtils.addResourceFileToGroup({
-            filepath: destPath,
-            groupName: targetName,
-            isBuildFile: true,
-            project: xcodeProject,
-          });
-        }
+        fs.copyFileSync(source, destPath);
+        IOSConfig.XcodeUtils.addResourceFileToGroup({
+          filepath: destPath,
+          groupName: target,
+          isBuildFile: true,
+          project: xcodeProject,
+        });
       }
     }
 

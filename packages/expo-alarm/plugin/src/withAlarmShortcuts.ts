@@ -8,6 +8,9 @@ const HOOK = 'AlarmShortcutsHook.register { AlarmShortcuts.updateAppShortcutPara
 const START =
   /^([ \t]*)return super\.application\(application, didFinishLaunchingWithOptions: launchOptions\)/m;
 
+/** The app's own folder and group in the Xcode project. */
+export const targetName = (projectName?: string) => projectName || 'Alarming';
+
 export function addShortcutsHook(delegate: string): string {
   if (delegate.includes(HOOK)) return delegate;
   if (!START.test(delegate)) {
@@ -24,12 +27,12 @@ export const withAlarmShortcuts: ConfigPlugin = (config) => {
   });
 
   return withXcodeProject(config, (config) => {
-    const target = config.modRequest.projectName || 'Alarming';
-    const file = path.join(config.modRequest.platformProjectRoot, target, path.basename(SOURCE));
-    fs.copyFileSync(SOURCE, file);
-    if (!config.modResults.hasFile(`${target}/${path.basename(SOURCE)}`)) {
+    const target = targetName(config.modRequest.projectName);
+    const filepath = `${target}/${path.basename(SOURCE)}`;
+    fs.copyFileSync(SOURCE, path.join(config.modRequest.platformProjectRoot, filepath));
+    if (!config.modResults.hasFile(filepath)) {
       IOSConfig.XcodeUtils.addBuildSourceFileToGroup({
-        filepath: `${target}/${path.basename(SOURCE)}`,
+        filepath,
         groupName: target,
         project: config.modResults,
       });
