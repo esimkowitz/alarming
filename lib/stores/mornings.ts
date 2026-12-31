@@ -92,14 +92,12 @@ export const useMorningsStore = create<MorningsState>((set, get) => ({
   },
 
   importMotion: async () => {
-    if ((await getMotionStatus()) !== 'authorized') return;
-
     const now = Date.now();
     const due = get().mornings.filter(
       ({ rangAt, upAt, motion }) =>
         !motion && upAt !== null && rangAt >= now - MOTION_KEPT_MS && upAt <= now - MOTION_WAIT_MS
     );
-    if (due.length === 0) return;
+    if (due.length === 0 || (await getMotionStatus()) !== 'authorized') return;
 
     for (const { id, rangAt, upAt } of due) {
       try {
