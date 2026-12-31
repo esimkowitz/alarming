@@ -33,3 +33,9 @@ test('says which alarms use it', () => {
   expect(alarmsUsing(kettle, alarms).map(({ label }) => label)).toEqual(['Work', 'Nap']);
   expect(describeCode(kettle, alarms)).toBe('Its own barcode, used by Work and Nap');
 });
+
+test('calls an alarm that nobody named an alarm', () => {
+  expect(describeCode(target('barcode', '1'), [alarm('', 'kettle')])).toBe(
+    'Its own barcode, used by Alarm'
+  );
+});
