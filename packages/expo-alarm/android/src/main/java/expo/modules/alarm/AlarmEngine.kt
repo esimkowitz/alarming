@@ -212,3 +212,5 @@ private val AlarmSession?.needsUser get() = this != null && phase != AlarmSessio
 
 /** For an alarm in an intent. Android tells pending intents apart by this and the action, not by extras. */
 internal fun alarmUri(id: String): Uri = Uri.fromParts("alarm", id, null)
+
+internal val Intent.alarmId: String? get() = data?.schemeSpecificPart

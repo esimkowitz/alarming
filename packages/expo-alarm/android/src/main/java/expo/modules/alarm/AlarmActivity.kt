@@ -44,7 +44,7 @@ class AlarmActivity : Activity() {
         super.onCreate(savedInstanceState)
         if (intent.action == Reason.STOP.name) {
             try {
-                intent.data?.schemeSpecificPart?.let(AlarmEngine.get(this)::stop)
+                intent.alarmId?.let(AlarmEngine.get(this)::stop)
             } catch (e: Exception) {
                 // It goes on ringing, and the app shows that
                 Log.e("AlarmActivity", "Could not stop the alarm", e)
