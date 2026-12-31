@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { Stack, useIsFocused, useRouter } from 'expo-router';
 import { useNavigationState } from 'expo-router/react-navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -8,6 +7,7 @@ import { BigButton } from '@/components/BigButton';
 import { HeaderButton } from '@/components/HeaderButton';
 import { LightStatusBar } from '@/components/LightStatusBar';
 import { LightButton, ScanCamera } from '@/components/ScanCamera';
+import { right } from '@/components/tap';
 import { useCameraAccess } from '@/components/useCameraAccess';
 import { WakeLayout } from '@/components/WakeLayout';
 import { useColorScheme } from '@/components/useColorScheme';
@@ -47,7 +47,7 @@ function Scan({ isAllowed }: { isAllowed: boolean }) {
       return;
     }
     accepted.current = true;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    right();
     useNewCodeStore.setState({ code: { type: kindOfScan(type), value } });
     router.push({ pathname: '/code/name', params: { from: 'scan' } });
   };

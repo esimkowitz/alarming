@@ -1,9 +1,9 @@
-import * as Haptics from 'expo-haptics';
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { AppState } from 'react-native';
 
 import { closeTagSheet, readTag } from '@/lib/codes/readTag';
 import { BigButton } from '../BigButton';
+import { wrong } from '../tap';
 import { TagPage } from './TagPage';
 
 export interface TappingProps {
@@ -40,7 +40,7 @@ export function Tapping({
       check: (value) => {
         if (value && isRight(value)) return null;
         if (isShown.current) onWrong();
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(console.error);
+        wrong();
         return `That’s a different tag. Look for ${name}.`;
       },
     });

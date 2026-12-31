@@ -1,9 +1,9 @@
-import * as Haptics from 'expo-haptics';
 import { useRef, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
 import { countStep, doneIn, NO_STEPS, type Run } from '@/lib/challenges/steps';
 import { describeToGo } from '@/lib/utils/challengeProgress';
+import { right } from '../tap';
 
 interface UseStepsProps {
   /** What is being solved. Counting starts over with something else. */
@@ -29,7 +29,7 @@ export function useSteps({ run, total, onProgress, onFinish, isQuiet }: UseSteps
     counted.current = next;
     const { done } = next;
     setSteps(next);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(console.error);
+    right();
     const toGo = describeToGo(done, total);
     if (toGo && !isQuiet) AccessibilityInfo.announceForAccessibility(toGo);
 

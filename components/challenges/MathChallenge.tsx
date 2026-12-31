@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
@@ -14,6 +13,7 @@ import { displayText, Fonts } from '@/constants/Fonts';
 import { isWideWindow } from '@/constants/Layout';
 import { createSums, encourage, MAX_DIGITS } from '@/lib/challenges/math';
 import { DoubleVision } from '../DoubleVision';
+import { wrong } from '../tap';
 import { useColorScheme } from '../useColorScheme';
 import { NumberPad } from './NumberPad';
 import type { ChallengeProps } from './types';
@@ -54,7 +54,7 @@ export function MathChallenge({ challenge, done, total, onStep, onMistake }: Cha
 
     setIsWrong(true);
     onMistake();
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(console.error);
+    wrong();
     AccessibilityInfo.announceForAccessibility(`Not quite. ${sum.spoken}`);
     shift.set(withSequence(...[-12, 10, -7, 4, 0].map((to) => withTiming(to, { duration: 60 }))));
   };

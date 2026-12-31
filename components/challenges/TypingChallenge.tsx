@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -30,6 +29,7 @@ import {
   wordsDone,
   type Typed,
 } from '@/lib/challenges/typing';
+import { wrong } from '../tap';
 import { TextButton } from '../TextButton';
 import { useColorScheme } from '../useColorScheme';
 import type { ChallengeProps } from './types';
@@ -78,7 +78,7 @@ export function TypingChallenge({
 
     if (next.problem) {
       onMistake();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(console.error);
+      wrong();
       shift.set(withSequence(...[-10, 8, -5, 0].map((to) => withTiming(to, { duration: 60 }))));
       return;
     }

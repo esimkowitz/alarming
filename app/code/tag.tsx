@@ -1,11 +1,11 @@
 import { unlockPhone } from 'expo-alarm';
-import * as Haptics from 'expo-haptics';
 import { useIsFocused, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import NfcManager from 'react-native-nfc-manager';
 
 import { BigButton } from '@/components/BigButton';
+import { right, wrong } from '@/components/tap';
 import { TagWaves } from '@/components/TagWaves';
 import { useColorScheme } from '@/components/useColorScheme';
 import { usePageLayout } from '@/components/usePageLayout';
@@ -27,10 +27,10 @@ export default function NewTagScreen() {
     const found = problemWithNewTag(value, useTargetsStore.getState().targets);
     setProblem(found);
     if (!value || found) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(console.error);
+      wrong();
       return;
     }
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(console.error);
+    right();
     useNewCodeStore.setState({ code: { type: 'nfc', value } });
     // In place of this page, as going back should not read another one
     router.replace({ pathname: '/code/name', params: { from: 'tag' } });

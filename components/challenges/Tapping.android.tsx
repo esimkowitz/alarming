@@ -1,9 +1,9 @@
 import { startTrip, unlockPhone } from 'expo-alarm';
-import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
 import NfcManager from 'react-native-nfc-manager';
 
 import { BigButton } from '../BigButton';
+import { wrong } from '../tap';
 import { useTagReader } from '../useTagReader';
 import { Detour } from './Detour';
 import { TagPage } from './TagPage';
@@ -36,7 +36,7 @@ export function Tapping({
     }
     setIsWrong(true);
     onWrong();
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(console.error);
+    wrong();
   });
 
   const isLocked = state === 'locked';

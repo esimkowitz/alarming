@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
@@ -8,6 +7,7 @@ import { useTargetsStore } from '@/lib/stores/targets';
 import { deviceName } from '@/lib/utils/device';
 import { useFrameColors } from '../ChallengeFrame';
 import { LightButton, ScanCamera } from '../ScanCamera';
+import { wrong } from '../tap';
 import { TextButton } from '../TextButton';
 import { useCameraAccess } from '../useCameraAccess';
 import { Detour } from './Detour';
@@ -93,19 +93,19 @@ function Scanning({
   onMissing,
 }: ScanningProps) {
   const [isLit, setIsLit] = useState(false);
-  const [wrong, setWrong] = useState<string | null>(null);
+  const [wrongCode, setWrongCode] = useState<string | null>(null);
   useFrameColors(Scanner);
 
   const onScan = (value: string) => {
     if (isFound) return;
     if (isRight(value)) {
-      setWrong(null);
+      setWrongCode(null);
       onFound();
-    } else if (value !== wrong) {
+    } else if (value !== wrongCode) {
       // Once for each code, as the camera goes on seeing it
-      setWrong(value);
+      setWrongCode(value);
       onWrong();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(console.error);
+      wrong();
       AccessibilityInfo.announceForAccessibility(notThisOne);
     }
   };
@@ -123,7 +123,7 @@ function Scanning({
         <ScanCamera size={size} isOn={isAllowed} isLit={isLit && !isFound} onScan={onScan} />
       )}
       pictureShare={{ wide: 0.7, narrow: 0.38 }}
-      advice={wrong ? notThisOne : hint}
+      advice={wrongCode ? notThisOne : hint}
     >
       <View style={styles.actions}>
         <LightButton isLit={isLit} onChange={setIsLit} />

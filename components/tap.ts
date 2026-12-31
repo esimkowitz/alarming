@@ -12,3 +12,13 @@ export const tap = () => {
       : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   felt.catch(console.error);
 };
+
+/** For something that was wrong */
+export const wrong = () => {
+  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(console.error);
+};
+
+/** For something that was right */
+export const right = () => {
+  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(console.error);
+};
