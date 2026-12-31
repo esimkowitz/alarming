@@ -1,12 +1,6 @@
 import * as Haptics from 'expo-haptics';
-import { useEffect, useRef, useState } from 'react';
-import {
-  AccessibilityInfo,
-  StyleSheet,
-  Text,
-  View,
-  type GestureResponderEvent,
-} from 'react-native';
+import { useRef, useState } from 'react';
+import { StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 import Animated, {
   useAnimatedProps,
   useAnimatedStyle,
@@ -36,6 +30,7 @@ import { CLOCK_EMPTY, ClockFace } from '../ClockFace';
 import { TextButton } from '../TextButton';
 import { useColorScheme } from '../useColorScheme';
 import { useNow } from '../useNow';
+import { useScreenReader } from '../useScreenReader';
 import { Detour } from './Detour';
 import type { ChallengeProps } from './types';
 
@@ -44,18 +39,6 @@ const WALL = 6;
 const GLIDES_KEPT = 8;
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
-
-function useScreenReader(): boolean | null {
-  const [isOn, setIsOn] = useState<boolean | null>(null);
-  useEffect(() => {
-    AccessibilityInfo.isScreenReaderEnabled()
-      .catch(() => false)
-      .then(setIsOn);
-    const listener = AccessibilityInfo.addEventListener('screenReaderChanged', setIsOn);
-    return () => listener.remove();
-  }, []);
-  return isOn;
-}
 
 /** Swipe the clock through the maze to the dot. Sums for anyone who can't. */
 export function MazeChallenge(props: ChallengeProps) {
