@@ -11,6 +11,7 @@ import Animated, {
 import Colors, { Brand } from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
 import { WEEKDAYS } from '@/lib/utils/time';
+import { tap } from './tap';
 import { useColorScheme } from './useColorScheme';
 
 interface RepeatDaysPickerProps {
@@ -27,12 +28,14 @@ const TALL = 30;
 export function RepeatDaysPicker({ selectedDays, onDaysChange }: RepeatDaysPickerProps) {
   const colors = Colors[useColorScheme()];
 
-  const toggleDay = (day: number) =>
+  const toggleDay = (day: number) => {
+    tap();
     onDaysChange(
       selectedDays.includes(day)
         ? selectedDays.filter((selected) => selected !== day)
         : [...selectedDays, day].sort((a, b) => a - b)
     );
+  };
 
   return (
     <View style={styles.days}>

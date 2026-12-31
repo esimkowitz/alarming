@@ -4,6 +4,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 import Svg, { Circle, G, Path } from 'react-native-svg';
 
 import Colors, { Brand } from '@/constants/Colors';
+import { tap } from './tap';
 import { useColorScheme } from './useColorScheme';
 
 const TIPPED_OVER = 38;
@@ -32,7 +33,10 @@ export function BellSwitch({ value, onValueChange, color, accessibilityLabel }: 
   return (
     <Pressable
       style={styles.button}
-      onPress={() => onValueChange(!value)}
+      onPress={() => {
+        tap();
+        onValueChange(!value);
+      }}
       accessibilityRole="switch"
       accessibilityState={{ checked: value }}
       accessibilityLabel={accessibilityLabel}

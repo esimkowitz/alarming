@@ -1,9 +1,9 @@
-import * as Haptics from 'expo-haptics';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
+import { tap } from '../tap';
 import { useColorScheme } from '../useColorScheme';
 
 interface NumberPadProps {
@@ -11,18 +11,6 @@ interface NumberPadProps {
   onDelete: () => void;
   onDone: () => void;
 }
-
-/**
- * A short tap for each key, like a keyboard's. On Android it is not sent to the vibrator, which would
- * stop the vibration of an alarm that rings meanwhile.
- */
-const tap = () => {
-  const felt =
-    Platform.OS === 'android'
-      ? Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Keyboard_Tap)
-      : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  felt.catch(console.error);
-};
 
 /** Our own, because the system's keyboard is small and covers half of the screen. */
 export function NumberPad({ onDigit, onDelete, onDone }: NumberPadProps) {
