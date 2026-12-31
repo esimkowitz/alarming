@@ -67,9 +67,6 @@ export function byMorning(log: WakeLogRow[]): WakeLogRow[][] {
   return [...mornings.values()];
 }
 
-/** @param log - Oldest first */
-export const toMornings = (log: WakeLogRow[]): Morning[] => byMorning(log).map(toMorning);
-
 /** Days with an alarm. With several, getting up for one of them is enough. */
 export function toDays(mornings: Morning[]): Map<DateKey, Day> {
   const days = new Map<DateKey, Day>();

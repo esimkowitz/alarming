@@ -1,10 +1,11 @@
 import type { WakeLogRow } from '../db/schema';
-import { monthCells, streaks, toDays, toMornings, usualTime, widgetStreak } from './stats';
+import { toDetails } from './details';
+import { monthCells, streaks, toDays, usualTime, widgetStreak } from './stats';
 import { morning } from './testLog';
 
 const up = (date: number) => morning(date, ['7:00 rang', '7:04 up']);
 const missed = (date: number) => morning(date, ['7:00 rang', '7:20 missed']);
-const daysOf = (...rows: WakeLogRow[][]) => toDays(toMornings(rows.flat()));
+const daysOf = (...rows: WakeLogRow[][]) => toDays(toDetails(rows.flat()));
 
 describe('one morning', () => {
   test.each<[string, string[], string]>([
@@ -22,7 +23,7 @@ describe('one morning', () => {
     ['changing it before the wake-up check', ['7:00 rang', '7:04 up', '7:05 switchedOff'], 'up'],
     ['a challenge under way', ['7:00 rang', '7:01 stopped'], 'open'],
   ])('%s', (_name, events, outcome) => {
-    expect(toMornings(morning(1, events))[0].outcome).toBe(outcome);
+    expect(toDetails(morning(1, events))[0].outcome).toBe(outcome);
   });
 });
 

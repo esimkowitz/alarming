@@ -37,7 +37,6 @@ export interface Alarm extends Omit<DbAlarm, 'repeatDays' | 'challenges'> {
   challenges: Challenge[]; // In the order they must be completed. Empty = no challenge
 }
 
-export type { DbAlarm, DbScanTarget };
 export type ScanTarget = DbScanTarget;
 
 export interface AppSettings {
