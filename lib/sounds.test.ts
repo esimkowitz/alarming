@@ -19,7 +19,7 @@ test('every sound in the picker is bundled for alarms, and nothing else is', () 
 });
 
 test('sounds are not also bundled with the JavaScript', () => {
-  // Every require() adds a second copy, about 50 MB for the whole set
+  // Every require() adds a second copy of the sound to the app
   expect(readFileSync(join(__dirname, 'sounds.generated.ts'), 'utf8')).not.toContain('require(');
 });
 

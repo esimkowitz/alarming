@@ -1,6 +1,6 @@
 /**
- * How the parts of a header move as it closes. A `share` is how far closed it is, from 0 to 1. All of
- * these run on the UI thread, so they are worklets.
+ * How the parts of a header move as it closes. A `share` is how far closed it is, from 0 to 1. All but
+ * `shortForm` and `roomToClose` run on the UI thread, so they are worklets.
  */
 
 /** Of the way to closed, when the clock has its small size and place */
