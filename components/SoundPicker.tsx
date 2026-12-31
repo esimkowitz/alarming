@@ -1,7 +1,7 @@
 import { useEventListener } from 'expo';
 import { getSoundUri, stopTestAlarm } from 'expo-alarm';
 import { setAudioModeAsync, useAudioPlayer, type AudioPlayer } from 'expo-audio';
-import { memo, useCallback, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import Animated, { FadeIn, FadeOut, useAnimatedReaction } from 'react-native-reanimated';
@@ -244,20 +244,24 @@ function usePreview(volume: number) {
     if (source && isLoaded && isPlaying) player.play();
   }, [source, isLoaded, isPlaying, player]);
 
-  const play = useCallback(
-    (soundId: string) => {
-      const uri = getSoundUri(soundId);
-      if (!uri) return;
-      // A new sound starts by itself once it has loaded
-      if (uri === source) {
-        player.seekTo(0);
-        player.play();
-      }
-      setSource(uri);
-      setIsPlaying(true);
-    },
-    [player, source]
-  );
+  // Read by `play`, which stays the same function, or every row would draw again at each pick
+  const latest = useRef({ player, source });
+  useLayoutEffect(() => {
+    latest.current = { player, source };
+  });
+
+  const play = useCallback((soundId: string) => {
+    const uri = getSoundUri(soundId);
+    if (!uri) return;
+    const { player, source } = latest.current;
+    // A new sound starts by itself once it has loaded
+    if (uri === source) {
+      player.seekTo(0);
+      player.play();
+    }
+    setSource(uri);
+    setIsPlaying(true);
+  }, []);
 
   const stop = () => {
     player.pause();
