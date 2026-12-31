@@ -38,7 +38,7 @@ export function NextAlarmHeader({ alarms, now, ...header }: NextAlarmHeaderProps
       intro={next ? 'Next alarm in' : 'Every alarm is off'}
       title={headlineParts(next ? describeWait(next.at.getTime() - now.getTime()) : null)}
       changeKey={next?.alarm.id ?? 'none'}
-      mood={next && !isNight(now) ? 'awake' : 'asleep'}
+      mood={header.antics.isAwake ? 'awake' : 'asleep'}
       time={next?.at ?? now}
     />
   );
