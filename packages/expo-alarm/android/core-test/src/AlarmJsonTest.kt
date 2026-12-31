@@ -10,7 +10,7 @@ class AlarmJsonTest {
 
     @Test
     fun `an alarm is the same after saving and loading it`() {
-        val full = plan(repeats = setOf(0, 6), challenges = 2, check = 5, fadeIn = 30).copy(soundInChallenge = true)
+        val full = plan(repeats = setOf(0, 6), challenges = 2, check = 5, fadeIn = 30, soundInChallenge = true)
         for (alarm in listOf(
             Alarm(plan()),
             Alarm(full).rings(),

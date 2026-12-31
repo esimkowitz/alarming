@@ -31,11 +31,11 @@ class SyncTest {
 
     @Test
     fun `changing a ringing alarm sets its new time before silencing it`() {
-        val effects = Alarm(plan()).rings().at(10) { set(plan(hour = 8), replacing = it) }.effects
+        val alarm = Alarm(plan()).rings().at(10) { set(plan(hour = 8), replacing = it) }
 
-        assertTrue(effects.first() is AlarmEffect.Set)
-        assertTrue(AlarmEffect.Silence in effects)
-        assertTrue(AlarmEffect.Cancel(Slot.BACKUP) in effects)
+        assertTrue(alarm.effects.first() is AlarmEffect.Set)
+        assertTrue(alarm.silences)
+        assertTrue(alarm.cancels(Slot.BACKUP))
     }
 
     @Test
@@ -147,7 +147,7 @@ class SyncTest {
         val late = Alarm(plan()).rings().restore(3600)
         assertNull(late.ring)
         assertEquals(AlarmPhase.FINISHED, late.phase)
-        assertEquals(listOf(WakeEvent.Kind.missed), late.log.map { it.kind })
+        assertEquals(listOf(WakeEvent.Kind.missed), late.kinds)
     }
 
     @Test
@@ -159,7 +159,7 @@ class SyncTest {
         val afternoon = Alarm(plan(challenges = 1)).rings().stop(0).restore(3 * 3600)
         assertNull(afternoon.ring)
         assertEquals(AlarmPhase.FINISHED, afternoon.phase)
-        assertEquals(listOf(WakeEvent.Kind.missed), afternoon.log.map { it.kind })
+        assertEquals(listOf(WakeEvent.Kind.missed), afternoon.kinds)
     }
 
     @Test
@@ -181,7 +181,7 @@ class SyncTest {
         assertEquals(AlarmPhase.IDLE, alarm.phase)
         assertNull(alarm.followUp)
         assertEquals(DAY, alarm.main)
-        assertEquals(listOf(WakeEvent.Kind.missed), alarm.log.map { it.kind })
+        assertEquals(listOf(WakeEvent.Kind.missed), alarm.kinds)
     }
 
     @Test
@@ -191,7 +191,7 @@ class SyncTest {
         assertNotNull(alarm.ring)
         assertEquals(AlarmPhase.IDLE, alarm.phase)
         assertEquals(2 * DAY, alarm.main)
-        assertEquals(listOf(WakeEvent.Kind.missed, WakeEvent.Kind.rang), alarm.log.map { it.kind })
+        assertEquals(listOf(WakeEvent.Kind.missed, WakeEvent.Kind.rang), alarm.kinds)
     }
 
     // Time zones

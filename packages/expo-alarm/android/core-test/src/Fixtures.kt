@@ -18,11 +18,13 @@ fun plan(
     check: Int = 0,
     fadeIn: Int = 0,
     hour: Int = 7,
+    minute: Int = 0,
+    soundInChallenge: Boolean = false,
     id: String = "a"
 ) = AlarmPlan(
-    id = id, label = "Work", hour = hour, minute = 0, repeatDays = repeats, sound = "bell",
+    id = id, label = "Work", hour = hour, minute = minute, repeatDays = repeats, sound = "bell",
     snoozeMinutes = 5, maxSnoozes = snoozes, challengeCount = challenges, volume = 60,
-    fadeInSeconds = fadeIn, wakeCheckMinutes = check
+    fadeInSeconds = fadeIn, wakeCheckMinutes = check, soundInChallenge = soundInChallenge
 )
 
 /**
