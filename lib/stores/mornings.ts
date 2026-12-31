@@ -81,9 +81,7 @@ export const useMorningsStore = create<MorningsState>((set, get) => ({
   importLog: async () => {
     const events = await getWakeLog();
     if (events.length > 0) {
-      for (const event of events) {
-        db.insert(wakeLog).values(toRow(event)).onConflictDoNothing().run();
-      }
+      db.insert(wakeLog).values(events.map(toRow)).onConflictDoNothing().run();
       get().loadMornings();
       await removeFromWakeLog(events.map(({ id }) => id));
     }
