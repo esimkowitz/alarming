@@ -1,9 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 
 import Colors, { Brand } from '@/constants/Colors';
+import { isWatching } from '@/lib/scheduling/watching';
 import { tap } from './tap';
 import { useColorScheme } from './useColorScheme';
 
@@ -17,15 +18,23 @@ interface BellSwitchProps {
   accessibilityLabel: string;
 }
 
-/** An on/off switch: the bell stands up when the alarm is on, and lies on its side when it is off. */
+/**
+ * An on/off switch: the bell stands up when the alarm is on, and lies on its side when it is off. It
+ * swings from one to the other only in front of the user, and is otherwise just there.
+ */
 export function BellSwitch({ value, onValueChange, color, accessibilityLabel }: BellSwitchProps) {
   const angle = useSharedValue(value ? 0 : TIPPED_OVER);
   const isDark = useColorScheme() === 'dark';
   // In light mode only the band with white text is dark
   const isDarkBand = isDark || color === Colors.light.bands.dawn.text;
+  /** A press is always seen, also one that comes before the app has caught up */
+  const wasPressed = useRef(false);
 
   useEffect(() => {
-    angle.set(withSpring(value ? 0 : TIPPED_OVER, { damping: 9, stiffness: 180 }));
+    const to = value ? 0 : TIPPED_OVER;
+    const isSeen = wasPressed.current || isWatching();
+    wasPressed.current = false;
+    angle.set(isSeen ? withSpring(to, { damping: 9, stiffness: 180 }) : to);
   }, [value, angle]);
 
   const tilt = useAnimatedStyle(() => ({ transform: [{ rotate: `${angle.get()}deg` }] }));
@@ -35,6 +44,7 @@ export function BellSwitch({ value, onValueChange, color, accessibilityLabel }: 
       style={styles.button}
       onPress={() => {
         tap();
+        wasPressed.current = true;
         onValueChange(!value);
       }}
       accessibilityRole="switch"

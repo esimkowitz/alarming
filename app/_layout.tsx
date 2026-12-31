@@ -32,11 +32,14 @@ export default function RootLayout() {
 
   useEffect(() => {
     initializeDatabase()
-      .then(() => {
+      .then(async () => {
         loadAlarms();
         loadTargets();
         loadMornings();
         loadSettings();
+        // The first screen already shows what Control Center or Siri switched. If that fails, the
+        // routing below tries again.
+        await useAlarmsStore.getState().importOutside().catch(console.error);
         setDbReady(true);
       })
       .catch(setDbError);

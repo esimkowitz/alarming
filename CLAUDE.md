@@ -233,7 +233,8 @@ every text and background pair is readable, so add new pairs there.
   `drawing.ts` and `faces.ts` are what he looks like, and `antics.ts` decides what he does and how each movement goes.
   The app and the website only carry that out, each as a `ClockBody`. The app icon is artwork of its own.
 - `TextButton` is the less important way on, below a `BigButton`.
-- `BellSwitch` turns an alarm on and off, and is a switch for VoiceOver.
+- `BellSwitch` turns an alarm on and off, and is a switch for VoiceOver. It swings only in front of the user: what
+  changed while the app was away is just so when it opens (`lib/scheduling/watching.ts`).
 - `WakeLayout` places the text, clock and buttons of a screen that wakes someone up.
 - `useFrameColors` gives a challenge its own dark background, and `ScanCamera` is the round camera.
 - `ChoiceList` is a headline with colored rows that each open a screen.
