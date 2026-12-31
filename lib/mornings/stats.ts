@@ -27,6 +27,12 @@ const pad = (value: number) => String(value).padStart(2, '0');
 export const dateKey = (year: number, month: number, day: number): DateKey =>
   `${year}-${pad(month + 1)}-${pad(day)}`;
 
+/** The year, month and day that `dateKey` was given */
+export function fromDateKey(key: DateKey): [year: number, month: number, day: number] {
+  const [year, month, day] = key.split('-').map(Number);
+  return [year, month - 1, day];
+}
+
 /** What a clock showed at that moment, where the alarm rang. */
 export function localTime(at: number, utcOffsetMinutes: number) {
   const date = new Date(at + utcOffsetMinutes * MINUTE_MS);

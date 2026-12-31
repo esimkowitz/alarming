@@ -5,7 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
 import type { DayMark } from '@/lib/clock/day';
-import { dateKey, monthCells, type DateKey, type Day } from '@/lib/mornings/stats';
+import { dateKey, fromDateKey, monthCells, type DateKey, type Day } from '@/lib/mornings/stats';
 import { formatTime } from '@/lib/utils/time';
 import { DayClock } from './DayClock';
 import { useColorScheme } from './useColorScheme';
@@ -74,7 +74,7 @@ export function MonthCalendar({ days, today, width }: MonthCalendarProps) {
         {monthCells(month.getFullYear(), month.getMonth()).map((key, index) => {
           if (!key) return <View key={index} style={{ width: cellWidth }} />;
           const mark = markFor(key, days.get(key), firstKey, todayKey);
-          const date = Number(key.slice(-2));
+          const [, , date] = fromDateKey(key);
           return (
             <View
               key={key}

@@ -12,7 +12,7 @@ import {
   type Comparisons,
   type Overall,
 } from '@/lib/mornings/details';
-import type { DateKey } from '@/lib/mornings/stats';
+import { fromDateKey, type DateKey } from '@/lib/mornings/stats';
 import type { Alarm } from '@/lib/types';
 import { count, describeDuration, WEEKDAYS } from '@/lib/utils/time';
 import { ChallengeIcon } from './ChallengeIcon';
@@ -93,8 +93,8 @@ export function ChallengeStatRows({ stats }: { stats: ChallengeStats[] }) {
 }
 
 function describeDay(day: DateKey): string {
-  const [year, month, date] = day.split('-').map(Number);
-  return new Date(year, month - 1, date).toLocaleDateString(undefined, {
+  const [year, month, date] = fromDateKey(day);
+  return new Date(year, month, date).toLocaleDateString(undefined, {
     day: 'numeric',
     month: 'short',
     ...(year !== new Date().getFullYear() && { year: 'numeric' }),

@@ -1,6 +1,14 @@
 import type { WakeLogRow } from '../db/schema';
 import { toDetails } from './details';
-import { monthCells, streaks, toDays, usualTime, widgetStreak } from './stats';
+import {
+  dateKey,
+  fromDateKey,
+  monthCells,
+  streaks,
+  toDays,
+  usualTime,
+  widgetStreak,
+} from './stats';
 import { morning } from './testLog';
 
 const up = (date: number) => morning(date, ['7:00 rang', '7:04 up']);
@@ -100,4 +108,8 @@ describe('the streak for a widget', () => {
   test('is empty without mornings', () => {
     expect(widgetStreak(daysOf())).toEqual({ current: 0, longest: 0, day: null, dayUp: false });
   });
+});
+
+test('a date key gives back what it was made of', () => {
+  expect(fromDateKey(dateKey(2026, 11, 1))).toEqual([2026, 11, 1]);
 });
