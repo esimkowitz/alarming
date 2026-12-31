@@ -23,6 +23,7 @@ import {
 } from '@/lib/mornings/details';
 import { streaks, toDays, usualTime } from '@/lib/mornings/stats';
 import { useAlarmsStore, useMorningsStore } from '@/lib/stores';
+import { useLaunchStore } from '@/lib/stores/launch';
 import { count, describeDuration, formatTime } from '@/lib/utils/time';
 
 const PAGE_MARGIN = 24;
@@ -60,7 +61,13 @@ function headingFor(getUp: number | null, found: string[], hasMornings: boolean)
       };
 }
 
-export default function MorningsScreen() {
+/** Drawn once the app has launched, as this tab is out of sight until then */
+export default function MorningsTab() {
+  const launched = useLaunchStore((state) => state.launched);
+  return launched ? <MorningsScreen /> : null;
+}
+
+function MorningsScreen() {
   const colors = Colors[useColorScheme()];
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
