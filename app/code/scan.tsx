@@ -1,10 +1,9 @@
 import { Stack, useIsFocused, useRouter } from 'expo-router';
-import { useNavigationState } from 'expo-router/react-navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BigButton } from '@/components/BigButton';
-import { HeaderButton } from '@/components/HeaderButton';
+import { FirstPageCancel } from '@/components/FirstPageCancel';
 import { LightStatusBar } from '@/components/LightStatusBar';
 import { LightButton, ScanCamera } from '@/components/ScanCamera';
 import { right } from '@/components/tap';
@@ -29,7 +28,6 @@ function Scan({ isAllowed }: { isAllowed: boolean }) {
   const router = useRouter();
   const { insets, window, isWide, width, paddingTop } = usePageLayout();
   const isFocused = useIsFocused();
-  const isFirst = useNavigationState((state) => state.index) === 0;
   const [isLit, setIsLit] = useState(false);
   const [known, setKnown] = useState<string | null>(null);
 
@@ -92,10 +90,7 @@ function Scan({ isAllowed }: { isAllowed: boolean }) {
         }}
       />
       {isFocused && <LightStatusBar />}
-      {/* Without the page before it, such as from a link, iOS shows no way back */}
-      {Platform.OS === 'ios' && isFirst && (
-        <HeaderButton title="Cancel" onPress={() => router.back()} />
-      )}
+      <FirstPageCancel />
       {isWide ? (
         <>
           <View style={styles.wideCamera}>{camera}</View>
