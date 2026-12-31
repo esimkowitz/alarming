@@ -11,6 +11,7 @@ import { followTimeZone } from '../utils/timeZone';
 import { sendNewAlarmTemplate } from './alarms';
 import { follow } from './alarmScreen';
 import { refreshAlarms } from './refresh';
+import { catchUp, stopWatching } from './watching';
 
 /**
  * Keeps the system's alarms in line with the saved ones, and shows the screen that an alarm needs.
@@ -41,13 +42,13 @@ export function useAlarmRouting(ready: boolean): void {
 
   const comeBack = useEffectEvent(async () => {
     await followTimeZone(pathname);
-    await refresh();
+    await catchUp(() => refresh());
   });
 
   useEffect(() => {
     if (!ready) return;
 
-    refresh().catch(console.error);
+    catchUp(() => refresh()).catch(console.error);
     const template = () =>
       sendNewAlarmTemplate(useSettingsStore.getState().settings).catch(console.error);
     void template();
@@ -64,8 +65,11 @@ export function useAlarmRouting(ready: boolean): void {
     });
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'active') comeBack().catch(console.error);
-      // In case it never got there
-      if (state === 'background') goingTo.current = null;
+      if (state === 'background') {
+        stopWatching();
+        // In case it never got there
+        goingTo.current = null;
+      }
     });
     return () => {
       settings();
