@@ -91,6 +91,7 @@ final class AlarmEngine {
         ) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.publishSession()
+                self?.publishNotices()
                 self?.challengeSound.resume()
             }
         }
@@ -115,9 +116,13 @@ final class AlarmEngine {
         return status
     }
 
+    /// With the app open, an alarm that waits for an answer needs none. Leaving it unanswered sets its next
+    /// ring, which brings them back.
     private func publishNotices() {
+        let isOpen = UIApplication.shared.applicationState == .active
+        let waiting = records.filter { !isOpen || !($0.needsAnswer || isRinging($0)) }
         let ringing = (try? manager.alarms)?.filter { $0.state == .alerting }.map(\.id) ?? []
-        notices.set(rules.notices(records), ringing: Set(ringing))
+        notices.set(rules.notices(waiting), ringing: isOpen ? [] : Set(ringing))
     }
 
     // MARK: - Alarms
@@ -519,6 +524,8 @@ final class AlarmEngine {
         let session = session
         guard session != lastSession else { return }
         lastSession = session
+        // It may ring with the app open
+        publishNotices()
         onSessionChange?(session)
     }
 
