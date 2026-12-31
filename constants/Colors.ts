@@ -10,6 +10,21 @@ export type ColorSchemeName = 'light' | 'dark';
 /** An alarm's band in the list, by the time of day it rings. */
 type Band = 'dawn' | 'morning' | 'day' | 'evening';
 
+/** Rows of one color and the text on it, which several lists share */
+const LIGHT = {
+  deep: { background: '#125461', text: '#FFFFFF' },
+  sea: { background: '#4DB5C4', text: INK },
+  sun: { background: '#FFD36B', text: INK },
+  coral: { background: '#F28A6A', text: INK },
+};
+const DARK = {
+  deep: { background: '#0F3B47', text: '#E3F6F3' },
+  sea: { background: '#1C6070', text: '#FFFFFF' },
+  lake: { background: '#287080', text: '#FFFFFF' },
+  sun: { background: '#85580F', text: '#FFF1CC' },
+  coral: { background: '#8A3B2A', text: '#FFFFFF' },
+};
+
 const light = {
   text: INK,
   background: '#A6E6E0',
@@ -19,31 +34,27 @@ const light = {
   destructive: '#A81E3C',
 
   bands: {
-    dawn: { background: '#125461', text: '#FFFFFF' },
-    morning: { background: '#4DB5C4', text: INK },
-    day: { background: '#FFD36B', text: INK },
-    evening: { background: '#F28A6A', text: INK },
+    dawn: LIGHT.deep,
+    morning: LIGHT.sea,
+    day: LIGHT.sun,
+    evening: LIGHT.coral,
   } satisfies Record<Band, { background: string; text: string }>,
   /** The band of an alarm that is off. Not the page's own color, or the clock above seems cut off. */
   bandOff: { background: '#C6F1ED', text: '#17414A' },
 
   /** The same where a challenge is chosen and in the editor */
   challenges: {
-    math: { background: '#125461', text: '#FFFFFF' },
-    qr: { background: '#FFD36B', text: INK },
-    memory: { background: '#4DB5C4', text: INK },
-    nfc: { background: '#F28A6A', text: INK },
+    math: LIGHT.deep,
+    qr: LIGHT.sun,
+    memory: LIGHT.sea,
+    nfc: LIGHT.coral,
     typing: { background: '#7CCFD0', text: INK },
     maze: { background: '#F6B7A6', text: INK },
   } satisfies Record<ChallengeType, { background: string; text: string }>,
   /** Codes and tags take turns in their list */
-  codes: [
-    { background: '#FFD36B', text: INK },
-    { background: '#4DB5C4', text: INK },
-    { background: '#125461', text: '#FFFFFF' },
-  ],
+  codes: [LIGHT.sun, LIGHT.sea, LIGHT.deep],
   /** The sound chosen in the list */
-  chosen: { background: '#FFD36B', text: INK },
+  chosen: LIGHT.sun,
   /** Marks and slider tracks that are not filled */
   unfilled: '#5E8D92',
   /** Under a closed header, so that what is cut off there is seen to be behind it */
@@ -87,27 +98,23 @@ const dark: typeof light = {
   destructive: '#FF9B8A',
 
   bands: {
-    dawn: { background: '#0F3B47', text: '#E3F6F3' },
-    morning: { background: '#1C6070', text: '#FFFFFF' },
-    day: { background: '#85580F', text: '#FFF1CC' },
-    evening: { background: '#8A3B2A', text: '#FFFFFF' },
+    dawn: DARK.deep,
+    morning: DARK.sea,
+    day: DARK.sun,
+    evening: DARK.coral,
   },
   bandOff: { background: '#14363F', text: '#A9CDD1' },
 
   challenges: {
-    math: { background: '#1C6070', text: '#FFFFFF' },
-    qr: { background: '#85580F', text: '#FFF1CC' },
-    memory: { background: '#287080', text: '#FFFFFF' },
-    nfc: { background: '#8A3B2A', text: '#FFFFFF' },
+    math: DARK.sea,
+    qr: DARK.sun,
+    memory: DARK.lake,
+    nfc: DARK.coral,
     typing: { background: '#17505B', text: '#FFFFFF' },
     maze: { background: '#6E3040', text: '#FFFFFF' },
   },
-  codes: [
-    { background: '#85580F', text: '#FFF1CC' },
-    { background: '#287080', text: '#FFFFFF' },
-    { background: '#0F3B47', text: '#E3F6F3' },
-  ],
-  chosen: { background: '#85580F', text: '#FFF1CC' },
+  codes: [DARK.sun, DARK.lake, DARK.deep],
+  chosen: DARK.sun,
   unfilled: '#7FB0B6',
   // A shadow barely shows on a dark page, so a fine light line marks the edge too
   headerShadow: '0 8px 18px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(227, 246, 243, 0.16)',
