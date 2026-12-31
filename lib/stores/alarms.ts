@@ -4,7 +4,7 @@ import { eq, inArray } from 'drizzle-orm';
 import { randomUUID } from 'expo-crypto';
 import { db, schema } from '../db';
 import { type Alarm, nameOf, NEW_ALARM, newAlarm, parseAlarm, serializeAlarm } from '../types';
-import { applyAlarm, cancelAlarm } from '../scheduling';
+import { applyAlarm, cancelAlarm, syncAlarms } from '../scheduling';
 import { useSettingsStore } from './settings';
 
 const DAY_MS = 86_400_000;
@@ -22,6 +22,8 @@ interface AlarmsState {
   toggleAlarm: (id: string) => void;
   /** Record that one-time alarms are done. The system has already removed them. */
   switchOff: (ids: string[]) => void;
+  /** Bring the system in line with the alarms, and switch off those that are done. */
+  syncWithSystem: () => Promise<void>;
   /** Save what Siri, Shortcuts or Control Center did (iOS). The system has done it already. */
   importOutside: () => Promise<void>;
 }
@@ -146,6 +148,11 @@ export const useAlarmsStore = create<AlarmsState>((set, get) => ({
     set((state) => ({
       alarms: state.alarms.map((a) => (ids.includes(a.id) ? { ...a, enabled: false } : a)),
     }));
+  },
+
+  syncWithSystem: async () => {
+    const done = await syncAlarms(get().alarms);
+    get().switchOff(done);
   },
 
   importOutside: async () => {
