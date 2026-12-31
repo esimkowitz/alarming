@@ -42,9 +42,6 @@ class AlarmActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setShowWhenLocked(true)
-        setTurnScreenOn(true)
-
         if (intent.action == Reason.STOP.name) {
             try {
                 intent.data?.schemeSpecificPart?.let(AlarmEngine.get(this)::stop)
