@@ -24,5 +24,5 @@ Pod::Spec.new do |s|
 
   s.source_files = "*.swift", "Core/*.swift", "Shared/*.swift"
 
-  s.frameworks = 'AlarmKit', 'CoreMotion'
+  s.frameworks = 'AlarmKit', 'CoreMotion', 'MediaPlayer'
 end

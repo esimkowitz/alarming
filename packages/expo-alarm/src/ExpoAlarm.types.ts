@@ -25,7 +25,7 @@ export interface AlarmConfig {
   volume: number;
   /** How long the sound takes to reach `volume`. 0 for no fade. */
   fadeInSeconds: number;
-  /** Keep playing while the challenge is open. iOS plays it at the media volume. */
+  /** Keep playing while the challenge is open. iOS plays it at the media volume, which goes up meanwhile. */
   soundInChallenge: boolean;
   /** How long after the alarm is over to ask "Are you awake?". 0 to not ask. */
   wakeCheckMinutes: number;

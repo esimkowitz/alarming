@@ -8,13 +8,14 @@ import UIKit
 /// If it does sound, iOS does not let the app play, or interrupts it.
 ///
 /// Only plays while the app is on screen. Its level follows the phone's media
-/// volume, which an app cannot raise.
+/// volume, which `MediaVolume` turns up meanwhile.
 @MainActor
 final class ChallengeSound {
     /// Called when `isQuiet` may have changed.
     var onVolumeChange: (() -> Void)?
 
     private let audio = AVAudioSession.sharedInstance()
+    private let volume = MediaVolume()
     private var url: URL?
     private var player: AVAudioPlayer?
     private var starting: Task<Void, Never>?
@@ -76,6 +77,7 @@ final class ChallengeSound {
         } catch {
             return false
         }
+        volume.raise()
         volumeObservation = audio.observe(\.outputVolume) { [weak self] _, _ in
             Task { @MainActor in self?.onVolumeChange?() }
         }
@@ -85,6 +87,7 @@ final class ChallengeSound {
     private func stop() {
         starting?.cancel()
         volumeObservation = nil
+        volume.restore()
         guard let player else { return }
         player.stop()
         self.player = nil
