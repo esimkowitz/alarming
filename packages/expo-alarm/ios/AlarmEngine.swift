@@ -127,6 +127,9 @@ final class AlarmEngine {
 
     // MARK: - Alarms
 
+    /// The record of an alarm that iOS has.
+    private subscript(id: String) -> AlarmRecord? { records.first { $0.plan.id == id } }
+
     /// The user saved an alarm in the app, switched on or off.
     func save(_ entry: BookEntry) async throws {
         try await withSounds(for: entry.isOn ? [entry.plan] : []) {
@@ -183,8 +186,7 @@ final class AlarmEngine {
     }
 
     private func schedule(_ plan: AlarmPlan) async throws {
-        let index = records.firstIndex { $0.plan.id == plan.id }
-        let result = rules.set(plan, replacing: index.map { records[$0] })
+        let result = rules.set(plan, replacing: self[plan.id])
         // Save only once iOS has the alarm, so a failure leaves the old one in place
         try await run(result.effects)
         records.removeAll { $0.plan.id == plan.id }
@@ -192,7 +194,7 @@ final class AlarmEngine {
     }
 
     private func unschedule(_ id: String) async throws {
-        guard let record = records.first(where: { $0.plan.id == id }) else { return }
+        guard let record = self[id] else { return }
         records.removeAll { $0.plan.id == id }
         try await run(rules.remove(record))
     }
@@ -207,7 +209,7 @@ final class AlarmEngine {
         let plan = entry.plan
         return try await withSounds(for: on ? [plan] : []) {
             try await self.inOrder {
-                let record = self.records.first { $0.plan.id == id }
+                let record = self[id]
                 if on {
                     switch self.rules.switchOn(record, ringing: record.map(self.isRinging) ?? false) {
                     case .set: try await self.schedule(plan)
@@ -298,14 +300,14 @@ final class AlarmEngine {
     }
 
     private func refusalToChange(_ id: String) -> SwitchRefusal? {
-        records.first { $0.plan.id == id }.flatMap {
+        self[id].flatMap {
             rules.switchOffRefusal($0, ringing: isRinging($0))
         }
     }
 
     /// Siri's snooze: the button on the ringing alarm, with the alarm's own length and limit.
     func snoozeFromOutside(_ id: String) async throws -> AnswerRefusal? {
-        guard let record = records.first(where: { $0.plan.id == id }) else { return .notRinging }
+        guard let record = self[id] else { return .notRinging }
         let ring = isRinging(record) ? currentRing(record) : nil
         if let refusal = rules.snoozeRefusal(record, ringing: ring) { return refusal }
         try await snooze(id, ring: ring)
@@ -314,19 +316,19 @@ final class AlarmEngine {
 
     /// Siri's dismiss: the same as Stop, so a challenge still has to be finished.
     func dismissFromOutside(_ id: String) async throws -> AnswerRefusal? {
-        guard let record = records.first(where: { $0.plan.id == id }) else { return .notRinging }
+        guard let record = self[id] else { return .notRinging }
         if let refusal = rules.dismissRefusal(record, ringing: isRinging(record)) { return refusal }
         try await stop(id)
         return nil
     }
 
     func needsAnswer(_ id: String) -> Bool {
-        records.first { $0.plan.id == id }?.needsAnswer ?? false
+        self[id]?.needsAnswer ?? false
     }
 
     /// Ringing or snoozed, for Siri to know which alarm "this one" is.
     func trigger(_ id: String) -> (ringing: Bool, snoozed: Bool) {
-        guard let record = records.first(where: { $0.plan.id == id }) else { return (false, false) }
+        guard let record = self[id] else { return (false, false) }
         return (isRinging(record), record.phase == .snoozed)
     }
 
@@ -345,7 +347,7 @@ final class AlarmEngine {
     func entry(_ id: String) -> BookEntry? { store.book[id].map(asItIs) }
 
     private func asItIs(_ entry: BookEntry) -> BookEntry {
-        rules.asItIs(entry, record: records.first { $0.plan.id == entry.plan.id })
+        rules.asItIs(entry, record: self[entry.plan.id])
     }
 
     func setStreak(_ streak: Streak) {
@@ -359,7 +361,7 @@ final class AlarmEngine {
         var snapshot = WidgetSnapshot(streak: store.streak.adding(store.log))
         snapshot.zone = TimeZone.current.identifier
         for entry in entries {
-            let record = records.first { $0.plan.id == entry.plan.id }
+            let record = self[entry.plan.id]
             snapshot.alarms.append(
                 .init(
                     id: entry.plan.id, title: entry.title, hour: entry.plan.hour, minute: entry.plan.minute,
