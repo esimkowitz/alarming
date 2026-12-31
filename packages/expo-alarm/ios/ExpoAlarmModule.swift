@@ -1,5 +1,6 @@
 import AlarmKit
 import ExpoModulesCore
+import UserNotifications
 
 /// Connects JavaScript to `AlarmEngine`, which does all the work.
 public class ExpoAlarmModule: Module {
@@ -23,6 +24,14 @@ public class ExpoAlarmModule: Module {
 
         AsyncFunction("requestAuthorization") { () -> String in
             try await AlarmEngine.shared.requestAuthorization().name
+        }
+
+        AsyncFunction("getScreenAccess") { () -> String in
+            await AlarmEngine.shared.noticeAuthorization.name
+        }
+
+        AsyncFunction("requestScreenAccess") { () -> String in
+            try await AlarmEngine.shared.requestNoticeAuthorization().name
         }
 
         AsyncFunction("scheduleAlarm") { (config: AlarmConfigRecord) in
@@ -192,6 +201,16 @@ extension AlarmManager.AuthorizationState {
         case .denied: "denied"
         case .notDetermined: "notDetermined"
         @unknown default: "notDetermined"
+        }
+    }
+}
+
+extension UNAuthorizationStatus {
+    var name: String {
+        switch self {
+        case .authorized: "authorized"
+        case .notDetermined: "notDetermined"
+        default: "denied"
         }
     }
 }

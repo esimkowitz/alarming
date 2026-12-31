@@ -3,6 +3,7 @@ import AlarmKit
 import AppIntents
 import SwiftUI
 import UIKit
+import UserNotifications
 import WidgetKit
 
 /// What the app should be showing because of an alarm, if anything.
@@ -56,6 +57,7 @@ final class AlarmEngine {
     private let sounds = SoundLibrary(
         originals: Bundle.main.bundleURL, folder: .libraryDirectory.appending(path: "Sounds"))
     private let challengeSound = ChallengeSound()
+    private let notices = RingNotices()
     private let stuckActivity: StuckActivity
     /// When a ringing alarm last ended, in any way.
     private var lastRingEnded = Date.distantPast
@@ -89,6 +91,7 @@ final class AlarmEngine {
         ) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.publishSession()
+                self?.publishNotices()
                 self?.challengeSound.resume()
             }
         }
@@ -100,6 +103,26 @@ final class AlarmEngine {
 
     func requestAuthorization() async throws -> AlarmManager.AuthorizationState {
         try await manager.requestAuthorization()
+    }
+
+    var noticeAuthorization: UNAuthorizationStatus {
+        get async { await notices.authorization }
+    }
+
+    /// For the alarms that are already set as well.
+    func requestNoticeAuthorization() async throws -> UNAuthorizationStatus {
+        let status = try await notices.requestAuthorization()
+        publishNotices()
+        return status
+    }
+
+    /// With the app open, an alarm that waits for an answer needs none. Leaving it unanswered sets its next
+    /// ring, which brings them back.
+    private func publishNotices() {
+        let isOpen = UIApplication.shared.applicationState == .active
+        let waiting = records.filter { !isOpen || !($0.needsAnswer || isRinging($0)) }
+        let ringing = (try? manager.alarms)?.filter { $0.state == .alerting }.map(\.id) ?? []
+        notices.set(rules.notices(waiting), ringing: isOpen ? [] : Set(ringing))
     }
 
     // MARK: - Alarms
@@ -483,20 +506,26 @@ final class AlarmEngine {
             alarmId: record.plan.id, phase: .waiting, snoozesLeft: 0, deadline: record.followUp?.at)
     }
 
-    /// The sound the app itself should be playing now, if any.
-    private var soundToPlay: URL? {
-        guard UIApplication.shared.applicationState != .background, !records.contains(where: isRinging),
-            let record = records.first(where: \.needsAnswer), record.soundsInChallenge
-        else { return nil }
-        return sounds.playableURL(record.plan.steadySound)
+    /// Plays what the app itself should be playing now, if anything.
+    private func playSound() {
+        guard UIApplication.shared.applicationState != .background else { return challengeSound.play(nil) }
+        if let record = records.first(where: isRinging) {
+            challengeSound.play(sounds.playableURL(record.plan.steadySound), after: 1.5)
+        } else if let record = records.first(where: \.needsAnswer), record.soundsInChallenge {
+            challengeSound.play(sounds.playableURL(record.plan.steadySound))
+        } else {
+            challengeSound.play(nil)
+        }
     }
 
     private func publishSession() {
-        challengeSound.play(soundToPlay)
+        playSound()
         clearStuckActivity()
         let session = session
         guard session != lastSession else { return }
         lastSession = session
+        // It may ring with the app open
+        publishNotices()
         onSessionChange?(session)
     }
 
@@ -572,11 +601,11 @@ final class AlarmEngine {
     }
 
     private func isRinging(_ record: AlarmRecord) -> Bool {
-        isRinging(record.mainID) || isRinging(record.followUp?.id) || isRinging(record.backup?.id)
+        isRinging(record.mainID) || isRinging(record.followUp?.id) || record.backups.contains { isRinging($0.id) }
     }
 
     private func currentRing(_ record: AlarmRecord) -> Ring {
-        if let backup = record.backup, isRinging(backup.id) { return backup.ring }
+        if let backup = record.backups.first(where: { isRinging($0.id) }) { return backup.ring }
         return isRinging(record.mainID) ? .main : .followUp
     }
 
@@ -618,6 +647,7 @@ final class AlarmEngine {
             defer {
                 store.save(records)
                 publishSession()
+                publishNotices()
                 if changesWidgets { publishWidgets() }
             }
             return try await work()

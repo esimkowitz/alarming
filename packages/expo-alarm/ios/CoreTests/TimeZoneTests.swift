@@ -18,10 +18,6 @@ private func rules(_ now: Date, in zone: String) -> AlarmRules {
     return AlarmRules(now: now, calendar: calendar)
 }
 
-private func live(_ record: AlarmRecord) -> Set<UUID> {
-    Set([record.mainID, record.backup?.id].compactMap(\.self))
-}
-
 @Suite struct TimeZoneTests {
     @Test func aOneTimeAlarmIsDueAtTheSameClockTime() {
         let record = made(plan())

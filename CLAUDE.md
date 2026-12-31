@@ -84,7 +84,8 @@ Lock Screen buttons must work while the app is closed. In `packages/expo-alarm/i
   behavior here, and test it with `task test:swift`.
 - `AlarmEngine.swift` carries out what the rules decide, using AlarmKit.
 - `AlarmIntents.swift` holds the Lock Screen buttons.
-- `ChallengeSound.swift` plays the sound while a challenge is open, since AlarmKit stops at Stop.
+- `ChallengeSound.swift` plays the sound while a challenge is open, since AlarmKit stops at Stop, and on the ringing
+  screen, for an alarm that iOS keeps silent. If the alarm does sound, iOS keeps the app from playing too.
 
 An alarm without a challenge asks for easy math once its snoozes are used up. The engine decides that
 (`AlarmRecord.challengeCount`), and `challengesFor` says what to show.
@@ -121,8 +122,15 @@ That works only if the empty one is alone there, so the next ring is set for a t
 (`isClearing`). Ours shows the countdown until the real one is back.
 
 Always schedule the next ring before silencing the current one, so a failure never leaves an alarm
-silent. Every ring also has a backup a minute later, because locking an unlocked phone cuts an alarm's
-sound without telling the app. `lib/scheduling/useAlarmRouting.ts` opens the screen for the state the engine reports.
+silent. `lib/scheduling/useAlarmRouting.ts` opens the screen for the state the engine reports.
+
+A ring can be silent without the app knowing, as AlarmKit says `alerting` all the same. Locking an unlocked phone cuts
+its sound. On an unlocked phone where two other apps have a Live Activity, it only buzzes once, as iOS keeps ours
+waiting for a place in the Dynamic Island. So every ring has two things that an answer takes away:
+
+- Backups after 1, 3, 6 and 10 minutes (`setBackups`), since the phone locks itself meanwhile and a locked one rings.
+- A time-sensitive notification after 5 seconds (`Core/RingNotice.swift` decides, `RingNotices.swift` sets it). iOS wakes
+  the app when an alarm goes off, so that of a ring under way must stay until it has come. With the app open there is none.
 
 ### Android Alarm Engine
 
@@ -264,6 +272,8 @@ in Settings starts it over, and `ready.tsx` brings back the tips. Nothing rings 
   system's question has one button, "Continue", as Apple may reject an app that offers its own choice.
 - On Android, `authorized` means that an alarm can ring. Notifications only decide whether it shows itself
   (`ScreenAccess`), so someone who refuses those still goes on to the editor.
+- On iPhone, notifications are a second question, after the one for alarms. Someone who refuses them still has working
+  alarms, so nothing warns about it. Settings has a row for them.
 - Tips dim nothing and move nothing, so that every control under them works. A new part of the editor that gets a tip
   needs a place in `TIPS`, words in `tipWords` and `onLayout={tips.measure(…)}`.
 - The system's Save button cannot be measured. On an iPhone Duo its place is `sideSaveButton` in `constants/Layout.ts`:

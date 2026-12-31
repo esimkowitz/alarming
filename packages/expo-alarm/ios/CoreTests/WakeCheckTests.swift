@@ -151,7 +151,7 @@ extension [AlarmEffect] {
 
     @Test func aWaitingCheckIsLeftAlone() {
         let record = waiting()
-        let result = sync(record, live: [record.followUp!.id, record.backup!.id], at: sevenAM + 60)
+        let result = sync(record, live: live(record).subtracting([record.mainID]), at: sevenAM + 60)
 
         #expect(result.effects.isEmpty)
         #expect(result.finished.isEmpty)

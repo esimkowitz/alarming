@@ -23,6 +23,9 @@ struct AlarmRules {
     static let challengeTime: TimeInterval = 60
     /// How long a ring has to go unanswered before its backup rings.
     static let backupDelay: TimeInterval = 60
+    /// How long after the first backup the others ring. A phone that was in use when the alarm was due
+    /// locks itself after 30 seconds to 5 minutes. iOS would end the ring itself after 15.
+    static let laterBackupDelays: [TimeInterval] = [120, 300, 540]
     /// How soon the alarm returns after leaving the app while it still needs an answer.
     static let returnTime: TimeInterval = 10
     /// iOS silences an unanswered alarm after 15 minutes. Until then, an alarm
@@ -323,7 +326,8 @@ struct AlarmRules {
             result.effects += remove(record)
         }
 
-        let accountedFor = Set(records.flatMap { [$0.mainID, $0.followUp?.id, $0.backup?.id].compactMap(\.self) })
+        let accountedFor = Set(
+            records.flatMap { [$0.mainID, $0.followUp?.id].compactMap(\.self) + $0.backups.map(\.id) })
         for stray in live.subtracting(accountedFor).subtracting(ringing) {
             result.effects.append(.cancel(stray))
         }
@@ -332,8 +336,8 @@ struct AlarmRules {
 
     private func restoreFollowUp(_ record: inout AlarmRecord, live: Set<UUID>) -> [AlarmEffect] {
         guard let followUp = record.followUp, !live.contains(followUp.id) else { return [] }
-        // The backup has taken over
-        if let backup = record.backup, backup.at <= now, live.contains(backup.id) { return [] }
+        // A backup has taken over
+        if hasRingingBackup(record, live: live) { return [] }
 
         let previous = cancelPending(record)
         if isUnanswered(followUp, of: record) {
@@ -383,16 +387,25 @@ struct AlarmRules {
     }
 
     private func restoreBackup(_ record: inout AlarmRecord, live: Set<UUID>) -> [AlarmEffect] {
-        if let backup = record.backup, live.contains(backup.id) { return [] }
+        let isComplete = record.laterBackups.count == Self.laterBackupDelays.count
+        if record.backup != nil, isComplete, record.backups.allSatisfy({ live.contains($0.id) }) { return [] }
+        if hasRingingBackup(record, live: live) { return [] }
+
+        let previous = record.backups.map { AlarmEffect.cancel($0.id) }
         switch record.phase {
         case .idle:
-            return record.isOneTime && record.mainDue <= now ? [] : backUpMain(&record)
+            return record.isOneTime && record.mainDue <= now ? [] : backUpMain(&record) + previous
         case .snoozed, .challenge, .check, .asking:
             guard let followUp = record.followUp, followUp.at > now else { return [] }
-            return backUp(&record, followUp)
+            return backUp(&record, followUp) + previous
         case .finished:
             return []
         }
+    }
+
+    /// Whether one of its backups has gone off and still waits for an answer.
+    private func hasRingingBackup(_ record: AlarmRecord, live: Set<UUID>) -> Bool {
+        record.backups.contains { $0.at <= now && live.contains($0.id) }
     }
 
     // MARK: - Helpers
@@ -447,6 +460,7 @@ struct AlarmRules {
         record.soundChoice = nil
         record.followUp = nil
         record.backup = nil
+        record.laterBackups = []
         record.morning = nil
         return record.isOneTime ? [] : backUpMain(&record)
     }
@@ -513,21 +527,30 @@ struct AlarmRules {
 
     private func backUp(_ record: inout AlarmRecord, _ followUp: FollowUp) -> [AlarmEffect] {
         let delay = record.needsAnswer ? Self.backupDelay : backupDelay(record.plan)
-        let backup = Backup(id: UUID(), at: followUp.at + delay, ring: .followUp, followsLocalTime: false)
-        record.backup = backup
-        return [.scheduleBackup(backup, record.plan, nextButton(record))]
+        return setBackups(&record, for: .followUp, after: followUp.at + delay, nextButton(record)) { _ in false }
     }
 
     private func backUpMain(_ record: inout AlarmRecord) -> [AlarmEffect] {
-        let at = nextDue(record.plan) + backupDelay(record.plan)
-        // Just after an alarm rings, "a minute past" would mean today and not next time
-        var time = calendar.dateComponents([.hour, .minute, .weekday], from: at)
-        if record.isOneTime { time.weekday = nil }
-        let next = calendar.nextDate(after: now, matching: time, matchingPolicy: .nextTime)
+        let first = nextDue(record.plan) + backupDelay(record.plan)
+        let isOneTime = record.isOneTime
+        return setBackups(&record, for: .main, after: first, firstButton(record.plan)) { at in
+            // Just after an alarm rings, "a minute past" would mean today and not next time
+            var time = calendar.dateComponents([.hour, .minute, .weekday], from: at)
+            if isOneTime { time.weekday = nil }
+            return calendar.nextDate(after: now, matching: time, matchingPolicy: .nextTime) == at
+        }
+    }
 
-        let backup = Backup(id: UUID(), at: at, ring: .main, followsLocalTime: next == at)
-        record.backup = backup
-        return [.scheduleBackup(backup, record.plan, firstButton(record.plan))]
+    private func setBackups(
+        _ record: inout AlarmRecord, for ring: Ring, after first: Date, _ button: SecondButton,
+        followsLocalTime: (Date) -> Bool
+    ) -> [AlarmEffect] {
+        let backups = ([0] + Self.laterBackupDelays).map { delay in
+            Backup(id: UUID(), at: first + delay, ring: ring, followsLocalTime: followsLocalTime(first + delay))
+        }
+        record.backup = backups[0]
+        record.laterBackups = Array(backups.dropFirst())
+        return backups.map { .scheduleBackup($0, record.plan, button) }
     }
 
     /// Whole minutes, and long enough for a fade to finish first.
@@ -536,7 +559,7 @@ struct AlarmRules {
     }
 
     private func cancelPending(_ record: AlarmRecord) -> [AlarmEffect] {
-        [record.followUp?.id, record.backup?.id].compactMap { $0.map(AlarmEffect.cancel) }
+        ([record.followUp?.id].compactMap(\.self) + record.backups.map(\.id)).map(AlarmEffect.cancel)
     }
 
     private func firstButton(_ plan: AlarmPlan) -> SecondButton {
@@ -549,6 +572,12 @@ struct AlarmRules {
         if record.phase != .challenge, record.snoozesUsed < record.plan.maxSnoozes { return .snooze }
         return record.challengeCount > 0 ? .startChallenge : .none
     }
+
+    /// When the main alarm rings next.
+    func nextRing(_ record: AlarmRecord) -> Date? { nextDue(record.plan, after: now) }
+
+    /// When the main alarm last rang, if nobody has answered that yet.
+    func unansweredRing(_ record: AlarmRecord) -> Date? { rings(of: record, until: now).last }
 
     private func nextDue(_ plan: AlarmPlan) -> Date { nextDue(plan, after: now) ?? now }
 

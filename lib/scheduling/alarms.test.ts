@@ -11,7 +11,7 @@ import {
   startTestAlarm,
   syncAlarms as syncNative,
 } from 'expo-alarm';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 
 import { alarmDefaults, type Alarm, DEFAULT_SETTINGS, NEW_ALARM } from '../types';
 import { applyAlarm, sendNewAlarmTemplate, syncAlarms, testAlarm } from './alarms';
@@ -220,6 +220,10 @@ test('a very low alarm volume is pointed out when an alarm is set, and can be ra
 });
 
 describe('showing an alarm on the screen', () => {
+  let os: jest.ReplaceProperty<typeof Platform.OS>;
+  beforeEach(() => void (os = jest.replaceProperty(Platform, 'OS', 'android')));
+  afterEach(() => os.restore());
+
   const titles = () => alert.mock.calls.map(([title]) => title);
   const set = async () => {
     expect(await applyAlarm(on)).toBe(true);
@@ -256,6 +260,18 @@ describe('showing an alarm on the screen', () => {
     expect(requestScreenAccess).not.toHaveBeenCalled();
     expect(titles()).toEqual(['The screen may stay dark']);
   });
+});
+
+// Alarms there do without, and a warning would come up each time one is set
+test('an iPhone asks for notifications, and says nothing more after a no', async () => {
+  jest.mocked(isAlarmVolumeVeryLow).mockResolvedValue(false);
+  jest.mocked(getScreenAccess).mockResolvedValueOnce('notDetermined');
+  jest.mocked(requestScreenAccess).mockResolvedValueOnce('denied');
+
+  expect(await applyAlarm(on)).toBe(true);
+  await new Promise(process.nextTick);
+  expect(requestScreenAccess).toHaveBeenCalledTimes(1);
+  expect(alert).not.toHaveBeenCalled();
 });
 
 test('a test rings with the chosen sound and volume', async () => {

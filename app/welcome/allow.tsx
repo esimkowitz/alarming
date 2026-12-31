@@ -35,7 +35,7 @@ export default function AllowScreen() {
       title="Can I wake you?"
       text={
         Platform.OS === 'ios'
-          ? `Your ${deviceName} will ask if I can set alarms. That’s what lets me ring when it’s silent or in a Focus.`
+          ? `Your ${deviceName} will ask if I can set alarms, so that I ring when it’s silent or in a Focus. Then it asks about notifications, my backup while you’re using it.`
           : 'Your phone will ask if I can send notifications. That’s how I show up on your screen when I ring.'
       }
       mood="asleep"

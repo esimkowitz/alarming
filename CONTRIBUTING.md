@@ -136,10 +136,10 @@ anything. Add `--write` to set it in `app.json`.
    ```
 
 6. In the [developer portal](https://developer.apple.com/account/resources/identifiers/list), turn on
-   NFC Tag Reading for `app.alarming`. That makes its App Store profile invalid, so generate and
-   download it again before setting `IOS_PROFILE`.
+   NFC Tag Reading and Time Sensitive Notifications for `app.alarming`. That makes its App Store
+   profile invalid, so generate and download it again before setting `IOS_PROFILE`.
 
-   `app.alarming.dev` needs it too, or `task ios:device` stops at signing. Xcode can turn it on and
+   `app.alarming.dev` needs them too, or `task ios:device` stops at signing. Xcode can turn them on and
    update the profile, but only when asked. Do this once, with your iPhone's ID from
    `xcrun devicectl list devices`:
 

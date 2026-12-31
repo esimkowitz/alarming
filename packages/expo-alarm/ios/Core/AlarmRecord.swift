@@ -62,9 +62,13 @@ struct FollowUp: Codable, Equatable, Sendable {
     var at: Date
 }
 
-/// A second alarm shortly after a ring, in case nobody answers it. If the phone
+/// Another alarm shortly after a ring, in case nobody answers it. If the phone
 /// is unlocked when an alarm rings, locking it cuts the sound without pressing
 /// Stop, and iOS does not tell the app.
+///
+/// An unlocked phone may also not ring at all: while two other apps fill the Dynamic Island with their
+/// Live Activities, iOS keeps an alarm waiting for a place there, without a sound. A backup rings
+/// once the phone is locked, so several follow each other.
 struct Backup: Codable, Equatable, Sendable {
     var id: UUID
     var at: Date
@@ -108,6 +112,8 @@ struct AlarmRecord: Codable, Equatable, Sendable {
     var followUp: FollowUp?
     /// For the ring that comes next, or is sounding now.
     var backup: Backup?
+    /// The ones after that, in case the phone is not locked by then.
+    var laterBackups: [Backup] = []
     /// Ties together what is logged from a ring until the alarm is over. Nil in between.
     var morning: UUID?
     /// The last ring that is in the log, or when the alarm was set.
@@ -116,6 +122,8 @@ struct AlarmRecord: Codable, Equatable, Sendable {
     var zone: String?
 
     var isOneTime: Bool { plan.repeatDays.isEmpty }
+
+    var backups: [Backup] { [backup].compactMap(\.self) + laterBackups }
 
     /// How many challenges stand between a ring and the end of the alarm. One without any asks for an
     /// easy one once its snoozes are used up. An alarm with snooze off has none to use up.
@@ -148,6 +156,7 @@ extension AlarmRecord {
             soundChoice: try values.decodeIfPresent(Bool.self, forKey: .soundChoice),
             followUp: try values.decodeIfPresent(FollowUp.self, forKey: .followUp),
             backup: try values.decodeIfPresent(Backup.self, forKey: .backup),
+            laterBackups: try values.decodeIfPresent([Backup].self, forKey: .laterBackups) ?? [],
             morning: try values.decodeIfPresent(UUID.self, forKey: .morning),
             loggedUntil: try values.decodeIfPresent(Date.self, forKey: .loggedUntil) ?? .now,
             zone: try values.decodeIfPresent(String.self, forKey: .zone))

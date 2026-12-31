@@ -1,4 +1,6 @@
 import { Platform, requireNativeModule, type EventSubscription } from 'expo-modules-core';
+import { Linking } from 'react-native';
+
 import type {
   AlarmConfig,
   AlarmSession,
@@ -22,6 +24,8 @@ type ExpoAlarmEvents = {
 interface ExpoAlarmModuleType {
   getAuthorizationStatus(): Promise<AuthorizationStatus>;
   requestAuthorization(): Promise<AuthorizationStatus>;
+  getScreenAccess(): Promise<ScreenAccess>;
+  requestScreenAccess(): Promise<ScreenAccess>;
   scheduleAlarm(config: AlarmConfig): Promise<void>;
   cancelAlarm(id: string): Promise<void>;
   snoozeAlarm(id: string): Promise<void>;
@@ -50,8 +54,6 @@ interface ExpoAlarmModuleType {
   // Android
   isAlarmVolumeVeryLow(): Promise<boolean>;
   raiseAlarmVolume(): Promise<void>;
-  getScreenAccess(): Promise<ScreenAccess>;
-  requestScreenAccess(): Promise<ScreenAccess>;
   openScreenSettings(): Promise<void>;
   hasNfc(): boolean;
   startTrip(): Promise<void>;
@@ -75,6 +77,19 @@ export async function getAuthorizationStatus(): Promise<AuthorizationStatus> {
 /** Ask to schedule alarms. iOS shows a prompt the first time. Only Android's settings can change it. */
 export async function requestAuthorization(): Promise<AuthorizationStatus> {
   return ExpoAlarmModule.requestAuthorization();
+}
+
+/**
+ * Whether notifications may help a ringing alarm to be seen. Android shows the alarm itself with one. On
+ * iOS it is an extra, for when iOS keeps the alarm silent on a phone in use, and alarms do without.
+ */
+export async function getScreenAccess(): Promise<ScreenAccess> {
+  return ExpoAlarmModule.getScreenAccess();
+}
+
+/** Asks if the system still may, and returns what is allowed then. */
+export async function requestScreenAccess(): Promise<ScreenAccess> {
+  return ExpoAlarmModule.requestScreenAccess();
 }
 
 // MARK: Setting alarms
@@ -261,18 +276,9 @@ export async function raiseAlarmVolume(): Promise<void> {
   return ExpoAlarmModule.raiseAlarmVolume();
 }
 
-/** Whether a ringing alarm can show itself. On iOS that comes with the permission to ring. */
-export async function getScreenAccess(): Promise<ScreenAccess> {
-  return isIOS ? 'authorized' : ExpoAlarmModule.getScreenAccess();
-}
-
-/** Asks if the system still may, and returns what is allowed then. */
-export async function requestScreenAccess(): Promise<ScreenAccess> {
-  return isIOS ? 'authorized' : ExpoAlarmModule.requestScreenAccess();
-}
-
 /** Opens the page of the system's settings where the missing one can be allowed. */
 export async function openScreenSettings(): Promise<void> {
+  if (isIOS) return Linking.openSettings();
   return ExpoAlarmModule.openScreenSettings();
 }
 
