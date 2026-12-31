@@ -61,18 +61,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
         run: |
-          # A pull request is checked out as a merge, whose first parent is the base branch
-          case "$EVENT" in
-            pull_request) base='HEAD^1' ;;
-            push) base="$BEFORE" ;;
-            *) base='' ;;
-          esac
-          # Without something to compare with, everything counts as changed
-          if [[ -n "$base" ]] && files=$(git diff --name-only --no-renames "$base" HEAD); then
-            changed() { grep -qE "^($1|Taskfile\.yaml$|\.github/workflows/codeql\.yml$|\.github/actions/setup/)" <<< "$files"; }
-          else
-            changed() { true; }
-          fi
+          source .github/changed.sh codeql
 
           kotlin=false swift=false
           if changed 'packages/expo-alarm/android/(src/|build\.gradle$)'; then
