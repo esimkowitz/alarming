@@ -81,7 +81,10 @@ updates:
 
   # Dependabot can't group Actions by production and development, only by version level.
   - package-ecosystem: github-actions
-    directory: /
+    # `/` only covers the workflows, so each local action needs its own folder here
+    directories:
+      - /
+      - /.github/actions/setup
     schedule:
       interval: weekly
       day: friday

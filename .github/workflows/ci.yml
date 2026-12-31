@@ -51,7 +51,7 @@ jobs:
           esac
           # Without something to compare with, everything counts as changed
           if [[ -n "$base" ]] && files=$(git diff --name-only --no-renames "$base" HEAD); then
-            changed() { grep -qE "^($1|Taskfile\.yaml$|\.github/workflows/ci\.yml$)" <<< "$files"; }
+            changed() { grep -qE "^($1|Taskfile\.yaml$|\.github/workflows/ci\.yml$|\.github/actions/setup/)" <<< "$files"; }
           else
             changed() { true; }
           fi
@@ -83,13 +83,7 @@ jobs:
         task: ${{ fromJSON(needs.choose.outputs.tasks) }}
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-      - uses: go-task/setup-task@v2
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
       - run: task ${{ matrix.task }}
 
   # test:kotlin only builds the alarm rules. This builds the whole Android module, against Expo.
@@ -101,16 +95,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup
         with:
-          node-version: 24
-          cache: pnpm
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 17
-      - uses: go-task/setup-task@v2
-      - run: pnpm install --frozen-lockfile
+          java: true
       - run: pnpm expo prebuild --platform android --no-install
       - run: task compile:kotlin
