@@ -7,11 +7,11 @@
   --end: #c9e3a8;
   --math: #125461;
   --math-text: #fff;
-  --scan: #f28a6a;
+  --scan: #ffd36b;
   --scan-text: #2e1d26;
   --memory: #4db5c4;
   --memory-text: #2e1d26;
-  --tag: #ffd36b;
+  --tag: #f28a6a;
   --tag-text: #2e1d26;
   --typing: #7ccfd0;
   --typing-text: #2e1d26;
@@ -41,12 +41,12 @@
     --mornings: #14303b;
     --end: #1e2333;
     --math: #1c6070;
-    --scan: #8a3b2a;
-    --scan-text: #fff;
+    --scan: #85580f;
+    --scan-text: #fff1cc;
     --memory: #287080;
     --memory-text: #fff;
-    --tag: #85580f;
-    --tag-text: #fff1cc;
+    --tag: #8a3b2a;
+    --tag-text: #fff;
     --typing: #17505b;
     --typing-text: #fff;
     --maze: #6e3040;
@@ -309,12 +309,12 @@ main {
   color: var(--math-text);
 }
 .wall .siri {
-  background: var(--scan);
-  color: var(--scan-text);
-}
-.wall .check {
   background: var(--tag);
   color: var(--tag-text);
+}
+.wall .check {
+  background: var(--scan);
+  color: var(--scan-text);
 }
 .wall .quiet {
   background: var(--maze);
