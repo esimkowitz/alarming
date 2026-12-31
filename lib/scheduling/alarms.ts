@@ -168,10 +168,6 @@ export async function testAlarm(soundId: string, volume: number): Promise<void> 
   }
 }
 
-export async function cancelAlarm(alarmId: string): Promise<void> {
-  await ExpoAlarm.cancelAlarm(alarmId);
-}
-
 /**
  * Bring the system in line with the saved alarms. Asks for permission only if one is on.
  * If that fails, warns the user but leaves the alarms switched on, so that they

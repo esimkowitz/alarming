@@ -1,10 +1,15 @@
-import { getOutsideChanges, type OutsideChange, outsideChangesSaved } from 'expo-alarm';
+import {
+  cancelAlarm,
+  getOutsideChanges,
+  type OutsideChange,
+  outsideChangesSaved,
+} from 'expo-alarm';
 import { create } from 'zustand';
 import { eq, inArray } from 'drizzle-orm';
 import { randomUUID } from 'expo-crypto';
 import { db, schema } from '../db';
 import { type Alarm, nameOf, NEW_ALARM, newAlarm, parseAlarm, serializeAlarm } from '../types';
-import { applyAlarm, cancelAlarm, syncAlarms } from '../scheduling';
+import { applyAlarm, syncAlarms } from '../scheduling';
 import { useSettingsStore } from './settings';
 
 const DAY_MS = 86_400_000;
