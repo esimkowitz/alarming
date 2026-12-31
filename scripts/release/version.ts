@@ -11,7 +11,6 @@ export type Level = 'none' | 'patch' | 'minor' | 'major';
 
 /** A release tag: v1.0.0 for a release, v1.0.0-beta.1 for a prerelease. */
 const TAG = /^v(\d+\.\d+\.\d+)(?:-beta\.(\d+))?$/;
-const RELEASE = /^v\d+\.\d+\.\d+$/;
 
 /** Runs the semver CLI from node_modules, so bumps follow the same rules as npm's. */
 function semver(args: string[]): string {
@@ -35,6 +34,11 @@ export function parseTag(tag: string): { version: string; prerelease: boolean } 
  */
 export function buildNumber(committedAt: string): string {
   return new Date(Number(committedAt) * 1000).toISOString().replace(/\D/g, '').slice(0, 12);
+}
+
+/** The build number of the commit that is checked out in `cwd` */
+export function headBuildNumber(cwd: string): string {
+  return buildNumber(execFileSync('git', ['log', '-1', '--format=%ct'], { cwd, encoding: 'utf8' }));
 }
 
 export interface Release {
@@ -63,7 +67,9 @@ export function nextRelease(input: {
   const version =
     input.level === 'none' ? input.appVersion : semver(['-i', input.level, input.appVersion]);
 
-  const released = input.tags.filter((tag) => RELEASE.test(tag)).map((tag) => tag.slice(1));
+  const released = input.tags
+    .filter((tag) => parseTag(tag)?.prerelease === false)
+    .map((tag) => tag.slice(1));
   if (released.length > 0) {
     // The CLI prints versions in ascending order, so the last one is the latest
     const newest = semver([...released, version])

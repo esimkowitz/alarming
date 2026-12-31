@@ -7,13 +7,12 @@
  * Needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (the key file, base64) and VERSION.
  */
 
-import { execFileSync } from 'child_process';
 import { createPrivateKey, sign } from 'crypto';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
 import { openSubmission } from './submission';
-import { buildNumber } from './version';
+import { headBuildNumber } from './version';
 
 const env = process.env;
 const ASC_KEY_ID = env.ASC_KEY_ID;
@@ -25,7 +24,7 @@ if (!ASC_KEY_ID || !ASC_ISSUER_ID || !ASC_KEY_P8 || !VERSION) {
 }
 
 // The same as `task release` gave the build it made from this commit
-const BUILD = buildNumber(execFileSync('git', ['log', '-1', '--format=%ct'], { encoding: 'utf8' }));
+const BUILD = headBuildNumber(process.cwd());
 
 const { ios } = JSON.parse(readFileSync(join(process.cwd(), 'app.json'), 'utf8')).expo;
 const BUNDLE_ID: string = ios.bundleIdentifier;

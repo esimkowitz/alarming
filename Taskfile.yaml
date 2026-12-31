@@ -102,7 +102,7 @@ tasks:
     preconditions: &ios-variant
       - sh: '! ls ios/*.xcodeproj >/dev/null 2>&1 || grep -q "app.alarming.dev" ios/*.xcodeproj/project.pbxproj'
         msg: The ios folder would replace the real app. Run the same task with :clean once.
-    deps:
+    deps: &ios-deps
       - generate
       - build:plugin
       - clean:derived
@@ -112,29 +112,20 @@ tasks:
   ios:device:
     desc: Build and run iOS app on physical device
     preconditions: *ios-variant
-    deps:
-      - generate
-      - build:plugin
-      - clean:derived
+    deps: *ios-deps
     cmds:
       - pnpm expo run:ios --device {{.CLI_ARGS}}
 
   ios:clean:
     desc: Clean rebuild and run iOS app
-    deps:
-      - generate
-      - build:plugin
-      - clean:derived
+    deps: *ios-deps
     cmds:
       - pnpm expo prebuild --clean --platform ios
       - pnpm expo run:ios {{.CLI_ARGS}}
 
   ios:device:clean:
     desc: Clean rebuild and run iOS app on physical device
-    deps:
-      - generate
-      - build:plugin
-      - clean:derived
+    deps: *ios-deps
     cmds:
       - pnpm expo prebuild --clean --platform ios
       - pnpm expo run:ios --device {{.CLI_ARGS}}
@@ -144,38 +135,48 @@ tasks:
     preconditions: &android-variant
       - sh: '[ ! -f android/app/build.gradle ] || grep -q "app.alarming.dev" android/app/build.gradle'
         msg: The android folder would replace the real app. Run the same task with :clean once.
-    deps:
+    deps: &android-deps
       - generate
       - build:plugin
+    # For Gradle and ktlint: the first Java that works, or else JAVA_HOME as it is
+    vars: &java
+      FOUND_JAVA_HOME:
+        sh: |
+          for home in "$JAVA_HOME" "$(/usr/libexec/java_home 2>/dev/null)" \
+            /opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home \
+            "/Applications/Android Studio.app/Contents/jbr/Contents/Home"; do
+            if [ -n "$home" ] && "$home/bin/java" -version >/dev/null 2>&1; then
+              echo "$home"
+              exit
+            fi
+          done
+          echo "$JAVA_HOME"
     cmds:
-      - pnpm expo run:android {{.CLI_ARGS}}
+      - JAVA_HOME="{{.FOUND_JAVA_HOME}}" pnpm expo run:android {{.CLI_ARGS}}
 
   android:device:
     desc: Build and run Android app on physical device
     preconditions: *android-variant
-    deps:
-      - generate
-      - build:plugin
+    deps: *android-deps
+    vars: *java
     cmds:
-      - pnpm expo run:android --device {{.CLI_ARGS}}
+      - JAVA_HOME="{{.FOUND_JAVA_HOME}}" pnpm expo run:android --device {{.CLI_ARGS}}
 
   android:clean:
     desc: Clean rebuild and run Android app
-    deps:
-      - generate
-      - build:plugin
+    deps: *android-deps
+    vars: *java
     cmds:
       - pnpm expo prebuild --clean --platform android
-      - pnpm expo run:android {{.CLI_ARGS}}
+      - JAVA_HOME="{{.FOUND_JAVA_HOME}}" pnpm expo run:android {{.CLI_ARGS}}
 
   android:device:clean:
     desc: Clean rebuild and run Android app on physical device
-    deps:
-      - generate
-      - build:plugin
+    deps: *android-deps
+    vars: *java
     cmds:
       - pnpm expo prebuild --clean --platform android
-      - pnpm expo run:android --device {{.CLI_ARGS}}
+      - JAVA_HOME="{{.FOUND_JAVA_HOME}}" pnpm expo run:android --device {{.CLI_ARGS}}
 
   release:
     desc: Build the real app and upload it to TestFlight (RELEASE_TAG=v1.0.0 task release, or task release -- --dry-run)
@@ -251,23 +252,17 @@ tasks:
   test:kotlin:
     desc: Test the Android alarm rules (no emulator needed)
     dir: packages/expo-alarm/android/core-test
+    vars: *java
     cmds:
-      # Android Studio brings its own Java
-      - |
-        for home in "$JAVA_HOME" "/Applications/Android Studio.app/Contents/jbr/Contents/Home"; do
-          if "$home/bin/java" -version >/dev/null 2>&1; then
-            export JAVA_HOME="$home"
-            break
-          fi
-        done
-        ./gradlew test --console=plain
+      - JAVA_HOME="{{.FOUND_JAVA_HOME}}" ./gradlew test --console=plain
 
   compile:kotlin:
     desc: Compile the Android side of the alarm module (needs android/ from a prebuild)
     dir: android
+    vars: *java
     cmds:
       # Without the cache and daemon, so that CodeQL sees every file being compiled
-      - ./gradlew :expo-alarm:compileDebugKotlin --no-build-cache --no-daemon --console=plain
+      - JAVA_HOME="{{.FOUND_JAVA_HOME}}" ./gradlew :expo-alarm:compileDebugKotlin --no-build-cache --no-daemon --console=plain
 
   compile:swift:
     desc: Compile the iOS alarm rules
@@ -335,10 +330,11 @@ tasks:
     internal: true
     deps:
       - ktlint:download
+    vars: *java
     cmds:
-      # With Java, because ktlint's native builds crash at the start. Android Studio brings its own.
+      # With Java, because ktlint's native builds crash at the start
       - |
-        for java in "$JAVA_HOME/bin/java" java "/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/java"; do
+        for java in "{{.FOUND_JAVA_HOME}}/bin/java" java; do
           if "$java" -version >/dev/null 2>&1; then
             exec "$java" -jar {{.KTLINT}} --log-level=warn {{.ARGS}} {{.KOTLIN_CODE}}
           fi

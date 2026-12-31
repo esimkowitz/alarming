@@ -38,12 +38,8 @@ The app needs a native build, so it does not run in Expo Go.
    pnpm install
    ```
 
-4. If you build for Android and `JAVA_HOME` isn't set, create a `.env.local` file with the path to
-   Android Studio's Java:
-
-   ```bash
-   JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
-   ```
+4. Android needs Java. The tasks find a JDK, Homebrew's `openjdk@17` or Android Studio's own Java. To
+   use another, set `JAVA_HOME` in your shell or in a `.env.local` file.
 
 ## Running on Devices
 

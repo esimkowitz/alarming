@@ -14,6 +14,7 @@ on:
       - 'Taskfile.yaml'
       - 'pnpm-lock.yaml'
       - '.github/workflows/deploy-site.yml'
+      - '.github/actions/setup/**'
   pull_request:
     paths: *paths
   workflow_dispatch:
@@ -42,14 +43,10 @@ jobs:
           - site:test
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup
         with:
-          node-version: 24
-          cache: pnpm
-      - uses: go-task/setup-task@v2
-      # Only the site's dependencies, not the app's
-      - run: pnpm install --frozen-lockfile --filter alarming-site
+          # Only the site's dependencies, not the app's
+          filter: alarming-site
       - run: task ${{ matrix.task }}
 
   deploy:
@@ -58,14 +55,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup
         with:
-          node-version: 24
-          cache: pnpm
-      - uses: go-task/setup-task@v2
-      # Only the site's dependencies, not the app's
-      - run: pnpm install --frozen-lockfile --filter alarming-site
+          # Only the site's dependencies, not the app's
+          filter: alarming-site
       - run: task site:deploy -- --dry-run
       - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: task site:deploy

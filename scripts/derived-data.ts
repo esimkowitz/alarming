@@ -3,8 +3,23 @@
  * opened from. Removing a worktree leaves its folder behind, at several GB.
  */
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { basename, join } from 'node:path';
+
+/** Removes what `findOrphans` finds, or with `dryRun` only says so */
+export function removeOrphans(dryRun: boolean) {
+  for (const folder of findOrphans(join(homedir(), 'Library/Developer/Xcode/DerivedData'))) {
+    console.log(`${dryRun ? 'Would remove' : 'Removing'} ${basename(folder)}`);
+    if (dryRun) continue;
+    try {
+      rmSync(folder, { recursive: true, force: true });
+    } catch (error) {
+      // It runs before a build, which must not fail over an old folder
+      console.warn(`Could not remove ${folder}: ${error}`);
+    }
+  }
+}
 
 /** The build folders of this app's checkouts that are gone */
 export function findOrphans(derivedData: string): string[] {
