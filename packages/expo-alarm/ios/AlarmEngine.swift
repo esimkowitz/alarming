@@ -761,17 +761,7 @@ final class AlarmEngine {
             tintColor: Self.red)
         let alertSound: AlertConfiguration.AlertSound = sounds.playableName(sound).map { .named($0) } ?? .default
 
-        var configuration: AlarmManager.AlarmConfiguration<AlarmDetails>
-        switch time {
-        case .at(let schedule):
-            configuration = .alarm(
-                schedule: schedule, attributes: attributes, stopIntent: stop, secondaryIntent: secondIntent,
-                sound: alertSound)
-        case .countdown(let date):
-            configuration = .timer(
-                duration: max(1, date.timeIntervalSinceNow), attributes: attributes, stopIntent: stop,
-                secondaryIntent: secondIntent, sound: alertSound)
-        }
+        let configuration: AlarmManager.AlarmConfiguration<AlarmDetails>
         // Tells Siri which alarm this is
         if #available(iOS 27.0, *), test?.id != id {
             let entity = EntityIdentifier(for: ClockAlarmEntity.self, identifier: plan.id)
@@ -784,6 +774,17 @@ final class AlarmEngine {
                 configuration = .timer(
                     duration: max(1, date.timeIntervalSinceNow), attributes: attributes,
                     appEntityIdentifier: entity, stopIntent: stop, secondaryIntent: secondIntent, sound: alertSound)
+            }
+        } else {
+            switch time {
+            case .at(let schedule):
+                configuration = .alarm(
+                    schedule: schedule, attributes: attributes, stopIntent: stop, secondaryIntent: secondIntent,
+                    sound: alertSound)
+            case .countdown(let date):
+                configuration = .timer(
+                    duration: max(1, date.timeIntervalSinceNow), attributes: attributes, stopIntent: stop,
+                    secondaryIntent: secondIntent, sound: alertSound)
             }
         }
         _ = try await manager.schedule(id: id, configuration: configuration)
