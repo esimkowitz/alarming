@@ -73,6 +73,9 @@ data class AlarmRecord(
         }
 }
 
+/** Of several ringing alarms, the one that rang first. Null if none rings. */
+internal fun List<AlarmRecord>.firstRinging(): AlarmRecord? = filter { it.isRinging }.minByOrNull { it.ringingSince!! }
+
 /**
  * What an alarm can have set in Android. There is one of each per alarm, so setting it again replaces
  * the earlier one.

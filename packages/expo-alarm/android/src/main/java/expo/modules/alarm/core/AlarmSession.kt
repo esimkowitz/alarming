@@ -30,28 +30,27 @@ data class AlarmSession(
 
 /** Of several alarms, the one that rang first comes first. The others follow once it is answered. */
 fun sessionOf(records: List<AlarmRecord>): AlarmSession? {
-    val record = records.filter { it.isRinging }.minByOrNull { it.ringingSince!! }
+    val record = records.firstRinging()
         ?: records.find { it.needsAnswer }
         ?: records.find { it.phase == AlarmPhase.CHECK }
         ?: return null
-    val session = AlarmSession(
+    val phase = when {
+        record.phase == AlarmPhase.ASKING -> AlarmSession.Phase.CHECK
+
+        record.phase == AlarmPhase.CHECK ->
+            if (record.isRinging) AlarmSession.Phase.CHECK else AlarmSession.Phase.WAITING
+
+        record.isRinging -> AlarmSession.Phase.RINGING
+
+        else -> AlarmSession.Phase.CHALLENGE
+    }
+    return AlarmSession(
         alarmId = record.plan.id,
-        phase = when {
-            record.phase == AlarmPhase.ASKING -> AlarmSession.Phase.CHECK
-
-            record.phase == AlarmPhase.CHECK ->
-                if (record.isRinging) AlarmSession.Phase.CHECK else AlarmSession.Phase.WAITING
-
-            record.isRinging -> AlarmSession.Phase.RINGING
-
-            else -> AlarmSession.Phase.CHALLENGE
-        },
+        phase = phase,
         snoozesLeft = record.snoozesLeft,
         challengesDone = if (record.isChecking) 0 else record.challengesDone,
         deadline = record.followUpAt,
+        soundInChallenge = phase == AlarmSession.Phase.CHALLENGE && record.soundsInChallenge,
         asksForChallenge = !record.isChecking && record.challengeCount > 0
-    )
-    return session.copy(
-        soundInChallenge = session.phase == AlarmSession.Phase.CHALLENGE && record.soundsInChallenge
     )
 }
