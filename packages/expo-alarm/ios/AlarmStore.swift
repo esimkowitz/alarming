@@ -17,12 +17,11 @@ struct AlarmStore {
     }
 
     func load() -> [AlarmRecord] {
-        guard let data = defaults.data(forKey: Self.key) else { return [] }
-        return (try? JSONDecoder().decode([AlarmRecord].self, from: data)) ?? []
+        value(Self.key) ?? []
     }
 
     func save(_ records: [AlarmRecord]) {
-        defaults.set(try? JSONEncoder().encode(records), forKey: Self.key)
+        set(records, Self.key)
     }
 
     var book: AlarmBook {
@@ -62,9 +61,7 @@ struct AlarmStore {
     }
 
     var log: [WakeEvent] {
-        get {
-            defaults.data(forKey: Self.logKey).flatMap { try? JSONDecoder().decode([WakeEvent].self, from: $0) } ?? []
-        }
-        nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Self.logKey) }
+        get { value(Self.logKey) ?? [] }
+        nonmutating set { set(newValue, Self.logKey) }
     }
 }
