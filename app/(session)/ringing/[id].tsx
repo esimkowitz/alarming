@@ -11,7 +11,7 @@ import { WakeLayout } from '@/components/WakeLayout';
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
 import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
-import { useAlarmsStore } from '@/lib/stores/alarms';
+import { useAlarm } from '@/lib/stores/alarms';
 import { nameOf } from '@/lib/types';
 import { formatTime, splitTime } from '@/lib/utils/time';
 
@@ -21,7 +21,7 @@ export default function RingingScreen() {
   const { wake } = Colors[useColorScheme()];
   const now = useNow();
 
-  const alarm = useAlarmsStore((state) => state.alarms.find((a) => a.id === id));
+  const alarm = useAlarm(id);
   const session = useActiveAlarmStore((state) => state.session);
   const snoozesLeft = session?.snoozesLeft ?? 0;
 

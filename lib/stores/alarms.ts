@@ -170,3 +170,7 @@ export const useAlarmsStore = create<AlarmsState>((set, get) => ({
     );
   },
 }));
+
+/** The alarm with this ID, if there is one */
+export const useAlarm = (id: string) =>
+  useAlarmsStore((state) => state.alarms.find((alarm) => alarm.id === id));

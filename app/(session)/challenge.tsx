@@ -6,12 +6,12 @@ import { ChallengeFrame } from '@/components/ChallengeFrame';
 import { useChallengeRun } from '@/components/challenges/useChallengeRun';
 import { challengesFor } from '@/lib/challenges/choose';
 import { answerBy, useActiveAlarmStore } from '@/lib/stores/activeAlarm';
-import { useAlarmsStore } from '@/lib/stores/alarms';
+import { useAlarm } from '@/lib/stores/alarms';
 
 /** Runs an alarm's challenges one after the other. There is no way back: they must be finished. */
 export default function ChallengeScreen() {
   const { alarmId } = useLocalSearchParams<{ alarmId: string }>();
-  const alarm = useAlarmsStore((state) => state.alarms.find(({ id }) => id === alarmId));
+  const alarm = useAlarm(alarmId);
   const challenges = alarm && challengesFor(alarm);
   const session = useActiveAlarmStore((state) => state.session);
 
