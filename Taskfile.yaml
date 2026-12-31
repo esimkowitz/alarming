@@ -102,7 +102,7 @@ tasks:
     preconditions: &ios-variant
       - sh: '! ls ios/*.xcodeproj >/dev/null 2>&1 || grep -q "app.alarming.dev" ios/*.xcodeproj/project.pbxproj'
         msg: The ios folder would replace the real app. Run the same task with :clean once.
-    deps:
+    deps: &ios-deps
       - generate
       - build:plugin
       - clean:derived
@@ -112,29 +112,20 @@ tasks:
   ios:device:
     desc: Build and run iOS app on physical device
     preconditions: *ios-variant
-    deps:
-      - generate
-      - build:plugin
-      - clean:derived
+    deps: *ios-deps
     cmds:
       - pnpm expo run:ios --device {{.CLI_ARGS}}
 
   ios:clean:
     desc: Clean rebuild and run iOS app
-    deps:
-      - generate
-      - build:plugin
-      - clean:derived
+    deps: *ios-deps
     cmds:
       - pnpm expo prebuild --clean --platform ios
       - pnpm expo run:ios {{.CLI_ARGS}}
 
   ios:device:clean:
     desc: Clean rebuild and run iOS app on physical device
-    deps:
-      - generate
-      - build:plugin
-      - clean:derived
+    deps: *ios-deps
     cmds:
       - pnpm expo prebuild --clean --platform ios
       - pnpm expo run:ios --device {{.CLI_ARGS}}
@@ -144,7 +135,7 @@ tasks:
     preconditions: &android-variant
       - sh: '[ ! -f android/app/build.gradle ] || grep -q "app.alarming.dev" android/app/build.gradle'
         msg: The android folder would replace the real app. Run the same task with :clean once.
-    deps:
+    deps: &android-deps
       - generate
       - build:plugin
     # For Gradle and ktlint: the first Java that works, or else JAVA_HOME as it is
@@ -166,18 +157,14 @@ tasks:
   android:device:
     desc: Build and run Android app on physical device
     preconditions: *android-variant
-    deps:
-      - generate
-      - build:plugin
+    deps: *android-deps
     vars: *java
     cmds:
       - JAVA_HOME="{{.FOUND_JAVA_HOME}}" pnpm expo run:android --device {{.CLI_ARGS}}
 
   android:clean:
     desc: Clean rebuild and run Android app
-    deps:
-      - generate
-      - build:plugin
+    deps: *android-deps
     vars: *java
     cmds:
       - pnpm expo prebuild --clean --platform android
@@ -185,9 +172,7 @@ tasks:
 
   android:device:clean:
     desc: Clean rebuild and run Android app on physical device
-    deps:
-      - generate
-      - build:plugin
+    deps: *android-deps
     vars: *java
     cmds:
       - pnpm expo prebuild --clean --platform android
