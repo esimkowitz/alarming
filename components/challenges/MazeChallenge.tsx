@@ -62,7 +62,7 @@ function Board({ challenge, done, total, onStep, onFallback }: ChallengeProps) {
   const { wake } = Colors[useColorScheme()];
   const now = useNow();
   const { columns, rows } = MAZE_SIZES[challenge.level];
-  const [maze] = useState(() => createMaze(columns, rows, Math.floor(Math.random() * 2 ** 32)));
+  const [maze] = useState(() => createMaze(columns, rows));
   const [solution] = useState(() => findPath(maze, 0, columns * rows - 1));
   const goal = columns * rows - 1;
 

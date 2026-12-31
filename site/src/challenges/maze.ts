@@ -45,7 +45,7 @@ export function mazeChallenge(): Screen {
     total: MAZE_STEPS,
     heading: 'Find the way out',
     start() {
-      maze = createMaze(columns, rows, Math.floor(Math.random() * 2 ** 32));
+      maze = createMaze(columns, rows);
       solution = findPath(maze, 0, GOAL);
       at = 0;
       glides = [];

@@ -26,6 +26,8 @@ export const GRIDS: Record<ChallengeLevel, { columns: number; rows: number }> = 
 
 export const pairsFor = (level: ChallengeLevel) => (GRIDS[level].columns * GRIDS[level].rows) / 2;
 
+export const headline = (isDone: boolean) => (isDone ? 'All found' : 'Find the pairs');
+
 function shuffle<T>(items: readonly T[]): T[] {
   const shuffled = [...items];
   for (let last = shuffled.length - 1; last > 0; last--) {

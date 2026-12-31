@@ -9,6 +9,7 @@ import {
   createDeck,
   flipCard,
   GRIDS,
+  headline,
   LOOK_MS,
   NEW_GAME,
   type MemoryGame,
@@ -72,7 +73,7 @@ export function MemoryChallenge({ challenge, done, total, onStep, onMistake }: C
   return (
     <View style={styles.memory}>
       <DoubleVision size={isWide ? 34 : 44} blur={8 * (1 - done / total)} color={wake.text}>
-        {done === total ? 'All found' : 'Find the pairs'}
+        {headline(done === total)}
       </DoubleVision>
       <View style={[styles.board, { maxWidth }]}>
         {Array.from({ length: rows }, (_, row) => (

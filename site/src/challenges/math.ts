@@ -2,6 +2,7 @@ import {
   createSums,
   encourage,
   MAX_DIGITS,
+  NOT_QUITE,
   type Sum,
   SUMS_PER_CHALLENGE,
 } from '../../../lib/challenges/math';
@@ -37,7 +38,7 @@ export function mathChallenge(): Screen {
       screen.step();
       show();
     } else {
-      show('Not quite. Have another look.');
+      show(NOT_QUITE);
       screen.shake(screen.part('answer'));
     }
   }

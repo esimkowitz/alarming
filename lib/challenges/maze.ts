@@ -43,7 +43,11 @@ function neighbors({ columns, rows }: Pick<Maze, 'columns' | 'rows'>, cell: numb
  * Digs passages from cell to cell, backing up at dead ends, until all are reached. So there is
  * exactly one way between any two cells.
  */
-export function createMaze(columns: number, rows: number, seed: number): Maze {
+export function createMaze(
+  columns: number,
+  rows: number,
+  seed = Math.floor(Math.random() * 2 ** 32)
+): Maze {
   const random = randomFrom(seed);
   const maze: Maze = { columns, rows, open: new Array<number>(columns * rows).fill(0) };
   const path = [0];

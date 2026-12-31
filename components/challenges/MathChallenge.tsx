@@ -4,7 +4,7 @@ import Animated from 'react-native-reanimated';
 
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
-import { createSums, encourage, MAX_DIGITS } from '@/lib/challenges/math';
+import { createSums, encourage, MAX_DIGITS, NOT_QUITE } from '@/lib/challenges/math';
 import { useChallengeWidth } from '../ChallengeFrame';
 import { DoubleVision } from '../DoubleVision';
 import { wrong } from '../tap';
@@ -78,7 +78,7 @@ export function MathChallenge({ challenge, done, total, onStep, onMistake }: Cha
           </Text>
         </Animated.View>
         <Text style={[styles.hint, { color: wake.text }]} maxFontSizeMultiplier={1.4}>
-          {isWrong ? 'Not quite. Have another look.' : encourage(done, total)}
+          {isWrong ? NOT_QUITE : encourage(done, total)}
         </Text>
       </View>
       <View style={{ width }}>
