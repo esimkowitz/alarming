@@ -265,7 +265,8 @@ final class AlarmEngine {
     /// Changing anything, or switching off, is refused while the alarm's morning is under way.
     func change(_ id: String, _ change: AlarmChange) async throws -> ChangeOutcome {
         guard let entry = entry(id) else { return .unknown }
-        let changed = entry.changed(change, snoozesIfAllowed: max(1, store.template?.maxSnoozes ?? 3))
+        let snoozes = max(1, store.template?.maxSnoozes ?? AlarmPlan.usualSnoozes)
+        let changed = entry.changed(change, snoozesIfAllowed: snoozes)
         // Only the switch: what the switch in Control Center does
         if changed.plan == entry.plan {
             guard let isOn = change.isOn else { return .done(entry) }
