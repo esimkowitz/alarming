@@ -677,7 +677,7 @@ final class AlarmEngine {
             switch effect {
             case .scheduleMain(let id, let plan, let button, let sound):
                 let time = Alarm.Schedule.Relative.Time(hour: plan.hour, minute: plan.minute)
-                let days = plan.repeatDays.compactMap { Self.weekdays.indices.contains($0) ? Self.weekdays[$0] : nil }
+                let days = Locale.Weekday.days(plan.repeatDays)
                 let schedule = Alarm.Schedule.Relative(time: time, repeats: days.isEmpty ? .never : .weekly(days))
                 try await self.schedule(id, .at(.relative(schedule)), plan, ring: .main, button, sound)
             case .scheduleFollowUp(let followUp, let plan, let button, let sound):
@@ -706,10 +706,6 @@ final class AlarmEngine {
     /// The red of the app icon
     static let red = Color(red: 0.933, green: 0.267, blue: 0.220)
 
-    private static let weekdays: [Locale.Weekday] = [
-        .sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday,
-    ]
-
     private static func schedule(_ backup: Backup, repeats: Bool) -> Alarm.Schedule {
         guard backup.followsLocalTime else { return .fixed(backup.at) }
         let parts = Calendar.current.dateComponents([.hour, .minute, .weekday], from: backup.at)
@@ -718,7 +714,7 @@ final class AlarmEngine {
         return .relative(
             .init(
                 time: .init(hour: parts.hour ?? 0, minute: parts.minute ?? 0),
-                repeats: repeats ? .weekly([weekdays[(parts.weekday ?? 1) - 1]]) : .never))
+                repeats: repeats ? .weekly([Locale.Weekday.sundayFirst[(parts.weekday ?? 1) - 1]]) : .never))
     }
 
     /// When to ring. Counting down to it shows a Live Activity, drawn by the widget extension.
