@@ -1,15 +1,18 @@
-import { unlockPhone } from 'expo-alarm';
 import { useIsFocused, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import NfcManager from 'react-native-nfc-manager';
 
 import { BigButton } from '@/components/BigButton';
 import { right, wrong } from '@/components/tap';
 import { TagWaves } from '@/components/TagWaves';
 import { useColorScheme } from '@/components/useColorScheme';
 import { usePageLayout } from '@/components/usePageLayout';
-import { useTagReader } from '@/components/useTagReader';
+import {
+  LOCKED_ADVICE,
+  openNfcSettings,
+  unlockToRead,
+  useTagReader,
+} from '@/components/useTagReader';
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
 import { problemWithNewTag } from '@/lib/codes/tags';
@@ -38,7 +41,7 @@ export default function NewTagScreen() {
 
   const advice = {
     missing: 'This phone can’t read tags. Use a code instead, which only needs the camera.',
-    locked: 'A locked phone can’t read tags, so unlock it first.',
+    locked: LOCKED_ADVICE,
     off: 'NFC is off, so your phone can’t read tags yet.',
     reading: 'Any NFC sticker or card will do. Put it somewhere it can stay.',
   };
@@ -63,18 +66,8 @@ export default function NewTagScreen() {
   );
   const action = (
     <>
-      {state === 'off' && (
-        <BigButton
-          title="Turn on NFC"
-          onPress={() => void NfcManager.goToNfcSetting().catch(console.error)}
-        />
-      )}
-      {state === 'locked' && (
-        <BigButton
-          title="Unlock the phone"
-          onPress={() => void unlockPhone().catch(console.error)}
-        />
-      )}
+      {state === 'off' && <BigButton title="Turn on NFC" onPress={() => void openNfcSettings()} />}
+      {state === 'locked' && <BigButton title="Unlock the phone" onPress={unlockToRead} />}
     </>
   );
 
