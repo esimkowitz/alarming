@@ -45,7 +45,7 @@ final class MediaVolume {
         lift()
     }
 
-    /// Safe to call at any time.
+    /// The sound has stopped. Leaves the volume as it is if this never turned it up.
     func restore() {
         isWanted = false
         lower()
