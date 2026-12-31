@@ -10,7 +10,7 @@ what their license is.
 ## Prerequisites
 
 - **Node.js** 24 or later
-- **pnpm** 10+ (installed via Corepack)
+- **pnpm**, in the version that `package.json` names (Corepack installs it)
 - **Xcode** 27+ (for iOS development, macOS only)
 - **Android Studio** with Android SDK (for Android development)
 - **[Task](https://taskfile.dev)** to run project commands
@@ -22,7 +22,7 @@ The app needs a native build, so it does not run in Expo Go.
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/your-username/alarming.git
+   git clone https://github.com/esimkowitz/alarming.git
    cd alarming
    ```
 
@@ -84,8 +84,8 @@ next to the real Alarming and shares nothing with it, so testing never touches y
 Only `task release` builds the real one. [app.config.ts](app.config.ts) makes the difference;
 [app.json](app.json) describes the real app.
 
-If a task says the `ios` or `android` folder would replace the real app, the folder is from before
-this split. Run the same task with `:clean` once.
+If a task says the `ios` or `android` folder would replace the real app, the folder was last generated
+for the real app. Run the same task with `:clean` once.
 
 ## Releasing
 
@@ -172,53 +172,26 @@ task release -- --dry-run
 
 ## Project Structure
 
-- `app/` has the screens, where the path of a file is its route. `app/(session)` has those that are shown
-  because of an alarm.
-- `lib/` has the rules and the data, without React where possible.
-- `packages/expo-alarm/` is the native module that schedules and rings the alarms, in Swift and Kotlin.
-- `targets/widgets/` has the iOS widgets, and `site/` the website.
-
 [CLAUDE.md](CLAUDE.md) describes how each part works.
 
 ## Database
 
 The app uses SQLite via expo-sqlite with Drizzle ORM for type-safe queries.
 
-Schema is defined in [lib/db/schema.ts](lib/db/schema.ts):
-
-- `alarms` — alarm configuration (time, sound, challenge settings, etc.)
-- `scan_targets` — registered QR codes and NFC tags
-- `wake_log` — what each alarm did, for the streak and stats
-- `morning_motion` — what the phone's motion said about a morning (iOS)
-- `settings` — key-value store for app preferences
+The tables are defined in [lib/db/schema.ts](lib/db/schema.ts).
 
 Migrations in `lib/db/migrations` run automatically on app startup. After changing the schema, run
 `task db:migration -- --name <name>` and commit the generated files.
 
 ## State Management
 
-Zustand stores in `lib/stores/` handle all state. Each store syncs with the database:
+The Zustand stores in [`lib/stores/`](lib/stores/) hold the state. Change data through their actions,
+which save it to SQLite where the store is backed by the database.
 
-- **useAlarmsStore** — load, create, update, delete alarms
-- **useTargetsStore** — manage scan targets
-- **useSettingsStore** — app-wide defaults
-- **useActiveAlarmStore** — tracks the currently ringing alarm
+## Adding New Features
 
-## Adding a New Screen
-
-1. Create a new file in `app/` following Expo Router conventions
-2. The file path becomes the route (e.g., `app/foo/bar.tsx` → `/foo/bar`)
-3. Use `Stack.Screen` options in `_layout.tsx` files to configure headers
-
-## Adding a New Challenge Type
-
-1. Add the new type to `ChallengeType` in `lib/types.ts`
-2. Write a component in `components/challenges/` that calls `onStep` each time something is right. The
-   frame around it counts, gives more time and moves on.
-3. Register it in `components/challenges/index.ts` with its number of steps
-4. Offer it in `app/alarm/challenges.tsx`, describe it and its levels in `lib/challenges/info.ts`, name it
-   in `ChallengeTile`, and give it a `ChallengeIcon` and its colors in `Colors.challenges`
-5. Keep its rules in `lib/challenges/`, without React, and test them there
+[CLAUDE.md](CLAUDE.md#adding-new-features) lists the steps for a new screen, challenge type or alarm
+field.
 
 ## Code Style
 
