@@ -86,6 +86,8 @@ Lock Screen buttons must work while the app is closed. In `packages/expo-alarm/i
 - `AlarmIntents.swift` holds the Lock Screen buttons.
 - `ChallengeSound.swift` plays the sound while a challenge is open, since AlarmKit stops at Stop, and on the ringing
   screen, for an alarm that iOS keeps silent. If the alarm does sound, iOS keeps the app from playing too.
+- `MediaVolume.swift` turns the media volume up while the app plays an alarm, by moving Apple's own slider out of sight, as
+  iOS has no API for it. It must never stay up: it goes back as soon as the app is being left. Never with headphones.
 
 An alarm without a challenge asks for easy math once its snoozes are used up. The engine decides that
 (`AlarmRecord.challengeCount`), and `challengesFor` says what to show.
