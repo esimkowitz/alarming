@@ -1,7 +1,7 @@
 import { CHALLENGE_INFO } from '../challenges/info';
 import type { MorningMotion, WakeLogRow } from '../db/schema';
 import type { Challenge, ChallengeLevel, ChallengeResult, ChallengeType } from '../types';
-import { count, WEEKDAYS } from '../utils/time';
+import { count, MINUTE_MS, WEEKDAYS } from '../utils/time';
 import {
   byMorning,
   localTime,
@@ -322,7 +322,7 @@ const TIMES_OF_DAY: Record<TimeOfDay, string> = {
   late: 'from 9 AM on',
 };
 
-const wholeMinutes = (ms: number) => Math.round(ms / 60_000);
+const wholeMinutes = (ms: number) => Math.round(ms / MINUTE_MS);
 
 /** Null if it is not worth mentioning */
 function difference(pair: Pair<unknown> | null): string | null {

@@ -1,10 +1,8 @@
 import type { Alarm } from '../types';
 import { joinNames } from './text';
-import { count, WEEKDAYS } from './time';
+import { count, MINUTE_MS, WEEKDAYS } from './time';
 
 type Schedule = Pick<Alarm, 'hour' | 'minute' | 'repeatDays' | 'enabled'>;
-
-const MINUTE = 60_000;
 
 /** When an alarm rings next, as if it were on. */
 export function nextRing({ hour, minute, repeatDays }: Schedule, now: Date): Date {
@@ -43,7 +41,7 @@ export function nextAlarm<T extends Schedule & { id?: string }>(
 
 /** "14 hours 20 min". Leaves out what does not matter that far ahead. */
 export function describeWait(ms: number): string {
-  const minutes = Math.floor(ms / MINUTE);
+  const minutes = Math.floor(ms / MINUTE_MS);
   if (minutes < 1) return 'less than a minute';
   const hours = Math.floor(minutes / 60);
   const days = Math.floor(hours / 24);
@@ -77,7 +75,7 @@ export function describeDay(at: Date, now: Date): string {
   // Counted at noon, as a day can have 23 or 25 hours
   const noon = (date: Date) =>
     new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12).getTime();
-  const days = Math.round((noon(at) - noon(now)) / (24 * 60 * MINUTE));
+  const days = Math.round((noon(at) - noon(now)) / (24 * 60 * MINUTE_MS));
   if (days === 0) return 'today';
   if (days === 1) return 'tomorrow';
   const name = WEEKDAYS[at.getDay()];

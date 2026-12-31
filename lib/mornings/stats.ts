@@ -1,4 +1,5 @@
 import type { WakeLogRow } from '../db/schema';
+import { MINUTE_MS } from '../utils/time';
 
 export interface Morning {
   id: string;
@@ -28,7 +29,7 @@ export const dateKey = (year: number, month: number, day: number): DateKey =>
 
 /** What a clock showed at that moment, where the alarm rang. */
 export function localTime(at: number, utcOffsetMinutes: number) {
-  const date = new Date(at + utcOffsetMinutes * 60_000);
+  const date = new Date(at + utcOffsetMinutes * MINUTE_MS);
   return {
     day: dateKey(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
     minutes: date.getUTCHours() * 60 + date.getUTCMinutes(),

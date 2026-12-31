@@ -10,9 +10,8 @@ import { randomUUID } from 'expo-crypto';
 import { db, schema } from '../db';
 import { type Alarm, nameOf, NEW_ALARM, newAlarm, parseAlarm, serializeAlarm } from '../types';
 import { applyAlarm, syncAlarms } from '../scheduling';
+import { DAY_MS } from '../utils/time';
 import { useSettingsStore } from './settings';
-
-const DAY_MS = 86_400_000;
 
 /** When to erase an alarm that is deleted now from the history. */
 export const forgetTime = () => Date.now() + 30 * DAY_MS;

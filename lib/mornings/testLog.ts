@@ -1,4 +1,5 @@
 import type { WakeLogRow } from '../db/schema';
+import { MINUTE_MS } from '../utils/time';
 
 type Extra = Partial<Pick<WakeLogRow, 'challenge' | 'fallback' | 'mistakes'>>;
 /** '7:04 up', or '7:04:30 up' */
@@ -22,7 +23,7 @@ export function morning(
       alarmId,
       alarmLabel: 'Work',
       kind: kind as WakeLogRow['kind'],
-      at: Date.UTC(2026, 11, date, hour, minute, second) - utcOffsetMinutes * 60_000,
+      at: Date.UTC(2026, 11, date, hour, minute, second) - utcOffsetMinutes * MINUTE_MS,
       utcOffsetMinutes,
       challenge: null,
       fallback: null,

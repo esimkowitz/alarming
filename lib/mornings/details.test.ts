@@ -10,9 +10,8 @@ import {
   timeToGetUp,
   toDetails,
 } from './details';
+import { MINUTE_MS as MINUTE } from '../utils/time';
 import { morning } from './testLog';
-
-const MINUTE = 60_000;
 
 const details = (...rows: WakeLogRow[][]) => toDetails(rows.flat());
 

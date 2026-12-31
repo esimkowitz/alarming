@@ -10,10 +10,10 @@ import {
 import { db, initializeDatabase, schema } from '../db';
 import { perAlarm, timeToGetUp } from '../mornings/details';
 import type { ChallengeResult } from '../types';
+import { DAY_MS as DAY, MINUTE_MS as MINUTE } from '../utils/time';
 import { useAlarmsStore } from './alarms';
 import { useMorningsStore } from './mornings';
 
-const DAY = 86_400_000;
 const native = jest.mocked(getWakeLog);
 const store = () => useMorningsStore.getState();
 const rows = () => db.select().from(schema.wakeLog).all();
@@ -170,11 +170,10 @@ test('a deleted alarm leaves its own stats at once, and still counts in the othe
 
   useAlarmsStore.getState().deleteAlarm(id);
   expect(used()).toEqual([]);
-  expect(timeToGetUp(store().mornings)).toBe(4 * 60_000);
+  expect(timeToGetUp(store().mornings)).toBe(4 * MINUTE);
 });
 
 describe('motion', () => {
-  const MINUTE = 60_000;
   const RANG = Date.UTC(2026, 11, 1, 7);
   const UP = RANG + 4 * MINUTE;
   const saved = () => db.select().from(schema.morningMotion).all();
