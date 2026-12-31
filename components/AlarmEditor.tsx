@@ -10,14 +10,7 @@ import { useChallengeChoiceStore } from '@/lib/stores/challengeChoice';
 import { useSettingsStore } from '@/lib/stores/settings';
 import { useSoundChoiceStore } from '@/lib/stores/soundChoice';
 import { useTargetsStore } from '@/lib/stores/targets';
-import {
-  alarmDefaults,
-  nameOf,
-  NEW_ALARM,
-  type Alarm,
-  type AlarmForm,
-  type ChallengeType,
-} from '@/lib/types';
+import { nameOf, newAlarm, type Alarm, type AlarmForm, type ChallengeType } from '@/lib/types';
 import { describeDays } from '@/lib/utils/nextAlarm';
 import { MIN_VOLUME } from '@/lib/utils/volume';
 import { AlarmRows } from './AlarmRows';
@@ -43,7 +36,7 @@ function initialForm(alarm: Alarm | undefined): AlarmForm {
     const { id, enabled, createdAt, updatedAt, ...form } = alarm;
     return { ...form, volume: Math.max(MIN_VOLUME, form.volume) };
   }
-  return { ...NEW_ALARM, ...alarmDefaults(useSettingsStore.getState().settings) };
+  return newAlarm(useSettingsStore.getState().settings);
 }
 
 export function AlarmEditor({ alarmId }: AlarmEditorProps) {

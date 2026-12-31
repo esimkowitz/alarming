@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { eq, inArray } from 'drizzle-orm';
 import { randomUUID } from 'expo-crypto';
 import { db, schema } from '../db';
-import { type Alarm, alarmDefaults, nameOf, NEW_ALARM, parseAlarm, serializeAlarm } from '../types';
+import { type Alarm, nameOf, NEW_ALARM, newAlarm, parseAlarm, serializeAlarm } from '../types';
 import { applyAlarm, cancelAlarm } from '../scheduling';
 import { useSettingsStore } from './settings';
 
@@ -49,8 +49,7 @@ function saveOutside(change: OutsideChange): void {
   const alarm: Alarm = row
     ? parseAlarm(row)
     : {
-        ...NEW_ALARM,
-        ...alarmDefaults(useSettingsStore.getState().settings),
+        ...newAlarm(useSettingsStore.getState().settings),
         id,
         enabled,
         createdAt: now,
