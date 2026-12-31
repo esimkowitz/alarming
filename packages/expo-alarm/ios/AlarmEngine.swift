@@ -118,11 +118,11 @@ final class AlarmEngine {
 
     /// With the app open, an alarm that waits for an answer needs none. Leaving it unanswered sets its next
     /// ring, which brings them back.
-    private func publishNotices() {
+    private func publishNotices(ringing: Set<UUID>? = nil) {
+        let ringing = ringing ?? ringingIDs
         let isOpen = UIApplication.shared.applicationState == .active
-        let waiting = records.filter { !isOpen || !($0.needsAnswer || isRinging($0)) }
-        let ringing = (try? manager.alarms)?.filter { $0.state == .alerting }.map(\.id) ?? []
-        notices.set(rules.notices(waiting), ringing: isOpen ? [] : Set(ringing))
+        let waiting = records.filter { !isOpen || !($0.needsAnswer || isRinging($0, among: ringing)) }
+        notices.set(rules.notices(waiting), ringing: isOpen ? [] : ringing)
     }
 
     // MARK: - Alarms
@@ -481,12 +481,14 @@ final class AlarmEngine {
 
     // MARK: - Session
 
-    var session: AlarmSession? {
-        for record in records where isRinging(record) {
-            if record.isChecking, currentRing(record) == .followUp {
+    var session: AlarmSession? { session(ringing: ringingIDs) }
+
+    private func session(ringing: Set<UUID>) -> AlarmSession? {
+        for record in records where isRinging(record, among: ringing) {
+            let ring = currentRing(record, among: ringing)
+            if record.isChecking, ring == .followUp {
                 return AlarmSession(alarmId: record.plan.id, phase: .check, snoozesLeft: 0)
             }
-            let ring = currentRing(record)
             let used = ring == .main ? 0 : record.snoozesUsed
             let canSnooze = ring == .main || record.phase != .challenge
             return AlarmSession(
@@ -507,9 +509,9 @@ final class AlarmEngine {
     }
 
     /// Plays what the app itself should be playing now, if anything.
-    private func playSound() {
+    private func playSound(ringing: Set<UUID>) {
         guard UIApplication.shared.applicationState != .background else { return challengeSound.play(nil) }
-        if let record = records.first(where: isRinging) {
+        if let record = records.first(where: { isRinging($0, among: ringing) }) {
             challengeSound.play(sounds.playableURL(record.plan.steadySound), after: 1.5)
         } else if let record = records.first(where: \.needsAnswer), record.soundsInChallenge {
             challengeSound.play(sounds.playableURL(record.plan.steadySound))
@@ -519,13 +521,15 @@ final class AlarmEngine {
     }
 
     private func publishSession() {
-        playSound()
-        clearStuckActivity()
-        let session = session
+        // Read once, as each read asks AlarmKit for its whole list
+        let ringing = ringingIDs
+        playSound(ringing: ringing)
+        clearStuckActivity(ringing: ringing)
+        let session = self.session(ringing: ringing)
         guard session != lastSession else { return }
         lastSession = session
         // It may ring with the app open
-        publishNotices()
+        publishNotices(ringing: ringing)
         onSessionChange?(session)
     }
 
@@ -536,13 +540,13 @@ final class AlarmEngine {
         lastRingEnded = .now
     }
 
-    private func clearStuckActivity() {
+    private func clearStuckActivity(ringing: Set<UUID>) {
         stuckActivity.show(countdown)
-        guard UIApplication.shared.applicationState == .active, mayClearStuckActivity else { return }
+        guard UIApplication.shared.applicationState == .active, mayClearStuckActivity(ringing: ringing) else { return }
         stuckActivity.clear(from: lastRingEnded + 2) { [weak self] in
             self?.countdown
         } ifAllowed: { [weak self] in
-            self?.mayClearStuckActivity ?? false
+            self.map { $0.mayClearStuckActivity(ringing: $0.ringingIDs) } ?? false
         } resetCountdowns: { [weak self] in
             await self?.resetCountdowns()
         } onRing: { [weak self] in
@@ -552,10 +556,11 @@ final class AlarmEngine {
         }
     }
 
-    private var mayClearStuckActivity: Bool {
+    private func mayClearStuckActivity(ringing: Set<UUID>) -> Bool {
         store.stuckActivityTries > 0 && hasDynamicIsland
             && authorization == .authorized && ActivityAuthorizationInfo().areActivitiesEnabled
-            && !isTesting && !records.contains(where: isRinging) && rules.canRingSilently(records)
+            && !isTesting && !records.contains(where: { isRinging($0, among: ringing) })
+            && rules.canRingSilently(records)
     }
 
     /// The next one, as the Live Activity of its alarm shows it.
@@ -595,18 +600,25 @@ final class AlarmEngine {
         }
     }
 
-    private func isRinging(_ id: UUID?) -> Bool {
-        guard let id, let alarms = try? manager.alarms else { return false }
-        return alarms.contains { $0.id == id && $0.state == .alerting }
+    /// The alarms that ring at this moment.
+    private var ringingIDs: Set<UUID> {
+        Set(((try? manager.alarms) ?? []).filter { $0.state == .alerting }.map(\.id))
     }
 
-    private func isRinging(_ record: AlarmRecord) -> Bool {
-        isRinging(record.mainID) || isRinging(record.followUp?.id) || record.backups.contains { isRinging($0.id) }
+    private func isRinging(_ id: UUID) -> Bool { ringingIDs.contains(id) }
+
+    private func isRinging(_ record: AlarmRecord) -> Bool { isRinging(record, among: ringingIDs) }
+
+    private func isRinging(_ record: AlarmRecord, among ringing: Set<UUID>) -> Bool {
+        ringing.contains(record.mainID) || record.followUp.map { ringing.contains($0.id) } == true
+            || record.backups.contains { ringing.contains($0.id) }
     }
 
-    private func currentRing(_ record: AlarmRecord) -> Ring {
-        if let backup = record.backups.first(where: { isRinging($0.id) }) { return backup.ring }
-        return isRinging(record.mainID) ? .main : .followUp
+    private func currentRing(_ record: AlarmRecord) -> Ring { currentRing(record, among: ringingIDs) }
+
+    private func currentRing(_ record: AlarmRecord, among ringing: Set<UUID>) -> Ring {
+        if let backup = record.backups.first(where: { ringing.contains($0.id) }) { return backup.ring }
+        return ringing.contains(record.mainID) ? .main : .followUp
     }
 
     // MARK: - Log
