@@ -87,23 +87,31 @@ export function toDays(mornings: Morning[]): Map<DateKey, Day> {
   return days;
 }
 
-/** In days on which someone got up for an alarm. Days with none are not counted, nor held against them. */
-export function streaks(days: Map<DateKey, Day>): { current: number; longest: number } {
+/** The days, earliest first */
+export const sortedDays = (days: Map<DateKey, unknown>): DateKey[] => [...days.keys()].sort();
+
+/** How many are true in a row at the end, and at the most. */
+export function runs(days: boolean[]): { current: number; longest: number } {
   let current = 0;
   let longest = 0;
-  for (const key of [...days.keys()].sort()) {
-    const { outcome } = days.get(key)!;
-    if (outcome === 'open') continue;
-    current = outcome === 'up' ? current + 1 : 0;
+  for (const isGood of days) {
+    current = isGood ? current + 1 : 0;
     longest = Math.max(longest, current);
   }
   return { current, longest };
 }
 
+/** In days on which someone got up for an alarm. Days with none are not counted, nor held against them. */
+export function streaks(days: Map<DateKey, Day>): { current: number; longest: number } {
+  const over = sortedDays(days)
+    .map((key) => days.get(key)!.outcome)
+    .filter((outcome) => outcome !== 'open');
+  return runs(over.map((outcome) => outcome === 'up'));
+}
+
 /** The streak as a widget gets it, which adds the mornings that the app has not seen yet. */
 export function widgetStreak(days: Map<DateKey, Day>) {
-  const day = [...days.keys()]
-    .sort()
+  const day = sortedDays(days)
     .reverse()
     .find((key) => days.get(key)!.outcome !== 'open');
   return { ...streaks(days), day: day ?? null, dayUp: !!day && days.get(day)!.outcome === 'up' };
@@ -115,8 +123,7 @@ export const median = (values: number[]): number | null =>
 
 /** The middle of the last 30 times, in minutes after midnight. */
 export function usualTime(days: Map<DateKey, Day>): number | null {
-  const times = [...days.keys()]
-    .sort()
+  const times = sortedDays(days)
     .flatMap((key) => days.get(key)!.upAt ?? [])
     .slice(-30);
   return median(times);
