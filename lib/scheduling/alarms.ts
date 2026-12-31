@@ -180,7 +180,24 @@ export async function cancelAlarm(alarmId: string): Promise<void> {
  *
  * @returns The IDs of one-time alarms that are done and should be switched off.
  */
-export async function syncAlarms(alarms: Alarm[]): Promise<string[]> {
+export function syncAlarms(alarms: Alarm[]): Promise<string[]> {
+  const sync: Promise<string[]> = send(alarms).finally(() => syncing.delete(sync));
+  syncing.add(sync);
+  return sync;
+}
+
+// Syncs on their way to the system, each with the alarms as they were when it began
+const syncing = new Set<Promise<unknown>>();
+
+/**
+ * Resolves once every sync that has begun has reached the system. Wait for it before confirming what
+ * changed outside the app: the system keeps such a change against any sync until then, and not after.
+ */
+export async function syncsDone(): Promise<void> {
+  await Promise.allSettled(syncing);
+}
+
+async function send(alarms: Alarm[]): Promise<string[]> {
   const enabled = alarms.filter((alarm) => alarm.enabled);
   // The system's question makes the app active again, which syncs. `applyAlarm` explains a "no".
   const explained = setting > 0;

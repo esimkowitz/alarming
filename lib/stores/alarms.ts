@@ -2,6 +2,7 @@ import { getOutsideChanges, type OutsideChange, outsideChangesSaved } from 'expo
 import { create } from 'zustand';
 import { eq, inArray } from 'drizzle-orm';
 import { randomUUID } from 'expo-crypto';
+import { syncsDone } from '../scheduling/alarms';
 import { db, schema } from '../db';
 import { type Alarm, alarmDefaults, nameOf, NEW_ALARM, parseAlarm, serializeAlarm } from '../types';
 import { applyAlarm, cancelAlarm } from '../scheduling';
@@ -155,6 +156,8 @@ export const useAlarmsStore = create<AlarmsState>((set, get) => ({
 
     changes.forEach(saveOutside);
     get().loadAlarms();
+    // A sync from before this would undo it once the system is told
+    await syncsDone();
     await outsideChangesSaved(
       Object.fromEntries(changes.map(({ id, revision }) => [id, revision]))
     );
