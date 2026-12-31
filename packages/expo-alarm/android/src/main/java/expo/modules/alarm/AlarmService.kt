@@ -71,8 +71,9 @@ class AlarmService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // Android ends the app if this does not follow, even if the alarm was answered meanwhile
-        if (shown == null) startForeground(NOTIFICATION_ID, notification(wanted))
+        // Android ends the app if no startForeground follows, even if the alarm was answered meanwhile.
+        // For an alarm that is still wanted, update() calls it.
+        if (wanted == null) startForeground(NOTIFICATION_ID, notification(null))
         running = this
         update()
         return START_NOT_STICKY
