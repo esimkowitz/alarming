@@ -1,11 +1,6 @@
 import { useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Colors from '@/constants/Colors';
@@ -15,6 +10,7 @@ import { createSums, encourage, MAX_DIGITS } from '@/lib/challenges/math';
 import { DoubleVision } from '../DoubleVision';
 import { wrong } from '../tap';
 import { useColorScheme } from '../useColorScheme';
+import { useShake } from '../useShake';
 import { NumberPad } from './NumberPad';
 import type { ChallengeProps } from './types';
 
@@ -34,8 +30,7 @@ export function MathChallenge({ challenge, done, total, onStep, onMistake }: Cha
   // A second tap on OK, before the next sum is there, must not answer that one too
   const answered = useRef(0);
 
-  const shift = useSharedValue(0);
-  const shake = useAnimatedStyle(() => ({ transform: [{ translateX: shift.get() }] }));
+  const { shakeStyle, shake } = useShake([-12, 10, -7, 4, 0]);
 
   const check = () => {
     if (answer === '' || answered.current !== done) return;
@@ -56,7 +51,7 @@ export function MathChallenge({ challenge, done, total, onStep, onMistake }: Cha
     onMistake();
     wrong();
     AccessibilityInfo.announceForAccessibility(`Not quite. ${sum.spoken}`);
-    shift.set(withSequence(...[-12, 10, -7, 4, 0].map((to) => withTiming(to, { duration: 60 }))));
+    shake();
   };
 
   const isWide = isWideWindow(window);
@@ -78,7 +73,7 @@ export function MathChallenge({ challenge, done, total, onStep, onMistake }: Cha
           {sum.text}
         </DoubleVision>
         <Animated.View
-          style={[styles.answer, { borderBottomColor: wake.text }, shake]}
+          style={[styles.answer, { borderBottomColor: wake.text }, shakeStyle]}
           accessible
           accessibilityLabel="Your answer"
           accessibilityValue={{ text: answer || 'empty' }}
