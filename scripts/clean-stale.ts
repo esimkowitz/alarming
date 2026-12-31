@@ -7,6 +7,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
 import { sep } from 'node:path';
 
+import { removeOrphans } from './derived-data';
 import {
   keepBranch,
   keepWorktree,
@@ -99,8 +100,6 @@ for (const branch of branches) {
 }
 
 // After the worktrees, so that theirs are found too
-spawnSync('pnpm', ['tsx', 'scripts/clean-derived.ts', ...(apply ? [] : ['--dry-run'])], {
-  stdio: 'inherit',
-});
+removeOrphans(!apply);
 
 console.log(kept.length ? `\nKept:\n${kept.map((line) => `  ${line}`).join('\n')}` : '');
