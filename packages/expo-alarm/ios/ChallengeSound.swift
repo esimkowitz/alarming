@@ -22,8 +22,6 @@ final class ChallengeSound {
     private var volumeObservation: NSKeyValueObservation?
 
     init() {
-        // The app may have been quit while it was up
-        volume.restore()
         NotificationCenter.default.addObserver(
             forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
         ) { [weak self] notification in
