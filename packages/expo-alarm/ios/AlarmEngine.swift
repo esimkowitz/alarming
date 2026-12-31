@@ -418,7 +418,7 @@ final class AlarmEngine {
                 // It may have been stopped while the sound was written
                 guard self.test?.id == id else { return }
                 try await self.schedule(
-                    id, .at(.fixed(.now + Self.testDelay)), plan, ring: .main, .none, plan.steadySound)
+                    id, .at(.fixed(.now + Self.soonest)), plan, ring: .main, .none, plan.steadySound)
                 if self.test?.id != id { self.end(id) }
             }
         }
@@ -432,7 +432,7 @@ final class AlarmEngine {
     }
 
     /// iOS may ignore an alarm set for a time that has passed once it gets it.
-    private static let testDelay: TimeInterval = 1
+    static let soonest: TimeInterval = 1
 
     private func end(_ id: UUID) {
         if isRinging(id) { try? manager.stop(id: id) }
