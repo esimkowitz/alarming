@@ -13,7 +13,7 @@ interface FindPageProps {
   color: string;
   nameColor?: string;
   picture: (width: number) => ReactNode;
-  /** The most of the window's height that is as wide as the picture */
+  /** The picture is at most this share of the window's height wide */
   pictureShare: { wide: number; narrow: number };
   /** What to do there */
   advice?: string;
