@@ -3,6 +3,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
+import { tap } from '../tap';
 import { useColorScheme } from '../useColorScheme';
 
 interface NumberPadProps {
@@ -16,7 +17,14 @@ export function NumberPad({ onDigit, onDelete, onDone }: NumberPadProps) {
   const { wake } = Colors[useColorScheme()];
 
   const digit = (value: string) => (
-    <Key key={value} label={value} onPress={() => onDigit(value)}>
+    <Key
+      key={value}
+      label={value}
+      onPress={() => {
+        tap();
+        onDigit(value);
+      }}
+    >
       {value}
     </Key>
   );
@@ -29,7 +37,13 @@ export function NumberPad({ onDigit, onDelete, onDone }: NumberPadProps) {
         </View>
       ))}
       <View style={styles.row}>
-        <Key label="Delete" onPress={onDelete}>
+        <Key
+          label="Delete"
+          onPress={() => {
+            tap();
+            onDelete();
+          }}
+        >
           <Svg width={34} height={26} viewBox="0 0 34 26">
             <Path
               d="M11 3h19a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H11L2 13ZM16 9l8 8M24 9l-8 8"

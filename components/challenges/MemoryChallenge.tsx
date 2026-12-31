@@ -15,6 +15,7 @@ import {
   type Picture,
 } from '@/lib/challenges/memory';
 import { DoubleVision } from '../DoubleVision';
+import { tap } from '../tap';
 import { useColorScheme } from '../useColorScheme';
 import { CardPicture } from './CardPicture';
 import type { ChallengeProps } from './types';
@@ -59,8 +60,12 @@ export function MemoryChallenge({ challenge, done, total, onStep, onMistake }: C
 
     AccessibilityInfo.announceForAccessibility(deck[card]);
     change(next);
-    if (next.found.length > before.found.length) onStep();
-    else if (next.open.length === 2) onMistake();
+    if (next.found.length > before.found.length) {
+      onStep(); // Has a haptic of its own
+      return;
+    }
+    tap();
+    if (next.open.length === 2) onMistake();
   };
 
   // On its side in a wide window, like on an open iPhone Duo
