@@ -26,6 +26,9 @@ class ExpoAlarmModule : Module() {
 
     private val application get() = context.applicationContext as Application
     private val visibility by lazy { Visibility(engine) }
+    private val sendSession = { session: AlarmSession? ->
+        sendEvent("onSessionChange", mapOf("session" to session?.toMap()))
+    }
 
     override fun definition() = ModuleDefinition {
         Name("ExpoAlarm")
@@ -33,16 +36,14 @@ class ExpoAlarmModule : Module() {
         Events("onSessionChange")
 
         OnCreate {
-            engine.onSessionChange = { session ->
-                sendEvent("onSessionChange", mapOf("session" to session?.toMap()))
-            }
+            engine.onSessionChange.set(sendSession)
             application.registerActivityLifecycleCallbacks(visibility)
             // The app was just opened
             visibility.change(isVisible = true)
         }
 
         OnDestroy {
-            engine.onSessionChange = null
+            engine.onSessionChange.compareAndSet(sendSession, null)
             application.unregisterActivityLifecycleCallbacks(visibility)
             AlarmService.setAppVisible(false)
         }

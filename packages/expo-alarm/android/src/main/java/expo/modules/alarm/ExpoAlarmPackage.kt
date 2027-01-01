@@ -17,16 +17,17 @@ class ExpoAlarmPackage : Package {
  * other times, everyone who picks up the phone could change the alarms.
  */
 class LockScreen : ReactActivityLifecycleListener {
+    private var follow: ((Boolean) -> Unit)? = null
+
     override fun onCreate(activity: Activity, savedInstanceState: Bundle?) {
         val engine = AlarmEngine.get(activity)
-        engine.onNeedsUserChange = { needsUser ->
-            activity.runOnUiThread { update(activity, needsUser) }
-        }
+        follow = { needsUser -> activity.runOnUiThread { update(activity, needsUser) } }
+        engine.onNeedsUserChange.set(follow)
         update(activity, engine.needsUser)
     }
 
     override fun onDestroy(activity: Activity) {
-        AlarmEngine.get(activity).onNeedsUserChange = null
+        AlarmEngine.get(activity).onNeedsUserChange.compareAndSet(follow, null)
     }
 
     private fun update(activity: Activity, needsUser: Boolean) {
