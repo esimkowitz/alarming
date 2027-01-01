@@ -102,3 +102,17 @@ test('a button beside a clock taps him', async () => {
   document.querySelector('button')!.click();
   expect(paths()).toEqual(faceOf('winking'));
 });
+
+test('the clocks in the phone stay at seven', async () => {
+  document.body.innerHTML = withClocks(
+    '<div class="phone"><!-- clock: startled 9 --></div><!-- clock: awake 9 -->'
+  );
+  vi.setSystemTime(new Date(2026, 0, 1, 15, 30));
+  vi.resetModules();
+  await import('./clocks');
+  vi.advanceTimersByTime(100);
+  const turns = [...document.querySelectorAll<SVGElement>('.minute')].map(
+    ({ style }) => style.transform
+  );
+  expect(turns).toEqual(['rotate(0deg)', 'rotate(-180deg)']);
+});

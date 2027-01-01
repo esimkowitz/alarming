@@ -3,16 +3,12 @@ import {
   encourage,
   MAX_DIGITS,
   NOT_QUITE,
-  type Sum,
   SUMS_PER_CHALLENGE,
 } from '../../../lib/challenges/math';
 import { Screen } from './screen';
 
-/** The one that the page already shows, so that it does not change while someone reads it */
-const FIRST: Sum = { text: '17 + 8', spoken: '17 plus 8', answer: 25 };
-
 export function mathChallenge(): Screen {
-  let sums = [FIRST, ...createSums('medium', SUMS_PER_CHALLENGE - 1)];
+  let sums = createSums('medium');
   let answer = '';
 
   const screen = new Screen('math-screen', {
