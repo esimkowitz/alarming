@@ -1,13 +1,11 @@
 import type { MotionStatus, ScreenAccess } from 'expo-alarm';
 import type { PermissionStatus } from 'expo-camera';
 import { useRouter } from 'expo-router';
-import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { AboutRows, LinkRow } from '@/components/AboutRows';
 import { AlarmRows } from '@/components/AlarmRows';
-import { CollapsingHeader, useCollapsingHeader } from '@/components/CollapsingHeader';
+import { CollapsingPage } from '@/components/CollapsingPage';
 import { confirmDelete } from '@/components/confirmDelete';
 import { DeleteRow } from '@/components/DeleteRow';
 import { SettingRow } from '@/components/SettingRow';
@@ -18,7 +16,6 @@ import { useMotionAccess } from '@/components/useMotionAccess';
 import { useNfcStatus } from '@/components/useNfcStatus';
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
-import { isWideWindow } from '@/constants/Layout';
 import { Links } from '@/constants/Links';
 import type { NfcState } from '@/lib/codes/nfcState';
 import { useMorningsStore, useSettingsStore, useTargetsStore } from '@/lib/stores';
@@ -35,10 +32,6 @@ export default function SettingsTab() {
 function SettingsScreen() {
   const router = useRouter();
   const colors = Colors[useColorScheme()];
-  const insets = useSafeAreaInsets();
-  const window = useWindowDimensions();
-  const isWide = isWideWindow(window);
-  const width = (window.width - insets.right) / (isWide ? 2 : 1);
 
   const { settings, updateSettings } = useSettingsStore();
   const defaults = alarmDefaults(settings);
@@ -49,7 +42,6 @@ function SettingsScreen() {
   const camera = useCameraPermission();
   const nfc = useNfcStatus();
   const motion = useMotionAccess();
-  const { header, scroll, space, endRoom } = useCollapsingHeader();
 
   const heading = (text: string) => (
     <Text accessibilityRole="header" style={[styles.section, { color: colors.text }]}>
@@ -58,15 +50,9 @@ function SettingsScreen() {
   );
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <CollapsingHeader {...header} title={['Settings']} accessory="hardHat" />
-      <Animated.ScrollView
-        {...scroll}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 24 + endRoom }}
-        contentInsetAdjustmentBehavior="never"
-      >
-        {space}
-        <View style={[{ paddingRight: insets.right }, isWide && styles.wide]}>
+    <CollapsingPage title={['Settings']} accessory="hardHat">
+      {(width) => (
+        <>
           <View style={[styles.half, { width }]}>
             {heading('New alarms start with')}
             <AlarmRows
@@ -123,9 +109,9 @@ function SettingsScreen() {
             {heading('About')}
             <AboutRows />
           </View>
-        </View>
-      </Animated.ScrollView>
-    </View>
+        </>
+      )}
+    </CollapsingPage>
   );
 }
 
@@ -166,12 +152,6 @@ const confirmDeleteHistory = () =>
   );
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
-  wide: {
-    flexDirection: 'row',
-  },
   half: {
     paddingHorizontal: 24,
   },
