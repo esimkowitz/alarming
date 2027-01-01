@@ -12,7 +12,7 @@ import { WakeLayout } from '@/components/WakeLayout';
 import { useColorScheme } from '@/components/useColorScheme';
 import { usePageLayout } from '@/components/usePageLayout';
 import Colors, { Scanner } from '@/constants/Colors';
-import { displayText, Fonts } from '@/constants/Fonts';
+import { bodyText, displayText, Fonts } from '@/constants/Fonts';
 import { PAGE_MARGIN } from '@/constants/Layout';
 import { kindOfScan } from '@/lib/codes/scanned';
 import { useTargetsStore } from '@/lib/stores';
@@ -186,8 +186,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   hint: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
     color: Scanner.text,
     textAlign: 'center',
     marginVertical: 24,

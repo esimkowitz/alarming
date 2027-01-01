@@ -2,7 +2,7 @@ import type { ComponentRef, Ref } from 'react';
 import { type LayoutChangeEvent, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import Colors from '@/constants/Colors';
-import { displayText, Fonts } from '@/constants/Fonts';
+import { bodyText, boldText, displayText } from '@/constants/Fonts';
 import { canReadTags } from '@/lib/codes/readTag';
 import { nextTip, type Tip, type TipPlace, TIPS, tipWords } from '@/lib/onboarding/tips';
 import { dimmed } from './dimmed';
@@ -132,8 +132,7 @@ const styles = StyleSheet.create({
     ...displayText(23),
   },
   text: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
     lineHeight: 23,
     marginTop: 6,
   },
@@ -146,9 +145,8 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   count: {
+    ...bodyText,
     marginRight: 'auto',
-    fontFamily: Fonts.regular,
-    fontSize: 17,
   },
   skip: {
     minHeight: 44,
@@ -163,7 +161,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   buttonText: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
+    ...boldText,
   },
 });

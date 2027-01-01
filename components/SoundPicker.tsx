@@ -9,7 +9,7 @@ import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import Colors, { Brand } from '@/constants/Colors';
-import { displayText, Fonts } from '@/constants/Fonts';
+import { bodyText, displayText, Fonts } from '@/constants/Fonts';
 import { PAGE_MARGIN, belowSideStatus } from '@/constants/Layout';
 import { testAlarm } from '@/lib/scheduling';
 import { SOUNDS, type SoundOption } from '@/lib/sounds';
@@ -370,13 +370,11 @@ const styles = StyleSheet.create({
     ...displayText(44),
   },
   length: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
     marginTop: 4,
   },
   volumeHint: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
     marginBottom: 14,
   },
   player: {

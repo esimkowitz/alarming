@@ -3,7 +3,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import Colors from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
+import { bodyText, Fonts } from '@/constants/Fonts';
 import { PAGE_MARGIN } from '@/constants/Layout';
 import { lacksCode } from '@/lib/challenges/scan';
 import { useAlarmsStore } from '@/lib/stores/alarms';
@@ -264,8 +264,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   summaryText: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
     textAlign: 'center',
   },
   challenges: {

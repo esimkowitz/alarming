@@ -8,7 +8,7 @@ import { AlarmStatRows, ChallengeStatRows, OverallRows } from '@/components/Stat
 import { useColorScheme } from '@/components/useColorScheme';
 import { useNow } from '@/components/useNow';
 import Colors from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
+import { bodyText, Fonts } from '@/constants/Fonts';
 import { PAGE_MARGIN } from '@/constants/Layout';
 import {
   comparisons,
@@ -155,8 +155,7 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   text: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
     lineHeight: 23,
     marginTop: 10,
   },
@@ -168,8 +167,7 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   factLabel: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
   },
   factValue: {
     fontFamily: Fonts.bold,

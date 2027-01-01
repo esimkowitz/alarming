@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import Colors from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
+import { bodyText } from '@/constants/Fonts';
 import { Links } from '@/constants/Links';
 import type { OutOfBed } from '@/lib/mornings/details';
 import { deviceName } from '@/lib/utils/device';
@@ -76,8 +76,7 @@ function Words({ children }: { children: string }) {
 
 const styles = StyleSheet.create({
   words: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
     lineHeight: 23,
   },
   button: {

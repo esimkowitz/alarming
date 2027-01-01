@@ -2,7 +2,7 @@ import { CameraView } from 'expo-camera';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Brand, Scanner } from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
+import { boldText } from '@/constants/Fonts';
 import { SCANNABLE } from '@/lib/codes/scanned';
 
 const RING = 16;
@@ -80,8 +80,7 @@ const styles = StyleSheet.create({
     backgroundColor: Brand.gold,
   },
   lightText: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
+    ...boldText,
     color: Brand.ink,
   },
   pressed: {

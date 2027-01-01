@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Colors from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
+import { boldText, Fonts } from '@/constants/Fonts';
 import { PAGE_MARGIN } from '@/constants/Layout';
 import { useAlarm } from '@/lib/stores/alarms';
 import { useSnoozesStore } from '@/lib/stores/snoozes';
@@ -71,8 +71,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   name: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
+    ...boldText,
   },
   left: {
     fontFamily: Fonts.regular,

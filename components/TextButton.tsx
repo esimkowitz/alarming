@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { Fonts } from '@/constants/Fonts';
+import { boldText } from '@/constants/Fonts';
 import { dimmed } from './dimmed';
 
 /** Its height, for a page that keeps its place without it */
@@ -49,7 +49,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   title: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
+    ...boldText,
   },
 });

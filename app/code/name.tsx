@@ -8,7 +8,7 @@ import { HeaderButton } from '@/components/HeaderButton';
 import { useColorScheme } from '@/components/useColorScheme';
 import { usePageLayout } from '@/components/usePageLayout';
 import Colors from '@/constants/Colors';
-import { displayText, Fonts } from '@/constants/Fonts';
+import { bodyText, displayText } from '@/constants/Fonts';
 import { PAGE_MARGIN } from '@/constants/Layout';
 import { useTargetsStore } from '@/lib/stores';
 import { useNewCodeStore } from '@/lib/stores/newCode';
@@ -80,8 +80,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   words: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
     marginTop: 12,
   },
 });

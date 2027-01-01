@@ -14,7 +14,7 @@ import {
   useTagReader,
 } from '@/components/useTagReader';
 import Colors from '@/constants/Colors';
-import { displayText, Fonts } from '@/constants/Fonts';
+import { bodyText, displayText } from '@/constants/Fonts';
 import { PAGE_MARGIN } from '@/constants/Layout';
 import { problemWithNewTag } from '@/lib/codes/tags';
 import { useTargetsStore } from '@/lib/stores';
@@ -122,8 +122,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   advice: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
     // As high as two lines, so that nothing moves when it changes
     minHeight: 46,
   },

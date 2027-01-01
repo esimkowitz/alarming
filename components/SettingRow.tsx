@@ -3,7 +3,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import Colors from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
+import { bodyText, boldText } from '@/constants/Fonts';
 import { dimmed } from './dimmed';
 import { useColorScheme } from './useColorScheme';
 
@@ -107,9 +107,8 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   label: {
+    ...bodyText,
     maxWidth: '100%',
-    fontFamily: Fonts.regular,
-    fontSize: 17,
   },
   valueGroup: {
     flexGrow: 1,
@@ -120,9 +119,8 @@ const styles = StyleSheet.create({
     gap: 9,
   },
   value: {
+    ...boldText,
     flexShrink: 1,
-    fontFamily: Fonts.bold,
-    fontSize: 17,
     textAlign: 'right',
   },
 });

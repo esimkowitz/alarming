@@ -18,3 +18,7 @@ export const displayText = (fontSize: number) => ({
   fontSize,
   lineHeight: Math.round(fontSize * (Platform.OS === 'android' ? 1.36 : 1.18)),
 });
+
+/** The size of most text in the app */
+export const bodyText = { fontFamily: Fonts.regular, fontSize: 17 };
+export const boldText = { fontFamily: Fonts.bold, fontSize: 17 };

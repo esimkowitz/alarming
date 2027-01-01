@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import Colors from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
+import { boldText } from '@/constants/Fonts';
 import { dimmed } from './dimmed';
 import { useColorScheme } from './useColorScheme';
 
@@ -32,7 +32,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 2,
   },
   title: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
+    ...boldText,
   },
 });

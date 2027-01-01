@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import Colors, { bandFor } from '@/constants/Colors';
-import { displayText, Fonts } from '@/constants/Fonts';
+import { bodyText, boldText, displayText, Fonts } from '@/constants/Fonts';
 import { CHALLENGE_INFO } from '@/lib/challenges/info';
 import { alarmTitle, describeAlarm, describeChallenge } from '@/lib/mornings/describe';
 import {
@@ -251,17 +251,14 @@ const styles = StyleSheet.create({
     columnGap: 16,
   },
   title: {
+    ...boldText,
     flexShrink: 1,
-    fontFamily: Fonts.bold,
-    fontSize: 17,
   },
   value: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
+    ...boldText,
   },
   text: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
     lineHeight: 23,
   },
   advice: {

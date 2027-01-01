@@ -17,7 +17,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Colors from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
+import { bodyText, boldText } from '@/constants/Fonts';
 import { PAGE_MARGIN, belowTopEdge, isWideWindow } from '@/constants/Layout';
 import { describeToGo, shareDone } from '@/lib/utils/challengeProgress';
 import { formatSeconds } from '@/lib/utils/time';
@@ -261,12 +261,10 @@ const styles = StyleSheet.create({
     marginLeft: 'auto',
   },
   strong: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
+    ...boldText,
   },
   plain: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
   },
   countdown: {
     fontVariant: ['tabular-nums'],

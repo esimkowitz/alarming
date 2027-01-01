@@ -9,7 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import Colors, { Brand } from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
+import { boldText } from '@/constants/Fonts';
 import { WEEKDAYS } from '@/lib/utils/time';
 import { dimmed } from './dimmed';
 import { tap } from './tap';
@@ -107,7 +107,6 @@ const styles = StyleSheet.create({
     borderRadius: 5,
   },
   letter: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
+    ...boldText,
   },
 });

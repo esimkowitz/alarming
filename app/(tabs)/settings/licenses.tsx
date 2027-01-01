@@ -8,7 +8,7 @@ import { SettingRow } from '@/components/SettingRow';
 import { useColorScheme } from '@/components/useColorScheme';
 import { usePageLayout } from '@/components/usePageLayout';
 import Colors from '@/constants/Colors';
-import { displayText, Fonts } from '@/constants/Fonts';
+import { bodyText, displayText, Fonts } from '@/constants/Fonts';
 import { PAGE_MARGIN } from '@/constants/Layout';
 import { LICENSE_SECTIONS } from '@/lib/licenses.generated';
 
@@ -108,8 +108,7 @@ const styles = StyleSheet.create({
     ...displayText(36),
   },
   words: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
     marginTop: 8,
   },
   section: {

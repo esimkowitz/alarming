@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import Colors from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
+import { bodyText, boldText } from '@/constants/Fonts';
 import { codesOf, lacksCode, nameOf } from '@/lib/challenges/scan';
 import { describeSetting } from '@/lib/challenges/typing';
 import { useTargetsStore } from '@/lib/stores';
@@ -139,11 +139,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
+    ...boldText,
   },
   detail: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
   },
 });

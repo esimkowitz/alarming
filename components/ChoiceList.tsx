@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import Colors from '@/constants/Colors';
-import { displayText, Fonts } from '@/constants/Fonts';
+import { bodyText, displayText, Fonts } from '@/constants/Fonts';
 import { PAGE_MARGIN, sideRowsTop } from '@/constants/Layout';
 import type { Accessory } from './ClockGear';
 import { CollapsingHeader, type HeaderShape, useCollapsingHeader } from './CollapsingHeader';
@@ -203,8 +203,7 @@ const styles = StyleSheet.create({
     marginHorizontal: PAGE_MARGIN,
   },
   words: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
     marginHorizontal: PAGE_MARGIN,
   },
   below: {
@@ -225,8 +224,7 @@ const styles = StyleSheet.create({
     ...displayText(30),
   },
   description: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
   },
   note: {
     fontFamily: Fonts.bold,

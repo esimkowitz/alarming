@@ -8,7 +8,7 @@ import { useColorScheme } from '@/components/useColorScheme';
 import { pageAfter, useWelcomeSteps } from '@/components/useWelcomeSteps';
 import { WelcomePage } from '@/components/WelcomePage';
 import Colors from '@/constants/Colors';
-import { displayText, Fonts } from '@/constants/Fonts';
+import { bodyText, displayText } from '@/constants/Fonts';
 import { PAGE_MARGIN } from '@/constants/Layout';
 import { deviceName } from '@/lib/utils/device';
 
@@ -100,8 +100,7 @@ const styles = StyleSheet.create({
     ...displayText(25),
   },
   text: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
     lineHeight: 23,
   },
 });

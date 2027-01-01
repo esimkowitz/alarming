@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Text as SvgText } from 'react-native-svg';
 
 import Colors, { bandFor } from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
+import { bodyText, Fonts } from '@/constants/Fonts';
 import { PAGE_MARGIN } from '@/constants/Layout';
 import { checksAt, useActiveAlarmStore } from '@/lib/stores/activeAlarm';
 import { type Alarm, type ChallengeType, nameOf } from '@/lib/types';
@@ -192,9 +192,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   info: {
+    ...bodyText,
     flexShrink: 1,
-    fontFamily: Fonts.regular,
-    fontSize: 17,
   },
   name: {
     fontFamily: Fonts.bold,

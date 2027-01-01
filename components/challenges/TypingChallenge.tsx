@@ -13,7 +13,7 @@ import {
 import Animated from 'react-native-reanimated';
 
 import Colors, { Brand } from '@/constants/Colors';
-import { displayText, Fonts } from '@/constants/Fonts';
+import { bodyText, displayText, Fonts } from '@/constants/Fonts';
 import { GHOST_OPACITY } from '@/lib/clock/drawing';
 import {
   isStuck,
@@ -194,8 +194,7 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
   },
   hint: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
     marginTop: 18,
   },
   field: {

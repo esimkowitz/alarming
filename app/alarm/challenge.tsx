@@ -14,7 +14,7 @@ import { useAddTag } from '@/components/useAddTag';
 import { useColorScheme } from '@/components/useColorScheme';
 import { usePageLayout } from '@/components/usePageLayout';
 import Colors from '@/constants/Colors';
-import { displayText, Fonts } from '@/constants/Fonts';
+import { bodyText, displayText, Fonts } from '@/constants/Fonts';
 import { PAGE_MARGIN, sideRowsTop } from '@/constants/Layout';
 import { PLACES, putChallenge, removeChallenge } from '@/lib/challenges/choose';
 import { CHALLENGE_INFO } from '@/lib/challenges/info';
@@ -375,8 +375,7 @@ const styles = StyleSheet.create({
     ...displayText(44),
   },
   description: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
   },
   level: {
     minHeight: 60,
@@ -398,9 +397,8 @@ const styles = StyleSheet.create({
     fontSize: 19,
   },
   example: {
+    ...bodyText,
     flex: 1,
-    fontFamily: Fonts.regular,
-    fontSize: 17,
     textAlign: 'right',
   },
   own: {

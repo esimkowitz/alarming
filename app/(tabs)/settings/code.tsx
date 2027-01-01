@@ -9,7 +9,7 @@ import { SettingRow } from '@/components/SettingRow';
 import { useColorScheme } from '@/components/useColorScheme';
 import { usePageLayout } from '@/components/usePageLayout';
 import Colors from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
+import { bodyText } from '@/constants/Fonts';
 import { PAGE_MARGIN } from '@/constants/Layout';
 import { kindOf, usersOf } from '@/lib/codes/describe';
 import { isPrinted } from '@/lib/codes/printed';
@@ -102,8 +102,7 @@ export default function CodeScreen() {
 
 const styles = StyleSheet.create({
   words: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
     marginTop: 12,
     marginBottom: 24,
   },
