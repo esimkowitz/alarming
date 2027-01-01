@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import Colors from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
+import { boldText } from '@/constants/Fonts';
+import { dimmed } from './dimmed';
 import { useColorScheme } from './useColorScheme';
 
 interface DeleteRowProps {
@@ -15,11 +16,7 @@ export function DeleteRow({ title, onPress }: DeleteRowProps) {
 
   return (
     <Pressable
-      style={({ pressed }) => [
-        styles.row,
-        { borderTopColor: colors.separator },
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [styles.row, { borderTopColor: colors.separator }, pressed && dimmed]}
       onPress={onPress}
       accessibilityRole="button"
     >
@@ -34,11 +31,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderTopWidth: 2,
   },
-  pressed: {
-    opacity: 0.6,
-  },
   title: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
+    ...boldText,
   },
 });

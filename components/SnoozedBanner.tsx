@@ -2,7 +2,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Colors from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
+import { boldText, Fonts } from '@/constants/Fonts';
+import { PAGE_MARGIN } from '@/constants/Layout';
 import { useAlarm } from '@/lib/stores/alarms';
 import { useSnoozesStore } from '@/lib/stores/snoozes';
 import { formatSeconds } from '@/lib/utils/time';
@@ -26,7 +27,12 @@ function SnoozedRow({ alarmId, until }: { alarmId: string; until: number }) {
 
   const name = nameOf(alarm ?? { label: '' });
   return (
-    <View style={[styles.row, { backgroundColor: wake.check, paddingRight: insets.right + 24 }]}>
+    <View
+      style={[
+        styles.row,
+        { backgroundColor: wake.check, paddingRight: insets.right + PAGE_MARGIN },
+      ]}
+    >
       <View style={styles.text} accessible>
         <Text style={[styles.name, { color: wake.text }]} numberOfLines={1}>
           {name} · Snoozed
@@ -58,15 +64,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 16,
-    paddingLeft: 24,
+    paddingLeft: PAGE_MARGIN,
     paddingVertical: 14,
   },
   text: {
     flex: 1,
   },
   name: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
+    ...boldText,
   },
   left: {
     fontFamily: Fonts.regular,

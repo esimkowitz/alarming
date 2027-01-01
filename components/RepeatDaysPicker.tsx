@@ -9,8 +9,9 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import Colors, { Brand } from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
+import { boldText } from '@/constants/Fonts';
 import { WEEKDAYS } from '@/lib/utils/time';
+import { dimmed } from './dimmed';
 import { tap } from './tap';
 import { useColorScheme } from './useColorScheme';
 
@@ -45,7 +46,7 @@ export function RepeatDaysPicker({ selectedDays, onDaysChange }: RepeatDaysPicke
         return (
           <Pressable
             key={index}
-            style={({ pressed }) => [styles.day, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.day, pressed && dimmed]}
             onPress={() => toggleDay(index)}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: isSelected }}
@@ -94,9 +95,6 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     gap: 7,
   },
-  pressed: {
-    opacity: 0.6,
-  },
   markSpace: {
     width: 10,
     height: TALL,
@@ -109,7 +107,6 @@ const styles = StyleSheet.create({
     borderRadius: 5,
   },
   letter: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
+    ...boldText,
   },
 });

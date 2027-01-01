@@ -1,5 +1,8 @@
 import { Platform } from 'react-native';
 
+/** How far a page's content stays from the sides of the screen, or of its column. */
+export const PAGE_MARGIN = 24;
+
 /**
  * Whether two halves fit side by side: an open iPhone Duo, an unfolded Android phone, or a tablet on
  * its side. Some unfolded phones are a little taller than wide, and must not change when turned.
@@ -19,6 +22,10 @@ export const belowTopEdge = (topInset: number) => Math.max(topInset + 10, 30);
  * it is closed. There is no API for this: measured on the simulator.
  */
 export const belowSideStatus = (isOpen: boolean) => (isOpen ? 112 : 160);
+
+/** Where colored rows can start: below those icons on an iPhone Duo, and at `otherwise` elsewhere. */
+export const sideRowsTop = (insets: { right: number }, isOpen: boolean, otherwise = 0) =>
+  insets.right > 0 ? belowSideStatus(isOpen) : otherwise;
 
 /**
  * The middle of the button to save in the side column of an iPhone Duo, which is below the one to

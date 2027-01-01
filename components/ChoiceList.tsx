@@ -3,10 +3,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import Colors from '@/constants/Colors';
-import { displayText, Fonts } from '@/constants/Fonts';
-import { belowSideStatus } from '@/constants/Layout';
+import { bodyText, displayText, Fonts } from '@/constants/Fonts';
+import { PAGE_MARGIN, sideRowsTop } from '@/constants/Layout';
 import type { Accessory } from './ClockGear';
 import { CollapsingHeader, type HeaderShape, useCollapsingHeader } from './CollapsingHeader';
+import { dimmed } from './dimmed';
 import { Arrow } from './SettingRow';
 import { useColorScheme } from './useColorScheme';
 import { usePageLayout } from './usePageLayout';
@@ -53,7 +54,7 @@ export function ChoiceList({
   const { header, scroll, space, endRoom } = useCollapsingHeader({ ...shape, isOff: !hasHeader });
 
   // The status icons of an iPhone Duo need the page behind them, not a dark row
-  const rowsTop = insets.right > 0 ? belowSideStatus(isWide) : 0;
+  const rowsTop = sideRowsTop(insets, isWide);
   const rowHeight = isLarge ? 104 : 88;
   const share = Math.min((window.height - rowsTop) / choices.length, 160);
 
@@ -154,8 +155,8 @@ function ChoiceRow({
     <Pressable
       style={({ pressed }) => [
         styles.row,
-        { backgroundColor: background, paddingRight: rightInset + 24, minHeight },
-        pressed && styles.pressed,
+        { backgroundColor: background, paddingRight: rightInset + PAGE_MARGIN, minHeight },
+        pressed && dimmed,
       ]}
       onPress={onPress}
       accessibilityRole="button"
@@ -195,16 +196,15 @@ const styles = StyleSheet.create({
   },
   headline: {
     ...displayText(36),
-    marginHorizontal: 24,
+    marginHorizontal: PAGE_MARGIN,
   },
   largeHeadline: {
     ...displayText(44),
-    marginHorizontal: 24,
+    marginHorizontal: PAGE_MARGIN,
   },
   words: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
-    marginHorizontal: 24,
+    ...bodyText,
+    marginHorizontal: PAGE_MARGIN,
   },
   below: {
     gap: 12,
@@ -214,11 +214,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 18,
-    paddingLeft: 24,
+    paddingLeft: PAGE_MARGIN,
     paddingVertical: 12,
-  },
-  pressed: {
-    opacity: 0.6,
   },
   title: {
     ...displayText(26),
@@ -227,8 +224,7 @@ const styles = StyleSheet.create({
     ...displayText(30),
   },
   description: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
   },
   note: {
     fontFamily: Fonts.bold,

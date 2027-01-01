@@ -3,7 +3,8 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import Colors from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
+import { bodyText, boldText } from '@/constants/Fonts';
+import { dimmed } from './dimmed';
 import { useColorScheme } from './useColorScheme';
 
 type Opens = 'menu' | 'screen' | 'website';
@@ -44,7 +45,7 @@ export function SettingRow({ label, value, opens, onPress, hint, children }: Set
 
   return (
     <Pressable
-      style={({ pressed }) => [row, pressed && styles.pressed]}
+      style={({ pressed }) => [row, pressed && dimmed]}
       onPress={onPress}
       accessibilityRole={opens === 'website' ? 'link' : 'button'}
       accessibilityLabel={label}
@@ -105,13 +106,9 @@ const styles = StyleSheet.create({
   shrink: {
     flexShrink: 1,
   },
-  pressed: {
-    opacity: 0.6,
-  },
   label: {
+    ...bodyText,
     maxWidth: '100%',
-    fontFamily: Fonts.regular,
-    fontSize: 17,
   },
   valueGroup: {
     flexGrow: 1,
@@ -122,9 +119,8 @@ const styles = StyleSheet.create({
     gap: 9,
   },
   value: {
+    ...boldText,
     flexShrink: 1,
-    fontFamily: Fonts.bold,
-    fontSize: 17,
     textAlign: 'right',
   },
 });

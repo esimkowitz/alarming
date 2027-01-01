@@ -10,6 +10,7 @@ import { useNow } from '@/components/useNow';
 import { WakeLayout } from '@/components/WakeLayout';
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
+import { PAGE_MARGIN } from '@/constants/Layout';
 import { useActiveAlarmStore } from '@/lib/stores/activeAlarm';
 import { useAlarm } from '@/lib/stores/alarms';
 import { nameOf } from '@/lib/types';
@@ -80,7 +81,7 @@ const styles = StyleSheet.create({
   label: {
     fontFamily: Fonts.bold,
     fontSize: 22,
-    paddingHorizontal: 24,
+    paddingHorizontal: PAGE_MARGIN,
     textAlign: 'center',
   },
   buttons: {

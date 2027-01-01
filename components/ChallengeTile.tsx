@@ -2,12 +2,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import Colors from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
+import { bodyText, boldText } from '@/constants/Fonts';
 import { codesOf, lacksCode, nameOf } from '@/lib/challenges/scan';
 import { describeSetting } from '@/lib/challenges/typing';
 import { useTargetsStore } from '@/lib/stores';
 import type { Challenge, ChallengeType } from '@/lib/types';
 import { ChallengeIcon } from './ChallengeIcon';
+import { dimmed } from './dimmed';
 import { useColorScheme } from './useColorScheme';
 
 const NAMES: Record<ChallengeType, string> = {
@@ -47,7 +48,7 @@ export function ChallengeTile({ challenge, index, count, width, onPress }: Chall
         styles.tile,
         { width, backgroundColor: background },
         isNarrow && styles.narrow,
-        pressed && styles.pressed,
+        pressed && dimmed,
       ]}
       onPress={onPress}
       accessibilityRole="button"
@@ -86,7 +87,7 @@ export function AddChallenge({ isFirst, width, onPress }: AddChallengeProps) {
         styles.empty,
         { width, borderColor: colors.unfilled },
         width < 150 && styles.centered,
-        pressed && styles.pressed,
+        pressed && dimmed,
       ]}
       onPress={onPress}
       accessibilityRole="button"
@@ -129,9 +130,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 0,
   },
-  pressed: {
-    opacity: 0.6,
-  },
   narrow: {
     flexDirection: 'column',
     alignItems: 'flex-start',
@@ -141,11 +139,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
+    ...boldText,
   },
   detail: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
   },
 });

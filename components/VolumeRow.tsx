@@ -1,7 +1,7 @@
 import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import Colors from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
+import { boldText } from '@/constants/Fonts';
 import { MIN_VOLUME } from '@/lib/utils/volume';
 import { SettingRow } from './SettingRow';
 import { Slider } from './ui';
@@ -40,10 +40,9 @@ const styles = StyleSheet.create({
     minWidth: 140,
   },
   percent: {
+    ...boldText,
     minWidth: 46,
     marginLeft: 'auto',
-    fontFamily: Fonts.bold,
-    fontSize: 17,
     fontVariant: ['tabular-nums'],
     textAlign: 'right',
   },

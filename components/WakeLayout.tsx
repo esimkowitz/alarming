@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { belowAlarmBanner, isWideWindow } from '@/constants/Layout';
+import { PAGE_MARGIN, belowAlarmBanner, isWideWindow } from '@/constants/Layout';
 import type { Mood } from '@/lib/clock/faces';
 import { ClockFace } from './ClockFace';
 import { useNow } from './useNow';
@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     bottom: 0,
-    paddingHorizontal: 24,
+    paddingHorizontal: PAGE_MARGIN,
   },
   wide: {
     flex: 1,
@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
   },
   wideDetails: {
     flex: 1,
-    paddingRight: 24,
+    paddingRight: PAGE_MARGIN,
   },
   wideText: {
     flex: 1,

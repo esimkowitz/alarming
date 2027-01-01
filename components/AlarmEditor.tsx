@@ -3,7 +3,8 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import Colors from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
+import { bodyText, Fonts } from '@/constants/Fonts';
+import { PAGE_MARGIN } from '@/constants/Layout';
 import { lacksCode } from '@/lib/challenges/scan';
 import { useAlarmsStore } from '@/lib/stores/alarms';
 import { useChallengeChoiceStore } from '@/lib/stores/challengeChoice';
@@ -250,7 +251,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   title: {
-    paddingHorizontal: 24,
+    paddingHorizontal: PAGE_MARGIN,
   },
   name: {
     textAlign: 'center',
@@ -263,12 +264,11 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   summaryText: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
     textAlign: 'center',
   },
   challenges: {
-    paddingHorizontal: 24,
+    paddingHorizontal: PAGE_MARGIN,
     paddingTop: 20,
     paddingBottom: 14,
   },
@@ -279,6 +279,6 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   rows: {
-    paddingHorizontal: 24,
+    paddingHorizontal: PAGE_MARGIN,
   },
 });

@@ -4,7 +4,8 @@ import { ScrollView, StyleSheet, Text } from 'react-native';
 import { useColorScheme } from '@/components/useColorScheme';
 import { usePageLayout } from '@/components/usePageLayout';
 import Colors from '@/constants/Colors';
-import { displayText, Fonts } from '@/constants/Fonts';
+import { bodyText, boldText, displayText } from '@/constants/Fonts';
+import { PAGE_MARGIN } from '@/constants/Layout';
 import { paragraphs } from '@/lib/licenses';
 import { LICENSE_SECTIONS, LICENSE_TEXTS } from '@/lib/licenses.generated';
 
@@ -28,8 +29,8 @@ export default function LicenseScreen() {
         gap: 12,
         paddingTop,
         paddingBottom: insets.bottom + 24,
-        paddingLeft: 24,
-        paddingRight: insets.right + 24,
+        paddingLeft: PAGE_MARGIN,
+        paddingRight: insets.right + PAGE_MARGIN,
       }}
       contentInsetAdjustmentBehavior="never"
     >
@@ -55,11 +56,9 @@ const styles = StyleSheet.create({
     ...displayText(30),
   },
   license: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
+    ...boldText,
   },
   text: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
   },
 });

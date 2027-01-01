@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import Colors from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
+import { boldText } from '@/constants/Fonts';
 import type { HeaderButtonProps } from './HeaderButton';
 import { useColorScheme } from './useColorScheme';
 
@@ -61,7 +61,6 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   word: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
+    ...boldText,
   },
 });

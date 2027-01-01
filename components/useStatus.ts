@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+
+import { useOnActive } from './useOnActive';
 
 /**
  * Something the system decides, such as a permission. Asks again when the app comes back, as it may
@@ -11,14 +12,9 @@ import { AppState } from 'react-native';
 export function useStatus<T>(read: () => Promise<T>) {
   const [status, setStatus] = useState<T | null>(null);
 
-  useEffect(() => {
-    const check = () => void read().then(setStatus).catch(console.error);
-    check();
-    const appState = AppState.addEventListener('change', (state) => {
-      if (state === 'active') check();
-    });
-    return () => appState.remove();
-  }, [read]);
+  const check = useCallback(() => void read().then(setStatus).catch(console.error), [read]);
+  useEffect(check, [check]);
+  useOnActive(check);
 
   return [status, setStatus] as const;
 }

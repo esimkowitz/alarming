@@ -15,7 +15,7 @@ import { useNow } from '@/components/useNow';
 import { useTopInset } from '@/components/useTopInset';
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
-import { belowTopEdge } from '@/constants/Layout';
+import { PAGE_MARGIN, belowTopEdge } from '@/constants/Layout';
 import { useAlarmsStore } from '@/lib/stores/alarms';
 import { useSnoozesStore } from '@/lib/stores/snoozes';
 
@@ -84,7 +84,7 @@ function NothingSet({ now }: { now: Date }) {
     <View
       style={[
         styles.nothingSet,
-        { paddingTop: belowTopEdge(topInset), paddingRight: insets.right + 24 },
+        { paddingTop: belowTopEdge(topInset), paddingRight: insets.right + PAGE_MARGIN },
       ]}
     >
       <Text accessibilityRole="header" style={[styles.headline, { color: colors.text }]}>
@@ -97,7 +97,7 @@ function NothingSet({ now }: { now: Date }) {
         // Decoration only, so VoiceOver passes it by
         accessible={false}
         onPress={antics.poke}
-        style={{ width: size, marginLeft: (width - size) / 2 - 24, marginTop: 24 }}
+        style={{ width: size, marginLeft: (width - size) / 2 - PAGE_MARGIN, marginTop: 24 }}
       >
         <LivelyClock
           antics={antics}
@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
   },
   nothingSet: {
     flex: 1,
-    paddingLeft: 24,
+    paddingLeft: PAGE_MARGIN,
   },
   invitation: {
     fontFamily: Fonts.regular,

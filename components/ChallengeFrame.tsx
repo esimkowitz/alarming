@@ -17,10 +17,11 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Colors from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
-import { belowTopEdge, isWideWindow } from '@/constants/Layout';
+import { bodyText, boldText } from '@/constants/Fonts';
+import { PAGE_MARGIN, belowTopEdge, isWideWindow } from '@/constants/Layout';
 import { describeToGo, shareDone } from '@/lib/utils/challengeProgress';
 import { formatSeconds } from '@/lib/utils/time';
+import { dimmed } from './dimmed';
 import { LightStatusBar } from './LightStatusBar';
 import { SpeakerIcon } from './ui/SpeakerIcon';
 import { Switch } from './ui/Switch';
@@ -34,8 +35,6 @@ const MAX_TEXT_SCALE = 1.8;
 const LINE = 22;
 /** How tall the system's switch is. On Android that includes its touch target. */
 const SWITCH_HEIGHT = Platform.OS === 'android' ? 48 : 30;
-/** How far the challenge stays from the sides */
-const PADDING = 24;
 
 interface FrameColors {
   background: string;
@@ -63,7 +62,7 @@ export function useChallengeWidth(gap: number) {
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const isWide = isWideWindow(window);
-  const space = window.width - insets.right - 2 * PADDING;
+  const space = window.width - insets.right - 2 * PAGE_MARGIN;
   return { isWide, width: isWide ? (space - gap) / 2 : space };
 }
 
@@ -145,7 +144,7 @@ export function ChallengeFrame({
         {
           paddingTop: belowTopEdge(topInset),
           paddingBottom: insets.bottom + 8,
-          paddingRight: insets.right + PADDING,
+          paddingRight: insets.right + PAGE_MARGIN,
         },
       ]}
     >
@@ -161,7 +160,7 @@ export function ChallengeFrame({
         </View>
         {onClose && (
           <Pressable
-            style={({ pressed }) => pressed && styles.pressed}
+            style={({ pressed }) => pressed && dimmed}
             onPress={onClose}
             hitSlop={16}
             accessibilityRole="button"
@@ -238,7 +237,7 @@ function Countdown({ deadline, color }: { deadline?: number | null; color: strin
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    paddingLeft: PADDING,
+    paddingLeft: PAGE_MARGIN,
   },
   top: {
     flexDirection: 'row',
@@ -262,15 +261,10 @@ const styles = StyleSheet.create({
     marginLeft: 'auto',
   },
   strong: {
-    fontFamily: Fonts.bold,
-    fontSize: 17,
+    ...boldText,
   },
   plain: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
-  },
-  pressed: {
-    opacity: 0.6,
+    ...bodyText,
   },
   countdown: {
     fontVariant: ['tabular-nums'],

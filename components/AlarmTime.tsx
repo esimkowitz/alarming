@@ -3,8 +3,10 @@ import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from
 
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
+import { PAGE_MARGIN } from '@/constants/Layout';
 import { formatTime, splitTime } from '@/lib/utils/time';
 import { CLOCK_EMPTY } from './ClockFace';
+import { dimmed } from './dimmed';
 import { LivelyClock } from './LivelyClock';
 import { TimePicker } from './ui';
 import { useClockAntics } from './useClockAntics';
@@ -12,8 +14,6 @@ import { useColorScheme } from './useColorScheme';
 
 /** Apple's wheel is this wide and does not get narrower, so it is scaled to leave room for the clock */
 const WHEEL = { width: 320, height: 216, scale: 0.82 };
-/** The same as everything below it */
-const PAGE_MARGIN = 24;
 const GAP = 8;
 
 interface AlarmTimeProps {
@@ -87,7 +87,7 @@ function TimeButton({ hour, minute, onChange }: Omit<AlarmTimeProps, 'width'>) {
   return (
     <>
       <Pressable
-        style={({ pressed }) => pressed && styles.pressed}
+        style={({ pressed }) => pressed && dimmed}
         onPress={() => setIsOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={`${formatTime(hour, minute)}. Change`}
@@ -124,9 +124,6 @@ const styles = StyleSheet.create({
   control: {
     flex: 1,
     alignItems: Platform.OS === 'ios' ? 'center' : 'flex-start',
-  },
-  pressed: {
-    opacity: 0.6,
   },
   large: {
     ...displayText(62),

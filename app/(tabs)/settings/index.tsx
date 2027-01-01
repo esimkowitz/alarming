@@ -15,6 +15,7 @@ import { useMotionAccess } from '@/components/useMotionAccess';
 import { useNfcStatus } from '@/components/useNfcStatus';
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
+import { PAGE_MARGIN } from '@/constants/Layout';
 import { Links } from '@/constants/Links';
 import type { NfcState } from '@/lib/codes/nfcState';
 import { useMorningsStore, useSettingsStore, useTargetsStore } from '@/lib/stores';
@@ -151,7 +152,7 @@ const confirmDeleteHistory = () =>
 
 const styles = StyleSheet.create({
   half: {
-    paddingHorizontal: 24,
+    paddingHorizontal: PAGE_MARGIN,
   },
   section: {
     fontFamily: Fonts.bold,

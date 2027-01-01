@@ -6,6 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import { BigButton } from '@/components/BigButton';
 import { ChallengeIcon } from '@/components/ChallengeIcon';
 import { DeleteRow } from '@/components/DeleteRow';
+import { dimmed } from '@/components/dimmed';
 import { OutlineButton } from '@/components/OutlineButton';
 import { SettingRow } from '@/components/SettingRow';
 import { Select } from '@/components/ui';
@@ -13,8 +14,8 @@ import { useAddTag } from '@/components/useAddTag';
 import { useColorScheme } from '@/components/useColorScheme';
 import { usePageLayout } from '@/components/usePageLayout';
 import Colors from '@/constants/Colors';
-import { displayText, Fonts } from '@/constants/Fonts';
-import { belowSideStatus } from '@/constants/Layout';
+import { bodyText, displayText, Fonts } from '@/constants/Fonts';
+import { PAGE_MARGIN, sideRowsTop } from '@/constants/Layout';
 import { PLACES, putChallenge, removeChallenge } from '@/lib/challenges/choose';
 import { CHALLENGE_INFO } from '@/lib/challenges/info';
 import { codesFor, lacksCode, withCode } from '@/lib/challenges/scan';
@@ -95,7 +96,7 @@ export default function ChallengeSettingsScreen() {
   );
 
   // The chosen level runs under the side column of an iPhone Duo, but not under its status icons
-  const rowsTop = insets.right > 0 ? belowSideStatus(isWide) : paddingTop;
+  const rowsTop = sideRowsTop(insets, isWide, paddingTop);
   const paddingBottom = insets.bottom + 12;
   const tile = colors.challenges[type];
 
@@ -147,7 +148,7 @@ export default function ChallengeSettingsScreen() {
           />
           {/* Comes and goes with the choice above, so only what is below it moves */}
           {isOwn && (
-            <View style={[styles.own, { marginRight: insets.right + 24 }]}>
+            <View style={[styles.own, { marginRight: insets.right + PAGE_MARGIN }]}>
               <TextInput
                 style={[styles.sentence, { color: colors.text, borderColor: colors.unfilled }]}
                 value={challenge.text}
@@ -179,7 +180,12 @@ export default function ChallengeSettingsScreen() {
         />
       ))}
       {needsCode && (
-        <Text style={[styles.needsCode, { color: colors.text, marginRight: insets.right + 24 }]}>
+        <Text
+          style={[
+            styles.needsCode,
+            { color: colors.text, marginRight: insets.right + PAGE_MARGIN },
+          ]}
+        >
           {!isTag
             ? 'You need a code first. Use one that’s already on something at home, or print your own.'
             : canAdd
@@ -187,7 +193,7 @@ export default function ChallengeSettingsScreen() {
               : 'This device can’t read tags. Remove this challenge to save the alarm.'}
         </Text>
       )}
-      <View style={[styles.rows, { paddingRight: insets.right + 24 }]}>
+      <View style={[styles.rows, { paddingRight: insets.right + PAGE_MARGIN }]}>
         {codes.length > 0 && canAdd && (
           <SettingRow
             label={isTag ? 'Use a new tag' : 'Use a new code'}
@@ -307,9 +313,9 @@ function ChoiceRow({
     <Pressable
       style={({ pressed }) => [
         styles.level,
-        { paddingRight: rightInset + 24 },
+        { paddingRight: rightInset + PAGE_MARGIN },
         isChosen && { backgroundColor: chosenColors.background },
-        pressed && styles.pressed,
+        pressed && dimmed,
       ]}
       onPress={onPress}
       accessibilityRole="radio"
@@ -354,7 +360,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 18,
-    paddingHorizontal: 24,
+    paddingHorizontal: PAGE_MARGIN,
     paddingTop: 10,
     paddingBottom: 24,
   },
@@ -369,15 +375,14 @@ const styles = StyleSheet.create({
     ...displayText(44),
   },
   description: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
   },
   level: {
     minHeight: 60,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    paddingLeft: 24,
+    paddingLeft: PAGE_MARGIN,
     paddingVertical: 8,
   },
   label: {
@@ -392,13 +397,12 @@ const styles = StyleSheet.create({
     fontSize: 19,
   },
   example: {
+    ...bodyText,
     flex: 1,
-    fontFamily: Fonts.regular,
-    fontSize: 17,
     textAlign: 'right',
   },
   own: {
-    marginLeft: 24,
+    marginLeft: PAGE_MARGIN,
     marginTop: 12,
     gap: 8,
   },
@@ -415,18 +419,15 @@ const styles = StyleSheet.create({
   needsCode: {
     fontFamily: Fonts.regular,
     fontSize: 19,
-    marginLeft: 24,
+    marginLeft: PAGE_MARGIN,
   },
   rows: {
     marginTop: 16,
-    paddingLeft: 24,
-  },
-  pressed: {
-    opacity: 0.6,
+    paddingLeft: PAGE_MARGIN,
   },
   actions: {
     gap: 12,
-    paddingHorizontal: 24,
+    paddingHorizontal: PAGE_MARGIN,
     paddingTop: 12,
   },
 });

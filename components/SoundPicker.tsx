@@ -9,14 +9,15 @@ import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import Colors, { Brand } from '@/constants/Colors';
-import { displayText, Fonts } from '@/constants/Fonts';
-import { belowSideStatus } from '@/constants/Layout';
+import { bodyText, displayText, Fonts } from '@/constants/Fonts';
+import { PAGE_MARGIN, belowSideStatus } from '@/constants/Layout';
 import { testAlarm } from '@/lib/scheduling';
 import { SOUNDS, type SoundOption } from '@/lib/sounds';
 import { deviceName } from '@/lib/utils/device';
 import { count } from '@/lib/utils/time';
 import { previewGain } from '@/lib/utils/volume';
 import { CollapsingHeader, useCollapsingHeader } from './CollapsingHeader';
+import { dimmed } from './dimmed';
 import { OutlineButton } from './OutlineButton';
 import { SoundShape } from './SoundShape';
 import { useColorScheme } from './useColorScheme';
@@ -285,7 +286,7 @@ function PlayButton({ size, isPlaying, onPress }: PlayButtonProps) {
       style={({ pressed }) => [
         styles.play,
         { width: size, height: size, borderRadius: size / 2 },
-        pressed && styles.pressed,
+        pressed && dimmed,
       ]}
       onPress={onPress}
       accessibilityRole="button"
@@ -329,8 +330,8 @@ const SoundRow = memo(function SoundRow({
     <Pressable
       style={({ pressed }) => [
         styles.row,
-        { height, backgroundColor: background, paddingRight: rightInset + 24 },
-        pressed && styles.pressed,
+        { height, backgroundColor: background, paddingRight: rightInset + PAGE_MARGIN },
+        pressed && dimmed,
       ]}
       onPress={() => onPress(sound.value)}
       accessibilityRole="radio"
@@ -362,20 +363,18 @@ const styles = StyleSheet.create({
     flexGrow: 0,
   },
   chosen: {
-    paddingHorizontal: 24,
+    paddingHorizontal: PAGE_MARGIN,
     paddingBottom: 12,
   },
   name: {
     ...displayText(44),
   },
   length: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
     marginTop: 4,
   },
   volumeHint: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
     marginBottom: 14,
   },
   player: {
@@ -401,7 +400,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    paddingHorizontal: 24,
+    paddingHorizontal: PAGE_MARGIN,
     paddingBottom: 8,
     borderBottomWidth: 2,
   },
@@ -409,9 +408,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: Fonts.bold,
     fontSize: 21,
-  },
-  pressed: {
-    opacity: 0.6,
   },
   list: {
     flex: 1,
@@ -421,7 +417,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 16,
-    paddingLeft: 24,
+    paddingLeft: PAGE_MARGIN,
   },
   rowName: {
     flex: 1,

@@ -9,7 +9,8 @@ import { SettingRow } from '@/components/SettingRow';
 import { useColorScheme } from '@/components/useColorScheme';
 import { usePageLayout } from '@/components/usePageLayout';
 import Colors from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
+import { bodyText } from '@/constants/Fonts';
+import { PAGE_MARGIN } from '@/constants/Layout';
 import { kindOf, usersOf } from '@/lib/codes/describe';
 import { isPrinted } from '@/lib/codes/printed';
 import { useAlarmsStore, useTargetsStore } from '@/lib/stores';
@@ -57,8 +58,8 @@ export default function CodeScreen() {
       contentContainerStyle={{
         paddingTop,
         paddingBottom: insets.bottom + 24,
-        paddingLeft: 24,
-        paddingRight: insets.right + 24,
+        paddingLeft: PAGE_MARGIN,
+        paddingRight: insets.right + PAGE_MARGIN,
       }}
       contentInsetAdjustmentBehavior="never"
       keyboardShouldPersistTaps="handled"
@@ -101,8 +102,7 @@ export default function CodeScreen() {
 
 const styles = StyleSheet.create({
   words: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
     marginTop: 12,
     marginBottom: 24,
   },

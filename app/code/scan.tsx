@@ -12,7 +12,8 @@ import { WakeLayout } from '@/components/WakeLayout';
 import { useColorScheme } from '@/components/useColorScheme';
 import { usePageLayout } from '@/components/usePageLayout';
 import Colors, { Scanner } from '@/constants/Colors';
-import { displayText, Fonts } from '@/constants/Fonts';
+import { bodyText, displayText, Fonts } from '@/constants/Fonts';
+import { PAGE_MARGIN } from '@/constants/Layout';
 import { kindOfScan } from '@/lib/codes/scanned';
 import { useTargetsStore } from '@/lib/stores';
 import { useNewCodeStore } from '@/lib/stores/newCode';
@@ -51,7 +52,7 @@ function Scan({ isAllowed }: { isAllowed: boolean }) {
   };
 
   const paddingBottom = insets.bottom + 16;
-  const cameraSize = Math.min(342, width - 48, window.height * (isWide ? 0.7 : 0.42));
+  const cameraSize = Math.min(342, width - 2 * PAGE_MARGIN, window.height * (isWide ? 0.7 : 0.42));
 
   const camera = (
     <ScanCamera size={cameraSize} isOn={isAllowed && isFocused} isLit={isLit} onScan={onScan} />
@@ -181,12 +182,11 @@ const styles = StyleSheet.create({
   headline: {
     ...displayText(44),
     color: Scanner.text,
-    marginHorizontal: 24,
+    marginHorizontal: PAGE_MARGIN,
     marginBottom: 20,
   },
   hint: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
     color: Scanner.text,
     textAlign: 'center',
     marginVertical: 24,
@@ -195,13 +195,13 @@ const styles = StyleSheet.create({
   hintBeside: {
     textAlign: 'left',
     marginVertical: 0,
-    marginHorizontal: 24,
+    marginHorizontal: PAGE_MARGIN,
   },
   light: {
     alignItems: 'center',
   },
   off: {
-    paddingHorizontal: 24,
+    paddingHorizontal: PAGE_MARGIN,
   },
   offHeadline: {
     ...displayText(44),

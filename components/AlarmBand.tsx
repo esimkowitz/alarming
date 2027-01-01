@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Text as SvgText } from 'react-native-svg';
 
 import Colors, { bandFor } from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
+import { bodyText, Fonts } from '@/constants/Fonts';
+import { PAGE_MARGIN } from '@/constants/Layout';
 import { checksAt, useActiveAlarmStore } from '@/lib/stores/activeAlarm';
 import { type Alarm, type ChallengeType, nameOf } from '@/lib/types';
 import { describeDays } from '@/lib/utils/nextAlarm';
@@ -12,6 +13,7 @@ import { formatTime, splitTime } from '@/lib/utils/time';
 import { BellSwitch } from './BellSwitch';
 import { ChallengeIcon } from './ChallengeIcon';
 import { confirmDeleteAlarm } from './confirmDeleteAlarm';
+import { dimmed } from './dimmed';
 import { useColorScheme } from './useColorScheme';
 
 const TIME_SIZE = 58;
@@ -66,7 +68,7 @@ export const AlarmBand = memo(function AlarmBand({
   return (
     <View style={[styles.band, { backgroundColor: background, paddingRight: insets.right + 18 }]}>
       <Pressable
-        style={({ pressed }) => [styles.details, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.details, pressed && dimmed]}
         onPress={() => onPress(alarm.id)}
         onLongPress={confirmDelete}
         accessibilityRole="button"
@@ -154,16 +156,13 @@ const styles = StyleSheet.create({
     minHeight: 118,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingLeft: 24,
+    paddingLeft: PAGE_MARGIN,
   },
   details: {
     flex: 1,
     alignSelf: 'stretch',
     justifyContent: 'center',
     paddingVertical: 12,
-  },
-  pressed: {
-    opacity: 0.6,
   },
   timeRow: {
     flexDirection: 'row',
@@ -193,9 +192,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   info: {
+    ...bodyText,
     flexShrink: 1,
-    fontFamily: Fonts.regular,
-    fontSize: 17,
   },
   name: {
     fontFamily: Fonts.bold,

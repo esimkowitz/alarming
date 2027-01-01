@@ -10,7 +10,7 @@ import Animated, {
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import Colors, { Brand } from '@/constants/Colors';
-import { Fonts } from '@/constants/Fonts';
+import { bodyText } from '@/constants/Fonts';
 import {
   clockAt,
   createMaze,
@@ -236,8 +236,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
   },
   hint: {
-    fontFamily: Fonts.regular,
-    fontSize: 17,
+    ...bodyText,
     marginTop: 16,
   },
 });
