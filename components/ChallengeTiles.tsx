@@ -24,7 +24,7 @@ interface ChallengeTilesProps {
 }
 
 /**
- * An alarm's challenges in the order they come, and a place to add one until there are three: side by
+ * An alarm's challenges in the order they come, and a place to add one while another fits: side by
  * side, or below each other with large text.
  */
 export function ChallengeTiles({ challenges, onOpen, onAdd, width }: ChallengeTilesProps) {

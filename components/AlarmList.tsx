@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { useRef } from 'react';
+import { useCallback, useRef } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import ReanimatedSwipeable, {
@@ -81,7 +81,12 @@ function SwipeableBand({ alarm, openRowRef, onPress, onDelete, ...band }: Swipea
 
   /** How far a swipe on iPhone has to go to ask to delete */
   const fullSwipe = window.width * FULL_SWIPE_SHARE;
-  const close = () => swipeable.current?.close();
+  const close = useCallback(() => swipeable.current?.close(), []);
+  // A tap on an open row only closes it. The same function each time, or the band would draw again.
+  const press = useCallback(
+    (id: string) => (isOpen.current ? close() : onPress(id)),
+    [close, onPress]
+  );
   const ask = () => confirmDeleteAlarm(alarm, () => onDelete(alarm.id), close);
   const buttonWidth = isAndroid ? window.width : BUTTON_WIDTH + insets.right;
 
@@ -132,13 +137,7 @@ function SwipeableBand({ alarm, openRowRef, onPress, onDelete, ...band }: Swipea
       // A dismissed row is gone from view, so Android asks at once
       onSwipeableOpen={isAndroid ? ask : undefined}
     >
-      <AlarmBand
-        alarm={alarm}
-        onDelete={onDelete}
-        // A tap on an open row only closes it
-        onPress={(id) => (isOpen.current ? close() : onPress(id))}
-        {...band}
-      />
+      <AlarmBand alarm={alarm} onDelete={onDelete} onPress={press} {...band} />
     </ReanimatedSwipeable>
   );
 }

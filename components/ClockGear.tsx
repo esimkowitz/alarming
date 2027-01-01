@@ -167,7 +167,7 @@ function ReadingGlasses() {
 
 /** What goes over the face, whatever face he makes */
 export function AccessoryGear({ accessory }: { accessory: Accessory }) {
-  const gear = GEAR[useColorScheme() === 'dark' ? 'dark' : 'light'];
+  const gear = GEAR[useColorScheme()];
   const id = useId();
 
   if (accessory === 'hardHat') {

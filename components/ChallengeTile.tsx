@@ -10,13 +10,13 @@ import type { Challenge, ChallengeType } from '@/lib/types';
 import { ChallengeIcon } from './ChallengeIcon';
 import { useColorScheme } from './useColorScheme';
 
-const NAMES: Record<ChallengeType, { title: string }> = {
-  math: { title: 'Math' },
-  memory: { title: 'Memory' },
-  qr: { title: 'Scan' },
-  nfc: { title: 'Tap' },
-  typing: { title: 'Typing' },
-  maze: { title: 'Maze' },
+const NAMES: Record<ChallengeType, string> = {
+  math: 'Math',
+  memory: 'Memory',
+  qr: 'Scan',
+  nfc: 'Tap',
+  typing: 'Typing',
+  maze: 'Maze',
 };
 
 interface ChallengeTileProps {
@@ -32,7 +32,7 @@ interface ChallengeTileProps {
 export function ChallengeTile({ challenge, index, count, width, onPress }: ChallengeTileProps) {
   const { background, text } = Colors[useColorScheme()].challenges[challenge.type];
   const codes = useTargetsStore((state) => state.targets);
-  const { title } = NAMES[challenge.type];
+  const title = NAMES[challenge.type];
   const nothing = challenge.type === 'nfc' ? 'no tag' : 'no code';
   const detail = lacksCode(challenge, codes)
     ? nothing
