@@ -1,4 +1,5 @@
 import { describeDay, describeDays, describeWait, nextAlarm, nextRing } from './nextAlarm';
+import { MINUTE_MS } from './time';
 
 /** Tuesday 22 December 2026, 21:40 */
 const NOW = new Date(2026, 11, 22, 21, 40);
@@ -37,7 +38,7 @@ test.each([
   [24 * 60, '1 day'],
   [2 * 24 * 60 + 3 * 60 + 5, '2 days 3 hours'],
 ])('a wait of %s minutes is "%s"', (minutes, text) => {
-  expect(describeWait(minutes * 60_000)).toBe(text);
+  expect(describeWait(minutes * MINUTE_MS)).toBe(text);
 });
 
 test.each([
@@ -59,7 +60,7 @@ test('a one-time alarm says when, and one that is off says so', () => {
 
 describe('a snoozed alarm', () => {
   const named = (id: string, ...rest: Parameters<typeof alarm>) => ({ id, ...alarm(...rest) });
-  const until = (minutes: number) => NOW.getTime() + minutes * 60_000;
+  const until = (minutes: number) => NOW.getTime() + minutes * MINUTE_MS;
 
   test('is next when it rings again before any schedule', () => {
     const [work, other] = [named('work', 21, 35), named('other', 22, 0)];

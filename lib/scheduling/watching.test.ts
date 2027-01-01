@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 
 import { initializeDatabase } from '../db';
 import { useAlarmsStore } from '../stores/alarms';
+import { outsideChange } from '../stores/testChange';
 import { refreshAlarms } from './refresh';
 import { catchUp, isWatching, stopWatching } from './watching';
 
@@ -11,19 +12,9 @@ const refresh = () => refreshAlarms(() => {});
 /** Switches the alarm off in Control Center, and tells whether it is seen to change in the app */
 async function switchedOffOutside(bringIn: () => Promise<void>): Promise<boolean[]> {
   const { id } = useAlarmsStore.getState().createAlarm({ hour: 7, minute: 0 });
-  jest.mocked(ExpoAlarm.getOutsideChanges).mockResolvedValueOnce([
-    {
-      id,
-      kind: 'switched',
-      revision: 1,
-      name: 'Alarm',
-      enabled: false,
-      hour: 7,
-      minute: 0,
-      repeatDays: [],
-      maxSnoozes: 3,
-    },
-  ]);
+  jest
+    .mocked(ExpoAlarm.getOutsideChanges)
+    .mockResolvedValueOnce([outsideChange(id, 'switched', { name: 'Alarm', enabled: false })]);
 
   const seen: boolean[] = [];
   const unsubscribe = useAlarmsStore.subscribe(({ alarms }) => {

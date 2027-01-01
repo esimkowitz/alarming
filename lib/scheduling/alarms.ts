@@ -1,7 +1,7 @@
 import * as ExpoAlarm from 'expo-alarm';
 import { Alert, Linking, Platform } from 'react-native';
 import { CHALLENGE_INFO } from '../challenges/info';
-import { alarmDefaults, type Alarm, type AppSettings, nameOf, NEW_ALARM } from '../types';
+import { type Alarm, type AppSettings, nameOf, newAlarm } from '../types';
 import { settingsPlace } from '../utils/device';
 
 /** What widgets call an alarm: its name, or what stops it if nobody named it. */
@@ -37,8 +37,7 @@ function toConfig(alarm: Alarm): ExpoAlarm.AlarmConfig {
 export async function sendNewAlarmTemplate(settings: AppSettings): Promise<void> {
   await ExpoAlarm.setNewAlarmTemplate(
     toConfig({
-      ...NEW_ALARM,
-      ...alarmDefaults(settings),
+      ...newAlarm(settings),
       id: 'template',
       enabled: true,
       createdAt: '',
@@ -167,10 +166,6 @@ export async function testAlarm(soundId: string, volume: number): Promise<void> 
     console.error('Could not test the alarm', error);
     Alert.alert('The test can’t ring', 'Something went wrong. Please try again.', [{ text: 'OK' }]);
   }
-}
-
-export async function cancelAlarm(alarmId: string): Promise<void> {
-  await ExpoAlarm.cancelAlarm(alarmId);
 }
 
 /**

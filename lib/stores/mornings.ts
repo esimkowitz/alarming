@@ -81,9 +81,7 @@ export const useMorningsStore = create<MorningsState>((set, get) => ({
   importLog: async () => {
     const events = await getWakeLog();
     if (events.length > 0) {
-      for (const event of events) {
-        db.insert(wakeLog).values(toRow(event)).onConflictDoNothing().run();
-      }
+      db.insert(wakeLog).values(events.map(toRow)).onConflictDoNothing().run();
       get().loadMornings();
       await removeFromWakeLog(events.map(({ id }) => id));
     }
@@ -92,14 +90,12 @@ export const useMorningsStore = create<MorningsState>((set, get) => ({
   },
 
   importMotion: async () => {
-    if ((await getMotionStatus()) !== 'authorized') return;
-
     const now = Date.now();
     const due = get().mornings.filter(
       ({ rangAt, upAt, motion }) =>
         !motion && upAt !== null && rangAt >= now - MOTION_KEPT_MS && upAt <= now - MOTION_WAIT_MS
     );
-    if (due.length === 0) return;
+    if (due.length === 0 || (await getMotionStatus()) !== 'authorized') return;
 
     for (const { id, rangAt, upAt } of due) {
       try {

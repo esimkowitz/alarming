@@ -3,7 +3,6 @@ import { type AlarmSession, getSession } from 'expo-alarm';
 import { useAlarmsStore } from '../stores/alarms';
 import { useMorningsStore } from '../stores/mornings';
 import { useSnoozesStore } from '../stores/snoozes';
-import { syncAlarms } from './alarms';
 import { isUnderWay } from './alarmScreen';
 
 /**
@@ -18,8 +17,7 @@ export async function refreshAlarms(show: (session: AlarmSession | null) => void
   const session = await getSession();
   if (isUnderWay(session)) show(session);
 
-  const { alarms, switchOff } = useAlarmsStore.getState();
-  switchOff(await syncAlarms(alarms));
+  await useAlarmsStore.getState().syncWithSystem();
   show(await getSession());
   await useSnoozesStore.getState().load();
   await useMorningsStore.getState().importLog();

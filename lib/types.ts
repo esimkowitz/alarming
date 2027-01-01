@@ -37,7 +37,6 @@ export interface Alarm extends Omit<DbAlarm, 'repeatDays' | 'challenges'> {
   challenges: Challenge[]; // In the order they must be completed. Empty = no challenge
 }
 
-export type { DbAlarm, DbScanTarget };
 export type ScanTarget = DbScanTarget;
 
 export interface AppSettings {
@@ -68,21 +67,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
 /** The parts of an alarm the editor can change */
 export type AlarmForm = Omit<Alarm, 'id' | 'enabled' | 'createdAt' | 'updatedAt'>;
 
-export const NEW_ALARM: AlarmForm = {
-  label: '',
-  hour: 7,
-  minute: 0,
-  repeatDays: [],
-  soundId: DEFAULT_SETTINGS.defaultSoundId,
-  volume: DEFAULT_SETTINGS.defaultVolume,
-  fadeInSeconds: DEFAULT_SETTINGS.defaultFadeInSeconds,
-  snoozeDurationMinutes: DEFAULT_SETTINGS.defaultSnoozeDurationMinutes,
-  maxSnoozes: DEFAULT_SETTINGS.defaultMaxSnoozes,
-  challenges: [],
-  wakeCheckMinutes: DEFAULT_SETTINGS.defaultWakeCheckMinutes,
-  muteWhileSolving: DEFAULT_SETTINGS.defaultMuteWhileSolving,
-};
-
 /** What an alarm is called on screen. One that nobody named is just an alarm. */
 export const nameOf = ({ label }: Pick<Alarm, 'label'>): string => label.trim() || 'Alarm';
 
@@ -107,6 +91,18 @@ export const alarmDefaults = (settings: AppSettings): AlarmDefaults => ({
   wakeCheckMinutes: settings.defaultWakeCheckMinutes,
   muteWhileSolving: settings.defaultMuteWhileSolving,
 });
+
+/** An alarm as the editor first shows it */
+export const newAlarm = (settings: AppSettings = DEFAULT_SETTINGS): AlarmForm => ({
+  label: '',
+  hour: 7,
+  minute: 0,
+  repeatDays: [],
+  challenges: [],
+  ...alarmDefaults(settings),
+});
+
+export const NEW_ALARM: AlarmForm = newAlarm();
 
 /** The other way round: `soundId` is saved as `defaultSoundId` */
 export const toSettings = (changes: Partial<AlarmDefaults>): Partial<AppSettings> =>

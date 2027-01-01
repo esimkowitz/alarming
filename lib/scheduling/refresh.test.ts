@@ -2,19 +2,12 @@ import * as ExpoAlarm from 'expo-alarm';
 
 import { initializeDatabase } from '../db';
 import { useAlarmsStore } from '../stores/alarms';
+import { outsideChange } from '../stores/testChange';
 import { refreshAlarms } from './refresh';
+import { session } from './testSession';
 
-const ringing = {
-  alarmId: 'a',
-  phase: 'ringing' as const,
-  snoozesLeft: 0,
-  challengesDone: 0,
-  deadline: null,
-  soundIsQuiet: false,
-  soundInChallenge: false,
-  asksForChallenge: false,
-};
-const lastNight = { ...ringing, phase: 'challenge' as const, deadline: Date.now() - 9 * 3_600_000 };
+const ringing = session('ringing');
+const lastNight = session('challenge', { deadline: Date.now() - 9 * 3_600_000 });
 
 const getSession = jest.mocked(ExpoAlarm.getSession);
 const sync = jest.mocked(ExpoAlarm.syncAlarms);
@@ -41,19 +34,9 @@ describe('refreshAlarms', () => {
 
   it('knows an alarm made outside the app before it shows it', async () => {
     getSession.mockResolvedValue(ringing);
-    jest.mocked(ExpoAlarm.getOutsideChanges).mockResolvedValueOnce([
-      {
-        id: 'a',
-        kind: 'created',
-        revision: 1,
-        hour: 7,
-        minute: 0,
-        repeatDays: [],
-        name: 'Work',
-        maxSnoozes: 3,
-        enabled: true,
-      },
-    ]);
+    jest
+      .mocked(ExpoAlarm.getOutsideChanges)
+      .mockResolvedValueOnce([outsideChange('a', 'created', { name: 'Work', enabled: true })]);
     let known: string | undefined;
     await refreshAlarms(() => {
       known ??= useAlarmsStore.getState().alarms.find(({ id }) => id === 'a')?.label ?? 'nothing';

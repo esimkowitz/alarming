@@ -1,18 +1,5 @@
-import type { AlarmSession } from 'expo-alarm';
-
 import { follow, isUnderWay, moveFor } from './alarmScreen';
-
-const session = (phase: AlarmSession['phase'], more: Partial<AlarmSession> = {}): AlarmSession => ({
-  alarmId: 'a',
-  phase,
-  snoozesLeft: 0,
-  challengesDone: 0,
-  deadline: null,
-  soundIsQuiet: false,
-  soundInChallenge: false,
-  asksForChallenge: false,
-  ...more,
-});
+import { session } from './testSession';
 
 describe('moveFor', () => {
   it('opens the screen that an alarm needs over the page', () => {

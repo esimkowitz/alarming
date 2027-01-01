@@ -1,8 +1,17 @@
 import { CHALLENGE_INFO } from '../challenges/info';
 import type { MorningMotion, WakeLogRow } from '../db/schema';
 import type { Challenge, ChallengeLevel, ChallengeResult, ChallengeType } from '../types';
-import { count, WEEKDAYS } from '../utils/time';
-import { byMorning, localTime, median, toMorning, type DateKey, type Morning } from './stats';
+import { count, MINUTE_MS, WEEKDAYS } from '../utils/time';
+import {
+  byMorning,
+  localTime,
+  median,
+  runs,
+  sortedDays,
+  toMorning,
+  type DateKey,
+  type Morning,
+} from './stats';
 
 /** Every time here is in milliseconds. */
 
@@ -221,17 +230,10 @@ export function overall(mornings: MorningDetails[]): Overall {
     days.set(day, (days.get(day) ?? true) && getUp !== null && snoozes === 0);
   }
 
-  let run = 0;
-  let longestWithoutSnooze = 0;
-  for (const day of [...days.keys()].sort()) {
-    run = days.get(day) ? run + 1 : 0;
-    longestWithoutSnooze = Math.max(longestWithoutSnooze, run);
-  }
-
   return {
     snoozing: sum(mornings.map(({ snoozing }) => snoozing)),
     fastest,
-    longestWithoutSnooze,
+    longestWithoutSnooze: runs(sortedDays(days).map((day) => days.get(day)!)).longest,
   };
 }
 
@@ -320,7 +322,7 @@ const TIMES_OF_DAY: Record<TimeOfDay, string> = {
   late: 'from 9 AM on',
 };
 
-const wholeMinutes = (ms: number) => Math.round(ms / 60_000);
+const wholeMinutes = (ms: number) => Math.round(ms / MINUTE_MS);
 
 /** Null if it is not worth mentioning */
 function difference(pair: Pair<unknown> | null): string | null {

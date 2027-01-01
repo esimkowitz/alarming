@@ -10,11 +10,10 @@ import { useColorScheme } from '@/components/useColorScheme';
 import { usePageLayout } from '@/components/usePageLayout';
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
-import { alarmsUsing, kindOf } from '@/lib/codes/describe';
+import { kindOf, usersOf } from '@/lib/codes/describe';
 import { isPrinted } from '@/lib/codes/printed';
 import { useAlarmsStore, useTargetsStore } from '@/lib/stores';
 import { joinNames } from '@/lib/utils/text';
-import { nameOf } from '@/lib/types';
 
 /** One code: its name, which can be changed here, and what it is for. */
 export default function CodeScreen() {
@@ -40,7 +39,7 @@ export default function CodeScreen() {
   useEffect(() => save, [save]);
   if (!code) return null;
 
-  const users = joinNames(alarmsUsing(code, alarms).map(nameOf));
+  const users = joinNames(usersOf(code, alarms));
 
   const type = (text: string) => {
     latest.current = text;

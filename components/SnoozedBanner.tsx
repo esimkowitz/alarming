@@ -3,7 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
-import { useAlarmsStore } from '@/lib/stores/alarms';
+import { useAlarm } from '@/lib/stores/alarms';
 import { useSnoozesStore } from '@/lib/stores/snoozes';
 import { formatSeconds } from '@/lib/utils/time';
 import { nameOf } from '@/lib/types';
@@ -19,7 +19,7 @@ export function SnoozedBanner() {
 function SnoozedRow({ alarmId, until }: { alarmId: string; until: number }) {
   const { wake } = Colors[useColorScheme()];
   const insets = useSafeAreaInsets();
-  const alarm = useAlarmsStore((state) => state.alarms.find(({ id }) => id === alarmId));
+  const alarm = useAlarm(alarmId);
   const dismiss = useSnoozesStore((state) => state.dismiss);
   const seconds = useSecondsUntil(until);
   if (!seconds) return null;

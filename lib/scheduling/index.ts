@@ -1,8 +1,1 @@
-export {
-  applyAlarm,
-  askForPermission,
-  askForScreen,
-  cancelAlarm,
-  syncAlarms,
-  testAlarm,
-} from './alarms';
+export { applyAlarm, askForPermission, askForScreen, syncAlarms, testAlarm } from './alarms';

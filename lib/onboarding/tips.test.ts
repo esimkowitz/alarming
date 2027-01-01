@@ -22,7 +22,7 @@ describe('the words', () => {
   test('say that a volume button snoozes, if it does', () => {
     expect(tipWords('volume', iPhone).text).toContain('a volume button snoozes it');
     expect(tipWords('volume', { ...iPhone, canSnooze: false }).text).not.toContain('snooze');
-    // Not tried on Android
+    // Nobody has tried on Android what a volume button does
     expect(tipWords('volume', android).text).not.toContain('snooze');
   });
 

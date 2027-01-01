@@ -1,6 +1,6 @@
 /**
  * What the clock does when he is tapped, and on his own. The app and the website both follow this, so
- * nothing here may need React or anything else of the app. Each has a `Body` that carries it out.
+ * nothing here may need React or anything else of the app. Each has a `ClockBody` that carries it out.
  */
 import type { Mood } from './faces';
 
@@ -58,7 +58,6 @@ export const TEMPERS = {
       { mood: 'giggling', ms: 900, shake: 9 },
       { mood: 'startled', ms: 1100, shake: 9 },
     ],
-    // Left, right, up and aside
     glances: [
       { x: -36, y: 0 },
       { x: 36, y: 0 },

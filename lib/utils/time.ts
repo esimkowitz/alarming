@@ -1,3 +1,6 @@
+export const MINUTE_MS = 60_000;
+export const DAY_MS = 24 * 60 * MINUTE_MS;
+
 /** Counted from Sunday, as `Date` does */
 export const WEEKDAYS = [
   'Sunday',
@@ -19,7 +22,7 @@ export function describeDuration(ms: number): string {
   if (seconds < 120)
     return ['1 min', seconds > 60 && `${seconds - 60} sec`].filter(Boolean).join(' ');
 
-  const minutes = Math.round(ms / 60_000);
+  const minutes = Math.round(ms / MINUTE_MS);
   if (minutes < 60) return `${minutes} min`;
   const rest = minutes % 60;
   return [count(Math.floor(minutes / 60), 'hour'), rest > 0 && `${rest} min`]
