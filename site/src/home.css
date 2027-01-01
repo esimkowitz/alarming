@@ -179,11 +179,14 @@ html body {
   background: var(--hero);
   font-weight: 700;
 }
-.ways .math {
+/* The ways to prove it, and the tiles further down that have their colors */
+.ways .math,
+.wall .glance {
   background: var(--math);
   color: var(--math-text);
 }
-.ways .scan {
+.ways .scan,
+.wall .check {
   background: var(--scan);
   color: var(--scan-text);
 }
@@ -191,7 +194,8 @@ html body {
   background: var(--memory);
   color: var(--memory-text);
 }
-.ways .tag {
+.ways .tag,
+.wall .siri {
   background: var(--tag);
   color: var(--tag-text);
 }
@@ -199,7 +203,8 @@ html body {
   background: var(--typing);
   color: var(--typing-text);
 }
-.ways .maze {
+.ways .maze,
+.wall .quiet {
   background: var(--maze);
   color: var(--maze-text);
 }
@@ -303,22 +308,6 @@ main {
 }
 .wall .mornings h2 {
   font-size: 2.125rem;
-}
-.wall .glance {
-  background: var(--math);
-  color: var(--math-text);
-}
-.wall .siri {
-  background: var(--tag);
-  color: var(--tag-text);
-}
-.wall .check {
-  background: var(--scan);
-  color: var(--scan-text);
-}
-.wall .quiet {
-  background: var(--maze);
-  color: var(--maze-text);
 }
 
 .calendar {
@@ -433,7 +422,9 @@ main {
   .wall {
     grid-template-columns: 1fr 1fr;
   }
-  .wall section {
+  /* `.check` by name too, to have these sides in place of the room for a phone's clock */
+  .wall section,
+  .wall .check {
     padding: 2.25rem 2.25rem 2.25rem var(--side);
   }
   .wall .mornings {
@@ -454,9 +445,6 @@ main {
   }
   .wall :is(.check, .quiet) {
     min-height: 23.75rem;
-  }
-  .wall .check {
-    padding: 2.25rem 2.25rem 2.25rem var(--side);
   }
   .scene .clock {
     top: auto;
@@ -609,7 +597,8 @@ main {
   background: #10343d;
   color: #fff;
 }
-.scan-screen .title {
+.scan-screen .title,
+.tag-screen .title {
   margin: 22px 24px 0;
   font: 46px/1.02 var(--display);
 }
@@ -788,10 +777,6 @@ main {
 
 .tag-screen {
   background: var(--wake-0);
-}
-.tag-screen .title {
-  margin: 22px 24px 0;
-  font: 46px/1.02 var(--display);
 }
 .tag-screen svg {
   margin: auto;

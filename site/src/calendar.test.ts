@@ -1,16 +1,10 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
 import { expect, test } from 'vitest';
 
 import { type Day, streaks } from '../../lib/mornings/stats';
-import { withParts } from '../parts';
+import { parsePage } from '../testPages';
 import { DAYS } from './calendar';
 
-const page = new DOMParser().parseFromString(
-  withParts(readFileSync(resolve(import.meta.dirname, '../index.html'), 'utf-8')),
-  'text/html'
-);
+const page = parsePage('index.html');
 
 test('the month has a clock for each day', () => {
   const days = [...page.querySelectorAll('.calendar > span')];

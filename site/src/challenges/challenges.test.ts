@@ -1,13 +1,10 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { LOOK_MS } from '../../../lib/challenges/memory';
-import { withParts } from '../../parts';
+import { parsePage } from '../../testPages';
 import { TURN_MS } from './memory';
 
-const HOME = withParts(readFileSync(resolve(import.meta.dirname, '../../index.html'), 'utf-8'));
+const HOME = parsePage('index.html');
 
 const find = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)];
@@ -19,8 +16,7 @@ beforeEach(async () => {
   Element.prototype.animate = vi.fn();
   Element.prototype.setPointerCapture = vi.fn();
   // Only the first screen of the real page, so that nothing else is loaded
-  const page = new DOMParser().parseFromString(HOME, 'text/html');
-  document.body.innerHTML = page.querySelector('.hero')!.outerHTML;
+  document.body.innerHTML = HOME.querySelector('.hero')!.outerHTML;
   vi.resetModules();
   await import('./index');
 });

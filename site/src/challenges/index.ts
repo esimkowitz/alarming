@@ -3,6 +3,7 @@
  * (`lib/challenges/`), and what is here only draws them. The styles show the challenge that is picked, so
  * without this script they are still pictures.
  */
+import { calmQuery } from '../calm';
 import { mathChallenge } from './math';
 import { mazeChallenge } from './maze';
 import { memoryChallenge } from './memory';
@@ -36,6 +37,5 @@ ways.addEventListener('click', (event) => {
 
   // On a phone the picture is below the rows
   if (phone.getBoundingClientRect().top < innerHeight * 0.6) return;
-  const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  phone.scrollIntoView({ behavior: isCalm ? 'auto' : 'smooth', block: 'center' });
+  phone.scrollIntoView({ behavior: calmQuery().matches ? 'auto' : 'smooth', block: 'center' });
 });
