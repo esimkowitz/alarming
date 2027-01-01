@@ -1,6 +1,7 @@
 import { describeToGo } from '../../../lib/utils/challengeProgress';
+import { calmQuery } from '../calm';
 
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const calm = calmQuery();
 
 interface ScreenOptions {
   /** How many things have to be right */

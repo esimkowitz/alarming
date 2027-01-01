@@ -13,9 +13,10 @@ import {
 } from '../../lib/clock/antics';
 import { EYE, FACES, handAngles, type Mood } from '../../lib/clock/faces';
 import { turnTo } from '../../lib/utils/turn';
+import { calmQuery } from './calm';
 import { DRAWN_AT, faceSvg } from './drawing';
 
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const calm = calmQuery();
 const css = (pace: Pace) => `cubic-bezier(${pace.join(', ')})`;
 
 /** Goes through the steps one after the other, from 0. `at` is what an element looks like on the way. */
