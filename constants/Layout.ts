@@ -1,5 +1,8 @@
 import { Platform } from 'react-native';
 
+/** How far a page's content stays from the sides of the screen, or of its column. */
+export const PAGE_MARGIN = 24;
+
 /**
  * Whether two halves fit side by side: an open iPhone Duo, an unfolded Android phone, or a tablet on
  * its side. Some unfolded phones are a little taller than wide, and must not change when turned.

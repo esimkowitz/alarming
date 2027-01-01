@@ -23,7 +23,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
-import { belowTopEdge } from '@/constants/Layout';
+import { PAGE_MARGIN, belowTopEdge } from '@/constants/Layout';
 import type { Mood } from '@/lib/clock/faces';
 import {
   clockShare,
@@ -45,7 +45,6 @@ import { useColorScheme } from './useColorScheme';
 import { useNow } from './useNow';
 import { useTopInset, useWindowControlsWidth } from './useTopInset';
 
-const PAGE_MARGIN = 24;
 const HEADER_HEIGHT = 252;
 const PADDING_BOTTOM = 20;
 /** Of the width between the margins */

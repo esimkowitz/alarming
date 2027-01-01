@@ -9,6 +9,7 @@ import { pageAfter, useWelcomeSteps } from '@/components/useWelcomeSteps';
 import { WelcomePage } from '@/components/WelcomePage';
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
+import { PAGE_MARGIN } from '@/constants/Layout';
 import { deviceName } from '@/lib/utils/device';
 
 const STEPS = [
@@ -56,7 +57,7 @@ export default function HowScreen() {
           // It cools like the screen does while a challenge is solved
           style={[
             styles.step,
-            { backgroundColor: wake.steps[index], paddingRight: insets.right + 24 },
+            { backgroundColor: wake.steps[index], paddingRight: insets.right + PAGE_MARGIN },
           ]}
         >
           <Svg width={42} height={42} viewBox="0 0 28 28">
@@ -89,7 +90,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 18,
-    paddingLeft: 24,
+    paddingLeft: PAGE_MARGIN,
     paddingVertical: 12,
   },
   words: {

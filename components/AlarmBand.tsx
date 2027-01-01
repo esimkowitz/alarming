@@ -5,6 +5,7 @@ import Svg, { Text as SvgText } from 'react-native-svg';
 
 import Colors, { bandFor } from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
+import { PAGE_MARGIN } from '@/constants/Layout';
 import { checksAt, useActiveAlarmStore } from '@/lib/stores/activeAlarm';
 import { type Alarm, type ChallengeType, nameOf } from '@/lib/types';
 import { describeDays } from '@/lib/utils/nextAlarm';
@@ -154,7 +155,7 @@ const styles = StyleSheet.create({
     minHeight: 118,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingLeft: 24,
+    paddingLeft: PAGE_MARGIN,
   },
   details: {
     flex: 1,

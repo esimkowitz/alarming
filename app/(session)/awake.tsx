@@ -9,6 +9,7 @@ import { useSecondsUntil } from '@/components/useSecondsUntil';
 import { WakeLayout } from '@/components/WakeLayout';
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
+import { PAGE_MARGIN } from '@/constants/Layout';
 import { answerBy, useActiveAlarmStore } from '@/lib/stores/activeAlarm';
 import { useAlarmsStore } from '@/lib/stores/alarms';
 import { count } from '@/lib/utils/time';
@@ -54,7 +55,7 @@ export default function AwakeScreen() {
 
 const styles = StyleSheet.create({
   question: {
-    paddingHorizontal: 24,
+    paddingHorizontal: PAGE_MARGIN,
   },
   explanation: {
     fontFamily: Fonts.regular,

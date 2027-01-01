@@ -9,6 +9,7 @@ import { useColorScheme } from '@/components/useColorScheme';
 import { usePageLayout } from '@/components/usePageLayout';
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
+import { PAGE_MARGIN } from '@/constants/Layout';
 import { useTargetsStore } from '@/lib/stores';
 import { useNewCodeStore } from '@/lib/stores/newCode';
 
@@ -51,8 +52,8 @@ export default function NameCodeScreen() {
         contentContainerStyle={{
           paddingTop,
           paddingBottom: 24,
-          paddingLeft: 24,
-          paddingRight: insets.right + 24,
+          paddingLeft: PAGE_MARGIN,
+          paddingRight: insets.right + PAGE_MARGIN,
         }}
         contentInsetAdjustmentBehavior="never"
         keyboardShouldPersistTaps="handled"

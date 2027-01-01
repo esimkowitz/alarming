@@ -10,7 +10,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import Colors, { Brand } from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
-import { belowSideStatus } from '@/constants/Layout';
+import { PAGE_MARGIN, belowSideStatus } from '@/constants/Layout';
 import { testAlarm } from '@/lib/scheduling';
 import { SOUNDS, type SoundOption } from '@/lib/sounds';
 import { deviceName } from '@/lib/utils/device';
@@ -329,7 +329,7 @@ const SoundRow = memo(function SoundRow({
     <Pressable
       style={({ pressed }) => [
         styles.row,
-        { height, backgroundColor: background, paddingRight: rightInset + 24 },
+        { height, backgroundColor: background, paddingRight: rightInset + PAGE_MARGIN },
         pressed && styles.pressed,
       ]}
       onPress={() => onPress(sound.value)}
@@ -362,7 +362,7 @@ const styles = StyleSheet.create({
     flexGrow: 0,
   },
   chosen: {
-    paddingHorizontal: 24,
+    paddingHorizontal: PAGE_MARGIN,
     paddingBottom: 12,
   },
   name: {
@@ -401,7 +401,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    paddingHorizontal: 24,
+    paddingHorizontal: PAGE_MARGIN,
     paddingBottom: 8,
     borderBottomWidth: 2,
   },
@@ -421,7 +421,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 16,
-    paddingLeft: 24,
+    paddingLeft: PAGE_MARGIN,
   },
   rowName: {
     flex: 1,

@@ -7,6 +7,7 @@ import { useColorScheme } from '@/components/useColorScheme';
 import { useHeaderOptions } from '@/components/useHeaderOptions';
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
+import { PAGE_MARGIN } from '@/constants/Layout';
 
 export default function NotFoundScreen() {
   const router = useRouter();
@@ -20,7 +21,7 @@ export default function NotFoundScreen() {
       <View
         style={[
           styles.screen,
-          { backgroundColor: colors.background, paddingRight: insets.right + 24 },
+          { backgroundColor: colors.background, paddingRight: insets.right + PAGE_MARGIN },
         ]}
       >
         <Text
@@ -41,7 +42,7 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     justifyContent: 'center',
-    paddingLeft: 24,
+    paddingLeft: PAGE_MARGIN,
   },
   headline: {
     ...displayText(44),

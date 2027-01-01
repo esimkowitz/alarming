@@ -9,6 +9,7 @@ import { useColorScheme } from '@/components/useColorScheme';
 import { useNow } from '@/components/useNow';
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
+import { PAGE_MARGIN } from '@/constants/Layout';
 import {
   comparisons,
   outOfBed,
@@ -22,8 +23,6 @@ import { streaks, toDays, usualTime } from '@/lib/mornings/stats';
 import { useAlarmsStore, useMorningsStore } from '@/lib/stores';
 import { useLaunchStore } from '@/lib/stores/launch';
 import { count, describeDuration, formatTime } from '@/lib/utils/time';
-
-const PAGE_MARGIN = 24;
 
 /** "1 hour" and "5 min" on two lines, and words with the last one on its own */
 function titleParts(headline: string): string[] {

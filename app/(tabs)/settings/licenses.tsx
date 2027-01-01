@@ -9,6 +9,7 @@ import { useColorScheme } from '@/components/useColorScheme';
 import { usePageLayout } from '@/components/usePageLayout';
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
+import { PAGE_MARGIN } from '@/constants/Layout';
 import { LICENSE_SECTIONS } from '@/lib/licenses.generated';
 
 const SECTIONS = LICENSE_SECTIONS.map(({ title, data }) => ({
@@ -44,7 +45,7 @@ export default function LicensesScreen() {
       ListHeaderComponent={
         <>
           {space}
-          <View style={[styles.side, { paddingRight: insets.right + 24 }]}>
+          <View style={[styles.side, { paddingRight: insets.right + PAGE_MARGIN }]}>
             {isWide && (
               <Text
                 accessibilityRole="header"
@@ -69,7 +70,7 @@ export default function LicensesScreen() {
         </Text>
       )}
       renderItem={({ item, section }) => (
-        <View style={[styles.side, { paddingRight: insets.right + 24 }]}>
+        <View style={[styles.side, { paddingRight: insets.right + PAGE_MARGIN }]}>
           <SettingRow
             label={item.name}
             value={item.license}
@@ -101,7 +102,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   side: {
-    paddingHorizontal: 24,
+    paddingHorizontal: PAGE_MARGIN,
   },
   headline: {
     ...displayText(36),

@@ -4,7 +4,7 @@ import Animated from 'react-native-reanimated';
 
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
-import { belowSideStatus } from '@/constants/Layout';
+import { PAGE_MARGIN, belowSideStatus } from '@/constants/Layout';
 import type { Accessory } from './ClockGear';
 import { CollapsingHeader, type HeaderShape, useCollapsingHeader } from './CollapsingHeader';
 import { Arrow } from './SettingRow';
@@ -154,7 +154,7 @@ function ChoiceRow({
     <Pressable
       style={({ pressed }) => [
         styles.row,
-        { backgroundColor: background, paddingRight: rightInset + 24, minHeight },
+        { backgroundColor: background, paddingRight: rightInset + PAGE_MARGIN, minHeight },
         pressed && styles.pressed,
       ]}
       onPress={onPress}
@@ -195,16 +195,16 @@ const styles = StyleSheet.create({
   },
   headline: {
     ...displayText(36),
-    marginHorizontal: 24,
+    marginHorizontal: PAGE_MARGIN,
   },
   largeHeadline: {
     ...displayText(44),
-    marginHorizontal: 24,
+    marginHorizontal: PAGE_MARGIN,
   },
   words: {
     fontFamily: Fonts.regular,
     fontSize: 17,
-    marginHorizontal: 24,
+    marginHorizontal: PAGE_MARGIN,
   },
   below: {
     gap: 12,
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 18,
-    paddingLeft: 24,
+    paddingLeft: PAGE_MARGIN,
     paddingVertical: 12,
   },
   pressed: {

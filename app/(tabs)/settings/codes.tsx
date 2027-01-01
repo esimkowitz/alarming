@@ -8,6 +8,7 @@ import { CodeIcon } from '@/components/CodeIcon';
 import { HeaderButton } from '@/components/HeaderButton';
 import { useColorScheme } from '@/components/useColorScheme';
 import Colors from '@/constants/Colors';
+import { PAGE_MARGIN } from '@/constants/Layout';
 import { describeCode } from '@/lib/codes/describe';
 import { useAlarmsStore, useTargetsStore } from '@/lib/stores';
 
@@ -55,6 +56,6 @@ export default function CodesScreen() {
 
 const styles = StyleSheet.create({
   add: {
-    marginHorizontal: 24,
+    marginHorizontal: PAGE_MARGIN,
   },
 });

@@ -3,7 +3,7 @@ import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
-import { belowSideStatus, belowTopEdge } from '@/constants/Layout';
+import { PAGE_MARGIN, belowSideStatus, belowTopEdge } from '@/constants/Layout';
 import type { Mood } from '@/lib/clock/faces';
 import { BigButton } from './BigButton';
 import { ClockFace } from './ClockFace';
@@ -119,7 +119,7 @@ export function WelcomePage(props: WelcomePageProps) {
         <View
           style={[
             styles.actions,
-            { paddingBottom: insets.bottom - sink, paddingRight: insets.right + 24 },
+            { paddingBottom: insets.bottom - sink, paddingRight: insets.right + PAGE_MARGIN },
           ]}
         >
           <BigButton title={main.title} onPress={main.onPress} />
@@ -152,13 +152,13 @@ const styles = StyleSheet.create({
   },
   title: {
     ...displayText(44),
-    paddingHorizontal: 24,
+    paddingHorizontal: PAGE_MARGIN,
   },
   text: {
     fontFamily: Fonts.regular,
     fontSize: 20,
     lineHeight: 27,
-    paddingHorizontal: 24,
+    paddingHorizontal: PAGE_MARGIN,
     marginTop: 12,
   },
   aboveRows: {
@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   actions: {
-    paddingHorizontal: 24,
+    paddingHorizontal: PAGE_MARGIN,
     paddingTop: 8,
   },
   noSecond: {

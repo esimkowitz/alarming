@@ -15,6 +15,7 @@ import {
 } from '@/components/useTagReader';
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
+import { PAGE_MARGIN } from '@/constants/Layout';
 import { problemWithNewTag } from '@/lib/codes/tags';
 import { useTargetsStore } from '@/lib/stores';
 import { useNewCodeStore } from '@/lib/stores/newCode';
@@ -77,7 +78,7 @@ export default function NewTagScreen() {
       contentContainerStyle={[
         styles.page,
         isWide && styles.wide,
-        { paddingTop, paddingBottom: insets.bottom + 16, paddingRight: insets.right + 24 },
+        { paddingTop, paddingBottom: insets.bottom + 16, paddingRight: insets.right + PAGE_MARGIN },
       ]}
       contentInsetAdjustmentBehavior="never"
     >
@@ -103,7 +104,7 @@ export default function NewTagScreen() {
 const styles = StyleSheet.create({
   page: {
     flexGrow: 1,
-    paddingLeft: 24,
+    paddingLeft: PAGE_MARGIN,
   },
   wide: {
     flexDirection: 'row',

@@ -14,6 +14,7 @@ import { useColorScheme } from '@/components/useColorScheme';
 import { usePageLayout } from '@/components/usePageLayout';
 import Colors from '@/constants/Colors';
 import { displayText } from '@/constants/Fonts';
+import { PAGE_MARGIN } from '@/constants/Layout';
 import { labelPage } from '@/lib/codes/printed';
 import { useTargetsStore } from '@/lib/stores';
 
@@ -136,7 +137,7 @@ const styles = StyleSheet.create({
   },
   headline: {
     ...displayText(40),
-    marginHorizontal: 24,
+    marginHorizontal: PAGE_MARGIN,
   },
   table: {
     alignItems: 'center',
@@ -148,6 +149,6 @@ const styles = StyleSheet.create({
   },
   actions: {
     gap: 12,
-    paddingHorizontal: 24,
+    paddingHorizontal: PAGE_MARGIN,
   },
 });
