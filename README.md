@@ -38,7 +38,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for setup instructions.
 
 ## License
 
-Copyright (C) 2026 Evan Simkowitz
+Copyright (C) 2027 Evan Simkowitz
 
 Alarming is free software under the [GNU Affero General Public License version 3](LICENSE) only
 (`AGPL-3.0-only`), with an [additional permission for app stores](APP-STORE-EXCEPTION.md). The artwork,
