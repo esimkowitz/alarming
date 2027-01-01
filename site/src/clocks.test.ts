@@ -103,10 +103,11 @@ test('a button beside a clock taps him', async () => {
   expect(paths()).toEqual(faceOf('winking'));
 });
 
-test('the clocks in the phone stay at seven', async () => {
+test('the clocks in the phone answer a tap, but stay at seven', async () => {
   document.body.innerHTML = withClocks(
-    '<div class="phone"><!-- clock: startled 9 --></div><!-- clock: awake 9 -->'
+    '<div class="phone"><!-- clock: startled 9 lively --></div><!-- clock: awake 9 -->'
   );
+  Element.prototype.animate = animate;
   vi.setSystemTime(new Date(2026, 0, 1, 15, 30));
   vi.resetModules();
   await import('./clocks');
@@ -115,4 +116,6 @@ test('the clocks in the phone stay at seven', async () => {
     ({ style }) => style.transform
   );
   expect(turns).toEqual(['rotate(0deg)', 'rotate(-180deg)']);
+  tap();
+  expect(paths()).toEqual([...faceOf('winking'), ...faceOf('awake')]);
 });
