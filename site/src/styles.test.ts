@@ -1,16 +1,15 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
 import { expect, test } from 'vitest';
+
+import { read } from '../testPages';
 
 /** What a stylesheet sets, as "selector: property", with `background-color` as `background` */
 function settings(file: string): Set<string> {
   const sheet = new CSSStyleSheet();
-  sheet.replaceSync(readFileSync(resolve(import.meta.dirname, file), 'utf-8'));
+  sheet.replaceSync(read(`src/${file}`));
   const found = new Set<string>();
-  const read = (rules: CSSRuleList) => {
+  const collect = (rules: CSSRuleList) => {
     for (const rule of rules) {
-      if (rule instanceof CSSMediaRule) read(rule.cssRules);
+      if (rule instanceof CSSMediaRule) collect(rule.cssRules);
       if (!(rule instanceof CSSStyleRule)) continue;
       for (const property of Array.from(rule.style)) {
         const name = property.startsWith('--') ? property : property.split('-')[0];
@@ -20,7 +19,7 @@ function settings(file: string): Set<string> {
       }
     }
   };
-  read(sheet.cssRules);
+  collect(sheet.cssRules);
   return found;
 }
 

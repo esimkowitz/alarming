@@ -1,12 +1,11 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { describe, expect, test } from 'vitest';
 
-import { withParts } from './parts';
+import { parsePage, read } from './testPages';
 
 const ROOT = import.meta.dirname;
-const read = (file: string) => readFileSync(resolve(ROOT, file), 'utf-8');
 
 const pages = readdirSync(ROOT).filter((file) => file.endsWith('.html'));
 const addressOf = (page: string) => (page === 'index.html' ? '/' : `/${page.slice(0, -5)}`);
@@ -17,13 +16,11 @@ const redirects = read('public/_redirects')
   .map((line) => line.split(/\s+/));
 const addresses = [...pages.map(addressOf), ...redirects.map(([from]) => from)];
 
-const parse = (page: string) =>
-  new DOMParser().parseFromString(withParts(read(page), page), 'text/html');
 const values = (page: Document, attribute: string) =>
   [...page.querySelectorAll(`[${attribute}]`)].map((element) => element.getAttribute(attribute)!);
 
 describe.each(pages)('%s', (file) => {
-  const page = parse(file);
+  const page = parsePage(file);
 
   test('links only to addresses that exist', () => {
     const links = [...page.querySelectorAll('a')].map((link) => link.getAttribute('href')!);
