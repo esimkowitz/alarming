@@ -7,7 +7,10 @@ import { LOOK_MS } from '../../../lib/challenges/memory';
 import { withParts } from '../../parts';
 import { TURN_MS } from './memory';
 
-const HOME = withParts(readFileSync(resolve(import.meta.dirname, '../../index.html'), 'utf-8'));
+const HOME = withParts(
+  readFileSync(resolve(import.meta.dirname, '../../index.html'), 'utf-8'),
+  'index.html'
+);
 
 const find = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)];

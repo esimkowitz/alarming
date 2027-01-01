@@ -8,7 +8,7 @@ import { withParts } from '../parts';
 import { DAYS } from './calendar';
 
 const page = new DOMParser().parseFromString(
-  withParts(readFileSync(resolve(import.meta.dirname, '../index.html'), 'utf-8')),
+  withParts(readFileSync(resolve(import.meta.dirname, '../index.html'), 'utf-8'), 'index.html'),
   'text/html'
 );
 

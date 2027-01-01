@@ -17,7 +17,8 @@ const redirects = read('public/_redirects')
   .map((line) => line.split(/\s+/));
 const addresses = [...pages.map(addressOf), ...redirects.map(([from]) => from)];
 
-const parse = (page: string) => new DOMParser().parseFromString(withParts(read(page)), 'text/html');
+const parse = (page: string) =>
+  new DOMParser().parseFromString(withParts(read(page), page), 'text/html');
 const values = (page: Document, attribute: string) =>
   [...page.querySelectorAll(`[${attribute}]`)].map((element) => element.getAttribute(attribute)!);
 
@@ -47,12 +48,19 @@ describe.each(pages)('%s', (file) => {
     expect(missing).toEqual([]);
   });
 
-  test('has a title, and says its own address', () => {
+  test('has a title', () => {
     expect(page.title).toContain('Alarming');
-    if (file === '404.html') return;
-    const address = `https://alarming.app${addressOf(file)}`;
-    expect(page.querySelector('link[rel=canonical]')?.getAttribute('href')).toBe(address);
-    expect(page.querySelector('meta[property="og:url"]')?.getAttribute('content')).toBe(address);
+  });
+
+  test('repeats its title and description for link previews, and its address for search engines', () => {
+    const all = (selector: string, attribute: string) =>
+      [...page.querySelectorAll(selector)].map((element) => element.getAttribute(attribute));
+    const description = page.querySelector('meta[name=description]')!.getAttribute('content');
+    expect(all('meta[property="og:title"]', 'content')).toEqual([page.title]);
+    expect(all('meta[property="og:description"]', 'content')).toEqual([description]);
+    const address = file === '404.html' ? [] : [`https://alarming.app${addressOf(file)}`];
+    expect(all('link[rel=canonical]', 'href')).toEqual(address);
+    expect(all('meta[property="og:url"]', 'content')).toEqual(address);
   });
 
   test('has a donation link only on the home page', () => {
