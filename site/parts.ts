@@ -33,7 +33,7 @@ function withTags(html: string, page: string): string {
 
 /**
  * Puts `src/parts/<name>.html` where a page has `<!-- part: <name> -->`, draws the clocks and the calendar,
- * fills in the year, and adds the tags that go by the page's title, description and file name
+ * writes the copyright notice, and adds the tags that go by the page's title, description and file name
  */
 export function withParts(html: string, page: string): string {
   return withClocks(
@@ -42,7 +42,7 @@ export function withParts(html: string, page: string): string {
         readFileSync(resolve(FOLDER, `${name}.html`), 'utf-8').trim()
       )
       .replace('<!-- calendar -->', calendarHtml)
-      .replace('<!-- year -->', String(new Date().getFullYear()))
+      .replace('<!-- copyright -->', `© ${new Date().getFullYear()} Evan Simkowitz`)
   );
 }
 
