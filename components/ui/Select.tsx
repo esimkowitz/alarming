@@ -16,7 +16,8 @@ export function Select({ label, value, onValueChange, options }: SelectProps) {
     <PopupMenu
       label={label}
       value={valueLabel}
-      sections={[{ options, selected: value }]}
+      options={options}
+      selected={value}
       onSelect={onValueChange}
     >
       <SettingRow label={label} value={valueLabel} opens="menu" />
