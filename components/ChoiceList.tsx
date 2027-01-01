@@ -7,6 +7,7 @@ import { displayText, Fonts } from '@/constants/Fonts';
 import { PAGE_MARGIN, sideRowsTop } from '@/constants/Layout';
 import type { Accessory } from './ClockGear';
 import { CollapsingHeader, type HeaderShape, useCollapsingHeader } from './CollapsingHeader';
+import { dimmed } from './dimmed';
 import { Arrow } from './SettingRow';
 import { useColorScheme } from './useColorScheme';
 import { usePageLayout } from './usePageLayout';
@@ -155,7 +156,7 @@ function ChoiceRow({
       style={({ pressed }) => [
         styles.row,
         { backgroundColor: background, paddingRight: rightInset + PAGE_MARGIN, minHeight },
-        pressed && styles.pressed,
+        pressed && dimmed,
       ]}
       onPress={onPress}
       accessibilityRole="button"
@@ -216,9 +217,6 @@ const styles = StyleSheet.create({
     gap: 18,
     paddingLeft: PAGE_MARGIN,
     paddingVertical: 12,
-  },
-  pressed: {
-    opacity: 0.6,
   },
   title: {
     ...displayText(26),

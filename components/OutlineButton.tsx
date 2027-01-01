@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
+import { dimmed } from './dimmed';
 import { useColorScheme } from './useColorScheme';
 
 interface OutlineButtonProps {
@@ -15,11 +16,7 @@ export function OutlineButton({ title, onPress }: OutlineButtonProps) {
 
   return (
     <Pressable
-      style={({ pressed }) => [
-        styles.button,
-        { borderColor: colors.text },
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [styles.button, { borderColor: colors.text }, pressed && dimmed]}
       onPress={onPress}
       accessibilityRole="button"
     >
@@ -37,9 +34,6 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  pressed: {
-    opacity: 0.6,
   },
   title: {
     fontFamily: Fonts.bold,

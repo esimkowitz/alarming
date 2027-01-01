@@ -6,6 +6,7 @@ import { displayText, Fonts } from '@/constants/Fonts';
 import { PAGE_MARGIN } from '@/constants/Layout';
 import { formatTime, splitTime } from '@/lib/utils/time';
 import { CLOCK_EMPTY } from './ClockFace';
+import { dimmed } from './dimmed';
 import { LivelyClock } from './LivelyClock';
 import { TimePicker } from './ui';
 import { useClockAntics } from './useClockAntics';
@@ -86,7 +87,7 @@ function TimeButton({ hour, minute, onChange }: Omit<AlarmTimeProps, 'width'>) {
   return (
     <>
       <Pressable
-        style={({ pressed }) => pressed && styles.pressed}
+        style={({ pressed }) => pressed && dimmed}
         onPress={() => setIsOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={`${formatTime(hour, minute)}. Change`}
@@ -123,9 +124,6 @@ const styles = StyleSheet.create({
   control: {
     flex: 1,
     alignItems: Platform.OS === 'ios' ? 'center' : 'flex-start',
-  },
-  pressed: {
-    opacity: 0.6,
   },
   large: {
     ...displayText(62),

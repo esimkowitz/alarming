@@ -21,6 +21,7 @@ import { Fonts } from '@/constants/Fonts';
 import { PAGE_MARGIN, belowTopEdge, isWideWindow } from '@/constants/Layout';
 import { describeToGo, shareDone } from '@/lib/utils/challengeProgress';
 import { formatSeconds } from '@/lib/utils/time';
+import { dimmed } from './dimmed';
 import { LightStatusBar } from './LightStatusBar';
 import { SpeakerIcon } from './ui/SpeakerIcon';
 import { Switch } from './ui/Switch';
@@ -159,7 +160,7 @@ export function ChallengeFrame({
         </View>
         {onClose && (
           <Pressable
-            style={({ pressed }) => pressed && styles.pressed}
+            style={({ pressed }) => pressed && dimmed}
             onPress={onClose}
             hitSlop={16}
             accessibilityRole="button"
@@ -266,9 +267,6 @@ const styles = StyleSheet.create({
   plain: {
     fontFamily: Fonts.regular,
     fontSize: 17,
-  },
-  pressed: {
-    opacity: 0.6,
   },
   countdown: {
     fontVariant: ['tabular-nums'],

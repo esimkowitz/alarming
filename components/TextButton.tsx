@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { Fonts } from '@/constants/Fonts';
+import { dimmed } from './dimmed';
 
 /** Its height, for a page that keeps its place without it */
 export const TEXT_BUTTON_HEIGHT = 52;
@@ -27,11 +28,7 @@ export function TextButton({
 }: TextButtonProps) {
   return (
     <Pressable
-      style={({ pressed }) => [
-        styles.button,
-        !isAtStart && styles.centered,
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [styles.button, !isAtStart && styles.centered, pressed && dimmed]}
       onPress={onPress}
       disabled={isDisabled}
       accessibilityRole={isLink ? 'link' : 'button'}
@@ -50,9 +47,6 @@ const styles = StyleSheet.create({
   },
   centered: {
     alignItems: 'center',
-  },
-  pressed: {
-    opacity: 0.6,
   },
   title: {
     fontFamily: Fonts.bold,

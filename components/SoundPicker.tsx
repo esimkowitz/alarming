@@ -17,6 +17,7 @@ import { deviceName } from '@/lib/utils/device';
 import { count } from '@/lib/utils/time';
 import { previewGain } from '@/lib/utils/volume';
 import { CollapsingHeader, useCollapsingHeader } from './CollapsingHeader';
+import { dimmed } from './dimmed';
 import { OutlineButton } from './OutlineButton';
 import { SoundShape } from './SoundShape';
 import { useColorScheme } from './useColorScheme';
@@ -285,7 +286,7 @@ function PlayButton({ size, isPlaying, onPress }: PlayButtonProps) {
       style={({ pressed }) => [
         styles.play,
         { width: size, height: size, borderRadius: size / 2 },
-        pressed && styles.pressed,
+        pressed && dimmed,
       ]}
       onPress={onPress}
       accessibilityRole="button"
@@ -330,7 +331,7 @@ const SoundRow = memo(function SoundRow({
       style={({ pressed }) => [
         styles.row,
         { height, backgroundColor: background, paddingRight: rightInset + PAGE_MARGIN },
-        pressed && styles.pressed,
+        pressed && dimmed,
       ]}
       onPress={() => onPress(sound.value)}
       accessibilityRole="radio"
@@ -409,9 +410,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: Fonts.bold,
     fontSize: 21,
-  },
-  pressed: {
-    opacity: 0.6,
   },
   list: {
     flex: 1,

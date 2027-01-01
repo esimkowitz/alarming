@@ -8,6 +8,7 @@ import { describeSetting } from '@/lib/challenges/typing';
 import { useTargetsStore } from '@/lib/stores';
 import type { Challenge, ChallengeType } from '@/lib/types';
 import { ChallengeIcon } from './ChallengeIcon';
+import { dimmed } from './dimmed';
 import { useColorScheme } from './useColorScheme';
 
 const NAMES: Record<ChallengeType, string> = {
@@ -47,7 +48,7 @@ export function ChallengeTile({ challenge, index, count, width, onPress }: Chall
         styles.tile,
         { width, backgroundColor: background },
         isNarrow && styles.narrow,
-        pressed && styles.pressed,
+        pressed && dimmed,
       ]}
       onPress={onPress}
       accessibilityRole="button"
@@ -86,7 +87,7 @@ export function AddChallenge({ isFirst, width, onPress }: AddChallengeProps) {
         styles.empty,
         { width, borderColor: colors.unfilled },
         width < 150 && styles.centered,
-        pressed && styles.pressed,
+        pressed && dimmed,
       ]}
       onPress={onPress}
       accessibilityRole="button"
@@ -128,9 +129,6 @@ const styles = StyleSheet.create({
   centered: {
     justifyContent: 'center',
     paddingHorizontal: 0,
-  },
-  pressed: {
-    opacity: 0.6,
   },
   narrow: {
     flexDirection: 'column',

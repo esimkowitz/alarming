@@ -5,6 +5,7 @@ import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
 import { canReadTags } from '@/lib/codes/readTag';
 import { nextTip, type Tip, type TipPlace, TIPS, tipWords } from '@/lib/onboarding/tips';
+import { dimmed } from './dimmed';
 import { useColorScheme } from './useColorScheme';
 
 const ARROW = 20;
@@ -78,7 +79,7 @@ export function EditorTip(props: EditorTipProps) {
         </Text>
         {!isLast && (
           <Pressable
-            style={({ pressed }) => [styles.skip, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.skip, pressed && dimmed]}
             onPress={onSkip}
             accessibilityRole="button"
           >
@@ -94,7 +95,7 @@ export function EditorTip(props: EditorTipProps) {
           style={({ pressed }) => [
             styles.next,
             { backgroundColor: colors.button },
-            pressed && styles.pressed,
+            pressed && dimmed,
           ]}
           onPress={onNext}
           accessibilityRole="button"
@@ -164,8 +165,5 @@ const styles = StyleSheet.create({
   buttonText: {
     fontFamily: Fonts.bold,
     fontSize: 17,
-  },
-  pressed: {
-    opacity: 0.6,
   },
 });

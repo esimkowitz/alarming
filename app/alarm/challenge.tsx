@@ -6,6 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import { BigButton } from '@/components/BigButton';
 import { ChallengeIcon } from '@/components/ChallengeIcon';
 import { DeleteRow } from '@/components/DeleteRow';
+import { dimmed } from '@/components/dimmed';
 import { OutlineButton } from '@/components/OutlineButton';
 import { SettingRow } from '@/components/SettingRow';
 import { Select } from '@/components/ui';
@@ -314,7 +315,7 @@ function ChoiceRow({
         styles.level,
         { paddingRight: rightInset + PAGE_MARGIN },
         isChosen && { backgroundColor: chosenColors.background },
-        pressed && styles.pressed,
+        pressed && dimmed,
       ]}
       onPress={onPress}
       accessibilityRole="radio"
@@ -425,9 +426,6 @@ const styles = StyleSheet.create({
   rows: {
     marginTop: 16,
     paddingLeft: PAGE_MARGIN,
-  },
-  pressed: {
-    opacity: 0.6,
   },
   actions: {
     gap: 12,

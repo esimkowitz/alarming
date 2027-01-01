@@ -13,6 +13,7 @@ import { formatTime, splitTime } from '@/lib/utils/time';
 import { BellSwitch } from './BellSwitch';
 import { ChallengeIcon } from './ChallengeIcon';
 import { confirmDeleteAlarm } from './confirmDeleteAlarm';
+import { dimmed } from './dimmed';
 import { useColorScheme } from './useColorScheme';
 
 const TIME_SIZE = 58;
@@ -67,7 +68,7 @@ export const AlarmBand = memo(function AlarmBand({
   return (
     <View style={[styles.band, { backgroundColor: background, paddingRight: insets.right + 18 }]}>
       <Pressable
-        style={({ pressed }) => [styles.details, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.details, pressed && dimmed]}
         onPress={() => onPress(alarm.id)}
         onLongPress={confirmDelete}
         accessibilityRole="button"
@@ -162,9 +163,6 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     justifyContent: 'center',
     paddingVertical: 12,
-  },
-  pressed: {
-    opacity: 0.6,
   },
   timeRow: {
     flexDirection: 'row',

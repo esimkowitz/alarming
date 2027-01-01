@@ -8,6 +8,7 @@ import type { DayMark } from '@/lib/clock/day';
 import { dateKey, fromDateKey, monthCells, type DateKey, type Day } from '@/lib/mornings/stats';
 import { formatTime } from '@/lib/utils/time';
 import { DayClock } from './DayClock';
+import { dimmed } from './dimmed';
 import { useColorScheme } from './useColorScheme';
 
 interface MonthCalendarProps {
@@ -111,7 +112,7 @@ function MonthButton({ label, path, isShown, onPress }: MonthButtonProps) {
 
   return (
     <Pressable
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.button, pressed && dimmed]}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -146,9 +147,6 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  pressed: {
-    opacity: 0.6,
   },
   days: {
     flexDirection: 'row',
