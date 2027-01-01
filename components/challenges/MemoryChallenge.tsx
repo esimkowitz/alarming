@@ -9,6 +9,7 @@ import {
   createDeck,
   flipCard,
   GRIDS,
+  headline,
   LOOK_MS,
   NEW_GAME,
   type MemoryGame,
@@ -17,6 +18,7 @@ import {
 import { DoubleVision } from '../DoubleVision';
 import { tap } from '../tap';
 import { useColorScheme } from '../useColorScheme';
+import { useScreenReader } from '../useScreenReader';
 import { CardPicture } from './CardPicture';
 import type { ChallengeProps } from './types';
 
@@ -36,22 +38,13 @@ export function MemoryChallenge({ challenge, done, total, onStep, onMistake }: C
     setGame(next);
   }, []);
 
+  const isReading = useScreenReader();
   useEffect(() => {
-    if (game.open.length < 2) return;
-    let isOver = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     // With a screen reader they stay until the next card, because finding your way takes longer
-    AccessibilityInfo.isScreenReaderEnabled()
-      .catch(() => false)
-      .then((isReading) => {
-        if (isReading || isOver) return;
-        timer = setTimeout(() => change(closeCards(latest.current)), LOOK_MS);
-      });
-    return () => {
-      isOver = true;
-      clearTimeout(timer);
-    };
-  }, [game, change]);
+    if (game.open.length < 2 || isReading !== false) return;
+    const timer = setTimeout(() => change(closeCards(latest.current)), LOOK_MS);
+    return () => clearTimeout(timer);
+  }, [game, change, isReading]);
 
   const flip = (card: number) => {
     const before = latest.current;
@@ -80,7 +73,7 @@ export function MemoryChallenge({ challenge, done, total, onStep, onMistake }: C
   return (
     <View style={styles.memory}>
       <DoubleVision size={isWide ? 34 : 44} blur={8 * (1 - done / total)} color={wake.text}>
-        {done === total ? 'All found' : 'Find the pairs'}
+        {headline(done === total)}
       </DoubleVision>
       <View style={[styles.board, { maxWidth }]}>
         {Array.from({ length: rows }, (_, row) => (

@@ -1,28 +1,22 @@
-import * as Haptics from 'expo-haptics';
 import { useRef, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
-import { isWideWindow } from '@/constants/Layout';
-import { createSums, encourage, MAX_DIGITS } from '@/lib/challenges/math';
+import { createSums, encourage, MAX_DIGITS, NOT_QUITE } from '@/lib/challenges/math';
+import { useChallengeWidth } from '../ChallengeFrame';
 import { DoubleVision } from '../DoubleVision';
+import { wrong } from '../tap';
 import { useColorScheme } from '../useColorScheme';
+import { useShake } from '../useShake';
 import { NumberPad } from './NumberPad';
 import type { ChallengeProps } from './types';
 
 /** Sums that come into focus, one right answer at a time. */
 export function MathChallenge({ challenge, done, total, onStep, onMistake }: ChallengeProps) {
   const { wake } = Colors[useColorScheme()];
-  const insets = useSafeAreaInsets();
-  const window = useWindowDimensions();
+  const { isWide, width } = useChallengeWidth(styles.wide.gap);
 
   const [sums] = useState(() => createSums(challenge.level, total));
   const [answer, setAnswer] = useState('');
@@ -34,8 +28,7 @@ export function MathChallenge({ challenge, done, total, onStep, onMistake }: Cha
   // A second tap on OK, before the next sum is there, must not answer that one too
   const answered = useRef(0);
 
-  const shift = useSharedValue(0);
-  const shake = useAnimatedStyle(() => ({ transform: [{ translateX: shift.get() }] }));
+  const { shakeStyle, shake } = useShake([-12, 10, -7, 4, 0]);
 
   const check = () => {
     if (answer === '' || answered.current !== done) return;
@@ -54,14 +47,11 @@ export function MathChallenge({ challenge, done, total, onStep, onMistake }: Cha
 
     setIsWrong(true);
     onMistake();
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(console.error);
+    wrong();
     AccessibilityInfo.announceForAccessibility(`Not quite. ${sum.spoken}`);
-    shift.set(withSequence(...[-12, 10, -7, 4, 0].map((to) => withTiming(to, { duration: 60 }))));
+    shake();
   };
 
-  const isWide = isWideWindow(window);
-  const space = window.width - insets.right - 48;
-  const width = isWide ? (space - 24) / 2 : space;
   // On one line, with room for the ghosts
   const size = Math.min(76, (width - 24) / (sum.text.length * 0.62));
 
@@ -78,7 +68,7 @@ export function MathChallenge({ challenge, done, total, onStep, onMistake }: Cha
           {sum.text}
         </DoubleVision>
         <Animated.View
-          style={[styles.answer, { borderBottomColor: wake.text }, shake]}
+          style={[styles.answer, { borderBottomColor: wake.text }, shakeStyle]}
           accessible
           accessibilityLabel="Your answer"
           accessibilityValue={{ text: answer || 'empty' }}
@@ -88,7 +78,7 @@ export function MathChallenge({ challenge, done, total, onStep, onMistake }: Cha
           </Text>
         </Animated.View>
         <Text style={[styles.hint, { color: wake.text }]} maxFontSizeMultiplier={1.4}>
-          {isWrong ? 'Not quite. Have another look.' : encourage(done, total)}
+          {isWrong ? NOT_QUITE : encourage(done, total)}
         </Text>
       </View>
       <View style={{ width }}>

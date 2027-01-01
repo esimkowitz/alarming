@@ -18,7 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Colors from '@/constants/Colors';
 import { Fonts } from '@/constants/Fonts';
-import { belowTopEdge } from '@/constants/Layout';
+import { belowTopEdge, isWideWindow } from '@/constants/Layout';
 import { describeToGo, shareDone } from '@/lib/utils/challengeProgress';
 import { formatSeconds } from '@/lib/utils/time';
 import { LightStatusBar } from './LightStatusBar';
@@ -34,6 +34,8 @@ const MAX_TEXT_SCALE = 1.8;
 const LINE = 22;
 /** How tall the system's switch is. On Android that includes its touch target. */
 const SWITCH_HEIGHT = Platform.OS === 'android' ? 48 : 30;
+/** How far the challenge stays from the sides */
+const PADDING = 24;
 
 interface FrameColors {
   background: string;
@@ -50,6 +52,19 @@ export function useFrameColors(colors: FrameColors) {
     setColors(colors);
     return () => setColors(null);
   }, [colors, setColors]);
+}
+
+/**
+ * How wide a challenge is, or each half of it where the window is wide
+ *
+ * @param gap - Between the halves
+ */
+export function useChallengeWidth(gap: number) {
+  const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
+  const isWide = isWideWindow(window);
+  const space = window.width - insets.right - 2 * PADDING;
+  return { isWide, width: isWide ? (space - gap) / 2 : space };
 }
 
 interface ChallengeFrameProps {
@@ -130,7 +145,7 @@ export function ChallengeFrame({
         {
           paddingTop: belowTopEdge(topInset),
           paddingBottom: insets.bottom + 8,
-          paddingRight: insets.right + 24,
+          paddingRight: insets.right + PADDING,
         },
       ]}
     >
@@ -223,7 +238,7 @@ function Countdown({ deadline, color }: { deadline?: number | null; color: strin
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    paddingLeft: 24,
+    paddingLeft: PADDING,
   },
   top: {
     flexDirection: 'row',

@@ -1,13 +1,12 @@
-import * as Haptics from 'expo-haptics';
 import { Stack, useIsFocused, useRouter } from 'expo-router';
-import { useNavigationState } from 'expo-router/react-navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BigButton } from '@/components/BigButton';
-import { HeaderButton } from '@/components/HeaderButton';
+import { FirstPageCancel } from '@/components/FirstPageCancel';
 import { LightStatusBar } from '@/components/LightStatusBar';
 import { LightButton, ScanCamera } from '@/components/ScanCamera';
+import { right } from '@/components/tap';
 import { useCameraAccess } from '@/components/useCameraAccess';
 import { WakeLayout } from '@/components/WakeLayout';
 import { useColorScheme } from '@/components/useColorScheme';
@@ -29,7 +28,6 @@ function Scan({ isAllowed }: { isAllowed: boolean }) {
   const router = useRouter();
   const { insets, window, isWide, width, paddingTop } = usePageLayout();
   const isFocused = useIsFocused();
-  const isFirst = useNavigationState((state) => state.index) === 0;
   const [isLit, setIsLit] = useState(false);
   const [known, setKnown] = useState<string | null>(null);
 
@@ -47,7 +45,7 @@ function Scan({ isAllowed }: { isAllowed: boolean }) {
       return;
     }
     accepted.current = true;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    right();
     useNewCodeStore.setState({ code: { type: kindOfScan(type), value } });
     router.push({ pathname: '/code/name', params: { from: 'scan' } });
   };
@@ -92,10 +90,7 @@ function Scan({ isAllowed }: { isAllowed: boolean }) {
         }}
       />
       {isFocused && <LightStatusBar />}
-      {/* Without the page before it, such as from a link, iOS shows no way back */}
-      {Platform.OS === 'ios' && isFirst && (
-        <HeaderButton title="Cancel" onPress={() => router.back()} />
-      )}
+      <FirstPageCancel />
       {isWide ? (
         <>
           <View style={styles.wideCamera}>{camera}</View>

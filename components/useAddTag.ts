@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { useRef } from 'react';
 import { Alert } from 'react-native';
@@ -7,6 +6,7 @@ import { readTag } from '@/lib/codes/readTag';
 import { problemWithNewTag } from '@/lib/codes/tags';
 import { useTargetsStore } from '@/lib/stores';
 import { useNewCodeStore } from '@/lib/stores/newCode';
+import { right } from './tap';
 
 /** Reads a new tag, then asks for its name. Apple's sheet is all there is to see until then. */
 export function useAddTag() {
@@ -24,7 +24,7 @@ export function useAddTag() {
     isReading.current = false;
 
     if (result.status === 'found') {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(console.error);
+      right();
       useNewCodeStore.setState({ code: { type: 'nfc', value: result.value } });
       router.push({ pathname: '/code/name', params: { from: 'tag' } });
     } else if (result.status === 'unavailable') {

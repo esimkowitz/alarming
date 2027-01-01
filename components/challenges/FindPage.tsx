@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { displayText, Fonts } from '@/constants/Fonts';
-import { isWideWindow } from '@/constants/Layout';
+import { useChallengeWidth } from '../ChallengeFrame';
 
 interface FindPageProps {
   /** What to do, before the name: "Go and tap" */
@@ -14,7 +13,7 @@ interface FindPageProps {
   color: string;
   nameColor?: string;
   picture: (width: number) => ReactNode;
-  /** The most of the window's height that is as wide as the picture */
+  /** The picture is at most this share of the window's height wide */
   pictureShare: { wide: number; narrow: number };
   /** What to do there */
   advice?: string;
@@ -37,12 +36,8 @@ export function FindPage({
   isLive = false,
   children,
 }: FindPageProps) {
-  const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
-  const isWide = isWideWindow(window);
-
-  const space = window.width - insets.right - 48;
-  const width = isWide ? (space - 24) / 2 : space;
+  const { isWide, width } = useChallengeWidth(styles.wide.gap);
   const share = isWide ? pictureShare.wide : pictureShare.narrow;
   const shown = (
     <View style={styles.picture}>{picture(Math.min(342, width, window.height * share))}</View>

@@ -1,9 +1,9 @@
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
-import { useNavigationState } from 'expo-router/react-navigation';
 import { useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StyleSheet, Text } from 'react-native';
 
 import { CodeNameInput } from '@/components/CodeNameInput';
+import { FirstPageCancel } from '@/components/FirstPageCancel';
 import { HeaderButton } from '@/components/HeaderButton';
 import { useColorScheme } from '@/components/useColorScheme';
 import { usePageLayout } from '@/components/usePageLayout';
@@ -22,7 +22,6 @@ export default function NameCodeScreen() {
   const router = useRouter();
   const navigation = useNavigation();
   const { from } = useLocalSearchParams<{ from: 'scan' | 'print' | 'tag' }>();
-  const isFirst = useNavigationState((state) => state.index) === 0;
   const colors = Colors[useColorScheme()];
   const { insets, paddingTop } = usePageLayout();
   const [code] = useState(() => useNewCodeStore.getState().code);
@@ -45,10 +44,7 @@ export default function NameCodeScreen() {
 
   return (
     <>
-      {/* A tag for an alarm comes straight here, and then iOS shows no way back */}
-      {Platform.OS === 'ios' && isFirst && (
-        <HeaderButton title="Cancel" onPress={() => router.back()} />
-      )}
+      <FirstPageCancel />
       <HeaderButton title="Save" onPress={save} disabled={!name.trim()} />
       <ScrollView
         style={{ backgroundColor: colors.background }}

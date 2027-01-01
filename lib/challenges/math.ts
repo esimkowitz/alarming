@@ -53,6 +53,8 @@ export function createSums(level: ChallengeLevel, count = SUMS_PER_CHALLENGE): S
   return [...sums.values()];
 }
 
+export const NOT_QUITE = 'Not quite. Have another look.';
+
 export function encourage(done: number, total: number): string {
   if (done === 0) return 'Every right answer makes the sums sharper.';
   if (done === total) return 'All right!';

@@ -2,6 +2,7 @@ import {
   closeCards,
   createDeck,
   flipCard,
+  headline,
   LOOK_MS,
   type MemoryGame,
   NEW_GAME,
@@ -44,7 +45,7 @@ export function memoryChallenge(): Screen {
     if (game.open.length === 2) {
       timer = window.setTimeout(() => change(closeCards(game)), LOOK_MS);
     }
-    screen.part('title').textContent = screen.isDone ? 'All found' : 'Find the pairs';
+    screen.part('title').textContent = headline(screen.isDone);
     cards.forEach((button, card) => {
       const isFound = game.found.includes(card);
       const isUp = isFound || game.open.includes(card);

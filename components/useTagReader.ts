@@ -1,4 +1,4 @@
-import { isPhoneLocked } from 'expo-alarm';
+import { isPhoneLocked, unlockPhone } from 'expo-alarm';
 import { useEffect, useEffectEvent, useState } from 'react';
 import NfcManager, { NfcAdapter, NfcEvents, type TagEvent } from 'react-native-nfc-manager';
 
@@ -7,6 +7,14 @@ import { tagValue } from '@/lib/codes/tags';
 
 /** Why no tag can be read now, or `reading` */
 export type ReaderState = 'missing' | 'locked' | 'off' | 'reading';
+
+/** What to say when it is `locked` */
+export const LOCKED_ADVICE = 'A locked phone can’t read tags, so unlock it first.';
+
+export const unlockToRead = () => void unlockPhone().catch(console.error);
+
+/** The system's settings, where NFC is switched on when it is `off` */
+export const openNfcSettings = () => NfcManager.goToNfcSetting().catch(console.error);
 
 /** The kinds of tags that iOS reads too. Without looking for what is written on them, it is faster. */
 const FLAGS =

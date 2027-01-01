@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -11,12 +10,7 @@ import {
   View,
   type TextInputInstance,
 } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 
 import Colors, { Brand } from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
@@ -30,8 +24,10 @@ import {
   wordsDone,
   type Typed,
 } from '@/lib/challenges/typing';
+import { wrong } from '../tap';
 import { TextButton } from '../TextButton';
 import { useColorScheme } from '../useColorScheme';
+import { useShake } from '../useShake';
 import type { ChallengeProps } from './types';
 
 /** How see-through the part still to type is, as the end of a hex color: 62% */
@@ -65,8 +61,7 @@ export function TypingChallenge({
   const reported = useRef(0);
   const input = useRef<TextInputInstance>(null);
 
-  const shift = useSharedValue(0);
-  const shake = useAnimatedStyle(() => ({ transform: [{ translateX: shift.get() }] }));
+  const { shakeStyle, shake } = useShake([-10, 8, -5, 0]);
 
   const change = (text: string) => {
     const before = latest.current;
@@ -78,8 +73,8 @@ export function TypingChallenge({
 
     if (next.problem) {
       onMistake();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(console.error);
-      shift.set(withSequence(...[-10, 8, -5, 0].map((to) => withTiming(to, { duration: 60 }))));
+      wrong();
+      shake();
       return;
     }
     // Deleting and typing a word again must not count it twice
@@ -117,7 +112,7 @@ export function TypingChallenge({
       <ScrollView keyboardShouldPersistTaps="always" contentContainerStyle={styles.content}>
         <Text style={[styles.intro, { color: wake.text }]}>Copy this exactly</Text>
         <Pressable onPress={() => input.current?.focus()} accessible={false}>
-          <Animated.View style={shake}>
+          <Animated.View style={shakeStyle}>
             {blur > 0.5 &&
               wake.ghosts.map((ghost, index) => (
                 <Text
