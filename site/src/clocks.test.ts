@@ -102,3 +102,20 @@ test('a button beside a clock taps him', async () => {
   document.querySelector('button')!.click();
   expect(paths()).toEqual(faceOf('winking'));
 });
+
+test('the logo and the clocks in the phone stay at seven, and those in the phone answer a tap', async () => {
+  document.body.innerHTML = withClocks(
+    '<div class="phone"><!-- clock: startled 9 lively --></div><!-- clock: awake 9 --><a class="brand"><!-- clock: startled 9 --></a>'
+  );
+  Element.prototype.animate = animate;
+  vi.setSystemTime(new Date(2026, 0, 1, 15, 30));
+  vi.resetModules();
+  await import('./clocks');
+  vi.advanceTimersByTime(100);
+  const turns = [...document.querySelectorAll<SVGElement>('.minute')].map(
+    ({ style }) => style.transform
+  );
+  expect(turns).toEqual(['rotate(0deg)', 'rotate(-180deg)', 'rotate(0deg)']);
+  tap();
+  expect(paths()).toEqual(['winking', 'awake', 'startled'].flatMap((mood) => faceOf(mood as Mood)));
+});

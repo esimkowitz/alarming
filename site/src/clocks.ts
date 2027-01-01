@@ -1,5 +1,6 @@
 /**
  * Brings the clocks of a page to life: their hands show the time, and those marked `lively` answer a tap.
+ * The logo stays at seven, and so do the ones in the phone, as its alarm rings then.
  * Nothing else moves on its own: a clock stays as drawn until someone taps it. What a tap does comes from
  * the app (`lib/clock/antics.ts`), and this carries it out. Without this script they are only pictures.
  */
@@ -91,6 +92,7 @@ export class Clock implements ClockBody {
 const clocks = [...document.querySelectorAll<SVGSVGElement>('svg.clock')].map(
   (svg) => new Clock(svg)
 );
+const onTime = clocks.filter(({ svg }) => !svg.closest('.brand, .phone'));
 for (const clock of clocks) if (clock.svg.classList.contains('lively')) clock.answerTaps();
 
 // A button beside a clock taps him
@@ -102,7 +104,7 @@ for (const button of document.querySelectorAll<HTMLElement>('[data-taps]')) {
 let timer = 0;
 function showTime() {
   const now = new Date();
-  for (const clock of clocks) clock.setTime(now);
+  for (const clock of onTime) clock.setTime(now);
   clearTimeout(timer);
   timer = window.setTimeout(showTime, 60_000 - (Date.now() % 60_000));
 }

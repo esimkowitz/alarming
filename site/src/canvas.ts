@@ -8,7 +8,7 @@
 const root = document.documentElement;
 
 /** Only what runs to the right edge of the page reaches the side column */
-const SELECTOR = '.hero, .ways > *, main section';
+const SELECTOR = '.hero, main section';
 
 type Span = { top: number; bottom: number; color: string };
 let spans: Span[] = [];
@@ -19,7 +19,7 @@ function paintOf(element: Element): string | null {
   return color === 'rgba(0, 0, 0, 0)' || color === 'transparent' ? null : color;
 }
 
-/** The color at a height of the page: the last band over it, so a row wins over its band */
+/** The color at a height of the page: the last band over it */
 function colorAt(y: number): string {
   let color = base;
   for (const span of spans) if (span.top <= y && y < span.bottom) color = span.color;

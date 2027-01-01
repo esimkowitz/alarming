@@ -8,7 +8,7 @@ interface ScreenOptions {
   total: number;
   /** Says what to do, in place of how much is left */
   heading?: string;
-  /** Starts from the beginning, also the first time */
+  /** Starts from the beginning */
   start: () => void;
 }
 
@@ -19,6 +19,8 @@ interface ScreenOptions {
  */
 export class Screen {
   done = 0;
+  /** When everything is right */
+  onDone = () => {};
   private readonly root: HTMLElement;
 
   constructor(
@@ -26,11 +28,6 @@ export class Screen {
     private readonly options: ScreenOptions
   ) {
     this.root = document.querySelector<HTMLElement>(`.hero .${name}`)!;
-    this.part('again').addEventListener('click', () => {
-      this.restart();
-      // The button is gone now, and the keyboard would be lost with it
-      this.focus();
-    });
   }
 
   get isDone() {
@@ -52,6 +49,7 @@ export class Screen {
     if (this.isDone) return;
     this.done += 1;
     this.show();
+    if (this.isDone) this.onDone();
   }
 
   /** Something was wrong */
@@ -61,9 +59,10 @@ export class Screen {
     element.animate(frames, { duration: 300 });
   }
 
-  /** To what takes the keys of a keyboard */
+  /** To what takes the keys of a keyboard, if it is a single thing */
   focus() {
-    this.root.querySelector<HTMLElement>('[data-keys]')?.focus({ preventScroll: true });
+    const keys = this.root.querySelector<HTMLElement>('[data-keys]');
+    (keys ?? this.root).focus({ preventScroll: true });
   }
 
   private show() {
@@ -72,8 +71,6 @@ export class Screen {
     this.part('to-go').textContent = this.isDone
       ? 'Done'
       : (heading ?? describeToGo(this.done, total));
-    this.part('countdown').hidden = this.isDone;
-    this.part('again').hidden = !this.isDone;
 
     // Between two of the four colors from ringing to awake
     const color = Math.min(Math.floor(share * 3), 2);

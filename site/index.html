@@ -29,194 +29,232 @@
             Free, for iOS 26.1 or later, with Apple’s TestFlight app. Android is coming soon.
           </p>
         </div>
-        <div class="ways" role="radiogroup" aria-label="Ways to prove it">
-          <label class="math"
-            ><input type="radio" name="way" value="math" checked /><svg
-              width="40"
-              height="40"
-              viewBox="0 0 28 28"
-              aria-hidden="true"
+        <!-- It rings until someone proves that they are up: see src/challenges -->
+        <div class="try">
+          <p class="caption" aria-live="polite">It’s seven. Make it stop.</p>
+          <div class="phone">
+            <div
+              class="screen ringing-screen"
+              role="group"
+              tabindex="-1"
+              aria-label="The alarm rings"
             >
-              <path d="M4 8h8M8 4v8M16 17h8M5 16l6 6M11 16l-6 6M17 8h7" /></svg
-            ><span><b>Math</b><span>Three sums, no calculator</span></span></label
-          >
-          <label class="scan"
-            ><input type="radio" name="way" value="scan" /><svg
-              width="40"
-              height="40"
-              viewBox="0 0 28 28"
-              aria-hidden="true"
-            >
-              <path d="M4 10V4h6M18 4h6v6M24 18v6h-6M10 24H4v-6M10 10h3v3h-3zM16 16h2v2h-2z" /></svg
-            ><span><b>Scan</b><span>The off switch is in the kitchen</span></span></label
-          >
-          <label class="memory"
-            ><input type="radio" name="way" value="memory" /><svg
-              width="40"
-              height="40"
-              viewBox="0 0 28 28"
-              aria-hidden="true"
-            >
-              <path
-                d="M6 4h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM18 16h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z"
-              />
-              <path fill="currentColor" d="M17 5h6v6h-6zM5 17h6v6H5z" /></svg
-            ><span><b>Memory</b><span>Six pairs, one eye open</span></span></label
-          >
-          <label class="tag"
-            ><input type="radio" name="way" value="tag" /><svg
-              width="40"
-              height="40"
-              viewBox="0 0 28 28"
-              aria-hidden="true"
-            >
-              <path d="M7 9q4 5 0 10M13 6q7 8 0 16M19 3q10 11 0 22" /></svg
-            ><span><b>Tap a tag</b><span>A sticker in another room</span></span></label
-          >
-          <label class="typing"
-            ><input type="radio" name="way" value="typing" /><svg
-              width="40"
-              height="40"
-              viewBox="0 0 28 28"
-              aria-hidden="true"
-            >
-              <path d="M4 8h20v13H4zM8 12h1M13 12h1M18 12h1M9 17h10" /></svg
-            ><span><b>Typing</b><span>One sentence, no mistakes</span></span></label
-          >
-          <label class="maze"
-            ><input type="radio" name="way" value="maze" /><svg
-              width="40"
-              height="40"
-              viewBox="0 0 28 28"
-              aria-hidden="true"
-            >
-              <path d="M4 4h20v20H4zM10 4v13h7M17 24v-13" /></svg
-            ><span><b>Maze</b><span>Find the way out</span></span></label
-          >
-          <p>Try one. An alarm can have three.</p>
-        </div>
-        <div class="phone">
-          <!-- These work: see src/challenges -->
-          <div class="screen math-screen" role="group" aria-label="Try the math challenge">
-            <div class="status">
-              <span class="to-go" aria-live="polite">Three to go</span
-              ><span class="countdown" aria-hidden="true">Rings in 0:48</span
-              ><button class="again" type="button" hidden>Again</button>
-            </div>
-            <div class="sum" aria-live="polite">
-              <p class="question double">17 + 8</p>
-              <p class="answer"></p>
-              <p class="hint">Every right answer makes the sums sharper.</p>
-            </div>
-            <div class="keys" tabindex="-1" data-keys>
-              <button type="button" value="1">1</button>
-              <button type="button" value="2">2</button>
-              <button type="button" value="3">3</button>
-              <button type="button" value="4">4</button>
-              <button type="button" value="5">5</button>
-              <button type="button" value="6">6</button>
-              <button type="button" value="7">7</button>
-              <button type="button" value="8">8</button>
-              <button type="button" value="9">9</button>
-              <button type="button" value="delete" aria-label="Delete">⌫</button>
-              <button type="button" value="0">0</button>
-              <button type="button" value="check" aria-label="Check answer">OK</button>
-            </div>
-          </div>
-          <div class="screen scan-screen" aria-hidden="true">
-            <div class="status"><span>Last one</span><span>Rings in 0:41</span></div>
-            <p class="title">Go and find<br /><b>the kettle</b></p>
-            <img src="/src/images/kettle.svg" alt="" width="310" height="310" />
-            <p class="hint">Then point your phone at its code.</p>
-            <div class="actions">
-              <span class="pill">Turn on the light</span><span>Code missing?</span>
-            </div>
-          </div>
-          <div class="screen memory-screen" role="group" aria-label="Try the memory challenge">
-            <div class="status">
-              <span class="to-go" aria-live="polite">Six to go</span
-              ><span class="countdown" aria-hidden="true">Rings in 0:52</span
-              ><button class="again" type="button" hidden>Again</button>
-            </div>
-            <p class="title double">Find the pairs</p>
-            <div class="cards"></div>
-          </div>
-          <div class="screen tag-screen" aria-hidden="true">
-            <div class="status"><span>Last one</span><span>Rings in 0:44</span></div>
-            <p class="title">Go and tap<br />the front door</p>
-            <svg width="300" height="323" viewBox="-130 -140 260 280">
-              <circle cx="-90" r="16" />
-              <path d="M-50 -46Q-20 0 -50 46M0 -78Q50 0 0 78M52 -110Q122 0 52 110" />
-            </svg>
-            <span class="pill">Scan the tag</span>
-            <p class="hint">Tag missing?</p>
-          </div>
-          <div class="screen typing-screen" role="group" aria-label="Try the typing challenge">
-            <div class="status">
-              <span class="to-go" aria-live="polite">One sentence</span
-              ><span class="countdown" aria-hidden="true">Rings in 0:50</span
-              ><button class="again" type="button" hidden>Again</button>
-            </div>
-            <p class="intro">Copy this exactly</p>
-            <div class="copy">
-              <p class="sentence" aria-hidden="true">
-                <span class="typed"></span
-                ><span class="double"
-                  ><span class="next">I</span
-                  ><span class="rest"> am out of bed and I’m staying out of it.</span></span
-                >
-              </p>
-              <input
-                class="field"
-                type="text"
-                data-keys
-                aria-label="Copy this sentence: I am out of bed and I’m staying out of it."
-                autocomplete="off"
-                autocorrect="off"
-                autocapitalize="sentences"
-                spellcheck="false"
-              />
-            </div>
-            <p class="hint" aria-live="polite">Autocorrect and paste are off.</p>
-            <div class="drawn-keys" aria-hidden="true">
-              <div>
-                <span>q</span><span>w</span><span>e</span><span>r</span><span>t</span><span>y</span
-                ><span>u</span><span>i</span><span>o</span><span>p</span>
+              <p class="label">Work</p>
+              <p class="time double">7:00</p>
+              <!-- clock: startled 440 lively -->
+              <div class="buttons">
+                <button class="pill stop" type="button">Wake up and stop it</button>
+                <button class="snooze" type="button">Snooze 10 min, 3 left</button>
               </div>
-              <div>
-                <span>a</span><span>s</span><span>d</span><span>f</span><span>g</span><span>h</span
-                ><span>j</span><span>k</span><span>l</span>
-              </div>
-              <div>
-                <span>z</span><span>x</span><span>c</span><span>v</span><span>b</span><span>n</span
-                ><span>m</span>
-              </div>
-              <div><span></span></div>
-            </div>
-          </div>
-          <div class="screen maze-screen" role="group" aria-label="Try the maze challenge">
-            <div class="status">
-              <span class="to-go" aria-live="polite">Find the way out</span
-              ><span class="countdown" aria-hidden="true">Rings in 0:37</span
-              ><button class="again" type="button" hidden>Again</button>
             </div>
             <div
-              class="board"
-              tabindex="0"
-              data-keys
-              role="application"
-              aria-label="Maze. The arrow keys move the clock."
+              class="screen list-screen"
+              role="group"
+              tabindex="-1"
+              aria-labelledby="ways"
+              hidden
             >
-              <svg width="342" height="438" viewBox="-3 -3 342 438" aria-hidden="true">
-                <path class="trail" />
-                <circle cx="312" cy="408" r="14.4" />
-                <path class="walls" />
-              </svg>
-              <div class="traveller"><!-- clock: oneEyeOpen 68 --></div>
+              <p class="title" id="ways">What gets you out of bed?</p>
+              <button class="way math" type="button" value="math">
+                <svg viewBox="0 0 28 28" aria-hidden="true">
+                  <path d="M4 8h8M8 4v8M16 17h8M5 16l6 6M11 16l-6 6M17 8h7" />
+                </svg>
+                <span><b>Math</b>Three sums, no calculator</span>
+              </button>
+              <button class="way scan" type="button" value="scan">
+                <svg viewBox="0 0 28 28" aria-hidden="true">
+                  <path d="M4 10V4h6M18 4h6v6M24 18v6h-6M10 24H4v-6M10 10h3v3h-3zM16 16h2v2h-2z" />
+                </svg>
+                <span><b>Scan</b>The off switch is in the kitchen</span>
+              </button>
+              <button class="way memory" type="button" value="memory">
+                <svg viewBox="0 0 28 28" aria-hidden="true">
+                  <path
+                    d="M6 4h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM18 16h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z"
+                  />
+                  <path fill="currentColor" d="M17 5h6v6h-6zM5 17h6v6H5z" />
+                </svg>
+                <span><b>Memory</b>Six pairs, one eye open</span>
+              </button>
+              <button class="way tag" type="button" value="tag">
+                <svg viewBox="0 0 28 28" aria-hidden="true">
+                  <path d="M7 9q4 5 0 10M13 6q7 8 0 16M19 3q10 11 0 22" />
+                </svg>
+                <span><b>Tap a tag</b>A sticker in another room</span>
+              </button>
+              <button class="way typing" type="button" value="typing">
+                <svg viewBox="0 0 28 28" aria-hidden="true">
+                  <path d="M4 8h20v13H4zM8 12h1M13 12h1M18 12h1M9 17h10" />
+                </svg>
+                <span><b>Typing</b>One sentence, no mistakes</span>
+              </button>
+              <button class="way maze" type="button" value="maze">
+                <svg viewBox="0 0 28 28" aria-hidden="true">
+                  <path d="M4 4h20v20H4zM10 4v13h7M17 24v-13" />
+                </svg>
+                <span><b>Maze</b>Find the way out</span>
+              </button>
+              <p class="hint">An alarm can have up to three.</p>
             </div>
-            <p class="hint">
-              Swipe to move the clock to the blue dot.<span> The arrow keys work too.</span>
-            </p>
+            <div
+              class="screen math-screen"
+              role="group"
+              tabindex="-1"
+              aria-label="Try the math challenge"
+              hidden
+            >
+              <div class="status">
+                <button class="back" type="button">Back to list</button
+                ><span class="to-go" aria-live="polite">Three to go</span>
+              </div>
+              <div class="sum" aria-live="polite">
+                <p class="question double"></p>
+                <p class="answer"></p>
+                <p class="hint">Every right answer makes the sums sharper.</p>
+              </div>
+              <div class="keys" tabindex="-1" data-keys>
+                <button type="button" value="1">1</button>
+                <button type="button" value="2">2</button>
+                <button type="button" value="3">3</button>
+                <button type="button" value="4">4</button>
+                <button type="button" value="5">5</button>
+                <button type="button" value="6">6</button>
+                <button type="button" value="7">7</button>
+                <button type="button" value="8">8</button>
+                <button type="button" value="9">9</button>
+                <button type="button" value="delete" aria-label="Delete">⌫</button>
+                <button type="button" value="0">0</button>
+                <button type="button" value="check" aria-label="Check answer">OK</button>
+              </div>
+            </div>
+            <div class="screen scan-screen" role="group" tabindex="-1" aria-label="Scan" hidden>
+              <div class="status"><button class="back" type="button">Back to list</button></div>
+              <p class="title">Go and find<br /><b>the kettle</b></p>
+              <button class="kettle" type="button" aria-label="Scan the kettle">
+                <img src="/src/images/kettle.svg" alt="" width="310" height="310" />
+              </button>
+              <p class="hint">Here, tap the kettle and we’ll believe you.</p>
+              <div class="actions" aria-hidden="true">
+                <span class="pill">Turn on the light</span><span>Code missing?</span>
+              </div>
+            </div>
+            <div
+              class="screen memory-screen"
+              role="group"
+              tabindex="-1"
+              aria-label="Try the memory challenge"
+              hidden
+            >
+              <div class="status">
+                <button class="back" type="button">Back to list</button
+                ><span class="to-go" aria-live="polite">Six to go</span>
+              </div>
+              <p class="title double">Find the pairs</p>
+              <div class="cards"></div>
+            </div>
+            <div class="screen tag-screen" role="group" tabindex="-1" aria-label="Tap a tag" hidden>
+              <div class="status"><button class="back" type="button">Back to list</button></div>
+              <p class="title">Go and tap<br />the front door</p>
+              <svg width="300" height="323" viewBox="-130 -140 260 280" aria-hidden="true">
+                <circle cx="-90" r="16" />
+                <path d="M-50 -46Q-20 0 -50 46M0 -78Q50 0 0 78M52 -110Q122 0 52 110" />
+              </svg>
+              <button class="pill scan-tag" type="button">Scan the tag</button>
+              <p class="hint">Here, tap the button and we’ll believe you.</p>
+            </div>
+            <div
+              class="screen typing-screen"
+              role="group"
+              tabindex="-1"
+              aria-label="Try the typing challenge"
+              hidden
+            >
+              <div class="status">
+                <button class="back" type="button">Back to list</button
+                ><span class="to-go" aria-live="polite">One sentence</span>
+              </div>
+              <p class="intro">Copy this exactly</p>
+              <div class="copy">
+                <p class="sentence" aria-hidden="true">
+                  <span class="typed"></span
+                  ><span class="double"
+                    ><span class="next">I</span
+                    ><span class="rest"> am out of bed and I’m staying out of it.</span></span
+                  >
+                </p>
+                <input
+                  class="field"
+                  type="text"
+                  data-keys
+                  aria-label="Copy this sentence: I am out of bed and I’m staying out of it."
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="sentences"
+                  spellcheck="false"
+                />
+              </div>
+              <p class="hint" aria-live="polite">Autocorrect and paste are off.</p>
+              <div class="drawn-keys" aria-hidden="true">
+                <div>
+                  <span>q</span><span>w</span><span>e</span><span>r</span><span>t</span
+                  ><span>y</span><span>u</span><span>i</span><span>o</span><span>p</span>
+                </div>
+                <div>
+                  <span>a</span><span>s</span><span>d</span><span>f</span><span>g</span
+                  ><span>h</span><span>j</span><span>k</span><span>l</span>
+                </div>
+                <div>
+                  <span>z</span><span>x</span><span>c</span><span>v</span><span>b</span
+                  ><span>n</span><span>m</span>
+                </div>
+                <div><span></span></div>
+              </div>
+            </div>
+            <div
+              class="screen maze-screen"
+              role="group"
+              tabindex="-1"
+              aria-label="Try the maze challenge"
+              hidden
+            >
+              <div class="status">
+                <button class="back" type="button">Back to list</button
+                ><span class="to-go" aria-live="polite">Find the way out</span>
+              </div>
+              <div
+                class="board"
+                tabindex="0"
+                data-keys
+                role="application"
+                aria-label="Maze. The arrow keys move the clock."
+              >
+                <svg width="342" height="438" viewBox="-3 -3 342 438" aria-hidden="true">
+                  <path class="trail" />
+                  <circle cx="312" cy="408" r="14.4" />
+                  <path class="walls" />
+                </svg>
+                <div class="traveller"><!-- clock: oneEyeOpen 68 --></div>
+              </div>
+              <p class="hint">
+                Swipe to move the clock to the blue dot.<span> The arrow keys work too.</span>
+              </p>
+            </div>
+            <div
+              class="screen up-screen"
+              role="group"
+              tabindex="-1"
+              aria-label="The alarm is off"
+              hidden
+            >
+              <p class="label">Work</p>
+              <p class="time">7:01</p>
+              <p>You’re up. Same time tomorrow?</p>
+              <!-- clock: awake 360 lively -->
+              <div class="buttons">
+                <button class="pill another" type="button">Try another way</button>
+                <button class="ring-again" type="button">Ring again</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
