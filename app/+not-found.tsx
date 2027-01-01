@@ -1,43 +1,55 @@
-import { Link, Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BigButton } from '@/components/BigButton';
 import { useColorScheme } from '@/components/useColorScheme';
+import { useHeaderOptions } from '@/components/useHeaderOptions';
 import Colors from '@/constants/Colors';
+import { displayText, Fonts } from '@/constants/Fonts';
 
 export default function NotFoundScreen() {
+  const router = useRouter();
   const colors = Colors[useColorScheme()];
+  const insets = useSafeAreaInsets();
+  const headerOptions = useHeaderOptions();
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Oops!' }} />
-      <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <Text style={[styles.title, { color: colors.text }]}>This screen doesn&apos;t exist.</Text>
-
-        <Link href="/alarms" style={styles.link}>
-          <Text style={styles.linkText}>Go to home screen!</Text>
-        </Link>
+      <Stack.Screen options={headerOptions} />
+      <View
+        style={[
+          styles.screen,
+          { backgroundColor: colors.background, paddingRight: insets.right + 24 },
+        ]}
+      >
+        <Text
+          accessibilityRole="header"
+          style={[styles.headline, { color: colors.text }]}
+          maxFontSizeMultiplier={1.4}
+        >
+          Nothing here
+        </Text>
+        <Text style={[styles.words, { color: colors.text }]}>There’s no such page.</Text>
+        <BigButton title="Go to alarms" onPress={() => router.navigate('/alarms')} />
       </View>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    alignItems: 'center',
     justifyContent: 'center',
-    padding: 20,
+    paddingLeft: 24,
   },
-  title: {
+  headline: {
+    ...displayText(44),
+  },
+  words: {
+    fontFamily: Fonts.regular,
     fontSize: 20,
-    fontWeight: 'bold',
-  },
-  link: {
-    marginTop: 15,
-    paddingVertical: 15,
-  },
-  linkText: {
-    fontSize: 14,
-    color: '#2e78b7',
+    marginTop: 12,
+    marginBottom: 32,
   },
 });
