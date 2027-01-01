@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 
 import { isNewHere } from '@/lib/onboarding/next';
 import { useAlarmsStore, useSettingsStore } from '@/lib/stores';
+import { useLaunchStore } from '@/lib/stores/launch';
 
 /**
  * Opens the welcome over the tabs for someone who is new, and only then hides the splash screen.
@@ -26,7 +27,10 @@ export function useWelcome(): boolean {
       useSettingsStore.getState().updateSettings({ hasSeenWelcome: true, hasSeenTips: true });
     }
     // The welcome is drawn in the next frame
-    requestAnimationFrame(() => SplashScreen.hide());
+    requestAnimationFrame(() => {
+      SplashScreen.hide();
+      useLaunchStore.setState({ launched: true });
+    });
   }, [isNew, router]);
 
   return isNew && !hasSeenWelcome;

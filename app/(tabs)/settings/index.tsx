@@ -22,10 +22,17 @@ import { isWideWindow } from '@/constants/Layout';
 import { Links } from '@/constants/Links';
 import type { NfcState } from '@/lib/codes/nfcState';
 import { useMorningsStore, useSettingsStore, useTargetsStore } from '@/lib/stores';
+import { useLaunchStore } from '@/lib/stores/launch';
 import { alarmDefaults, toSettings } from '@/lib/types';
 import { deviceName } from '@/lib/utils/device';
 
-export default function SettingsScreen() {
+/** Drawn once the app has launched, as this tab is out of sight until then */
+export default function SettingsTab() {
+  const launched = useLaunchStore((state) => state.launched);
+  return launched ? <SettingsScreen /> : null;
+}
+
+function SettingsScreen() {
   const router = useRouter();
   const colors = Colors[useColorScheme()];
   const insets = useSafeAreaInsets();

@@ -15,3 +15,9 @@ overrides:
 # Minutes (7 days) a version must be published before pnpm installs it, in case it is pulled.
 # For a security fix that can't wait, list it as name@version in `minimumReleaseAgeExclude`.
 minimumReleaseAge: 10080
+
+# Changes to installed packages. Remove each once a release no longer needs it.
+patchedDependencies:
+  # Drops the read of `bundledExtensions` on import, which costs about a quarter of a second at launch
+  # on iOS, and the app loads no extension. Goes once expo-sqlite reads the constant only when asked.
+  expo-sqlite@58.0.20: patches/expo-sqlite@58.0.20.patch

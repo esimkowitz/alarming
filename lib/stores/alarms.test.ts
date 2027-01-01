@@ -1,12 +1,15 @@
 import {
   cancelAlarm,
+  getAuthorizationStatus,
   getOutsideChanges,
   type OutsideChange,
   outsideChangesSaved,
   scheduleAlarm,
+  syncAlarms as syncNative,
 } from 'expo-alarm';
 import { Alert } from 'react-native';
 import { initializeDatabase } from '../db';
+import { syncAlarms } from '../scheduling/alarms';
 import { DEFAULT_SETTINGS } from '../types';
 import { useAlarmsStore } from './alarms';
 import { useSettingsStore } from './settings';
@@ -298,5 +301,30 @@ describe('what happened outside the app', () => {
 
     expect(scheduleAlarm).not.toHaveBeenCalled();
     expect(cancelAlarm).not.toHaveBeenCalled();
+  });
+
+  // The system keeps a switch against the app's alarms only until the app says it has it
+  test('a switch is not undone by a sync that began before it', async () => {
+    const { id } = store().createAlarm({ enabled: false });
+    jest.clearAllMocks();
+    let allow = (_: 'authorized') => {};
+    jest
+      .mocked(getAuthorizationStatus)
+      .mockReturnValueOnce(new Promise((resolve) => (allow = resolve)));
+
+    const synced = syncAlarms(store().alarms);
+    outside({ ...told, id, kind: 'switched', enabled: true });
+    const imported = store().importOutside();
+    await new Promise(process.nextTick);
+
+    expect(reloaded(id)?.enabled).toBe(true);
+    expect(outsideChangesSaved).not.toHaveBeenCalled();
+
+    allow('authorized');
+    await Promise.all([synced, imported]);
+
+    const [sent] = jest.mocked(syncNative).mock.invocationCallOrder;
+    const [confirmed] = jest.mocked(outsideChangesSaved).mock.invocationCallOrder;
+    expect(sent).toBeLessThan(confirmed);
   });
 });

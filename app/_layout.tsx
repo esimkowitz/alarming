@@ -3,6 +3,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
+// Sets up its native module before the first screen is built, not during
+import 'react-native-gesture-handler';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/components/useColorScheme';
@@ -25,25 +27,20 @@ export default function RootLayout() {
   const [dbReady, setDbReady] = useState(false);
   const [dbError, setDbError] = useState<Error | null>(null);
 
-  const loadAlarms = useAlarmsStore((state) => state.loadAlarms);
-  const loadTargets = useTargetsStore((state) => state.loadTargets);
-  const loadMornings = useMorningsStore((state) => state.loadMornings);
-  const loadSettings = useSettingsStore((state) => state.loadSettings);
-
   useEffect(() => {
     initializeDatabase()
       .then(async () => {
-        loadAlarms();
-        loadTargets();
-        loadMornings();
-        loadSettings();
+        useAlarmsStore.getState().loadAlarms();
+        useTargetsStore.getState().loadTargets();
+        useMorningsStore.getState().loadMornings();
+        useSettingsStore.getState().loadSettings();
         // The first screen already shows what Control Center or Siri switched. If that fails, the
         // routing below tries again.
         await useAlarmsStore.getState().importOutside().catch(console.error);
         setDbReady(true);
       })
       .catch(setDbError);
-  }, [loadAlarms, loadTargets, loadMornings, loadSettings]);
+  }, []);
 
   useAlarmRouting(dbReady);
 
