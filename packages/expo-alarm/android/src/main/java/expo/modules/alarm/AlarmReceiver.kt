@@ -21,7 +21,7 @@ class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val engine = AlarmEngine.get(context)
         val action = intent.action
-        val id = intent.data?.schemeSpecificPart
+        val id = intent.alarmId
         try {
             when (action) {
                 // After a restart, both before and after the phone is unlocked for the first time

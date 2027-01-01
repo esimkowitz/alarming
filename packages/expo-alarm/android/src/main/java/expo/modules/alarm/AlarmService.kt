@@ -30,11 +30,7 @@ class AlarmService : Service() {
         private var isAppVisible = false
 
         /** @param sound - Null for silence. Changes nothing if this is what it does already. */
-        fun show(context: Context, sound: AlarmSound?, fadesIn: Boolean) {
-            if (Looper.myLooper() != mainThread.looper) {
-                mainThread.post { show(context, sound, fadesIn) }
-                return
-            }
+        fun show(context: Context, sound: AlarmSound?, fadesIn: Boolean) = onMain {
             wanted = sound
             this.fadesIn = fadesIn
             val service = running
@@ -51,14 +47,15 @@ class AlarmService : Service() {
         }
 
         /** The app says it all itself, so there the notification only takes up room. */
-        fun setAppVisible(isVisible: Boolean) {
-            if (Looper.myLooper() != mainThread.looper) {
-                mainThread.post { setAppVisible(isVisible) }
-                return
-            }
-            if (isAppVisible == isVisible) return
+        fun setAppVisible(isVisible: Boolean) = onMain {
+            if (isAppVisible == isVisible) return@onMain
             isAppVisible = isVisible
             running?.apply { shown?.let { startForeground(NOTIFICATION_ID, notification(it)) } }
+        }
+
+        /** At once if this is the main thread. */
+        private fun onMain(action: () -> Unit) {
+            if (Looper.myLooper() == mainThread.looper) action() else mainThread.post(action)
         }
     }
 
@@ -74,8 +71,9 @@ class AlarmService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // Android ends the app if this does not follow, even if the alarm was answered meanwhile
-        if (shown == null) startForeground(NOTIFICATION_ID, notification(wanted))
+        // Android ends the app if no startForeground follows, even if the alarm was answered meanwhile.
+        // For an alarm that is still wanted, update() calls it.
+        if (wanted == null) startForeground(NOTIFICATION_ID, notification(null))
         running = this
         update()
         return START_NOT_STICKY

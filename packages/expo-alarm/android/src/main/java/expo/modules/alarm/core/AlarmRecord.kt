@@ -73,6 +73,9 @@ data class AlarmRecord(
         }
 }
 
+/** Of several ringing alarms, the one that rang first. Null if none rings. */
+internal fun List<AlarmRecord>.firstRinging(): AlarmRecord? = filter { it.isRinging }.minByOrNull { it.ringingSince!! }
+
 /**
  * What an alarm can have set in Android. There is one of each per alarm, so setting it again replaces
  * the earlier one.
@@ -89,18 +92,21 @@ enum class Slot {
 }
 
 /**
- * Something to do in Android. Effects must run in order: a new ring is always set before the current
- * one is silenced, so there is never a moment with none.
+ * Something to do in Android. A new ring is always set before the current one is cancelled or silenced,
+ * so there is never a moment with none.
+ *
+ * `AlarmEngine` only sets, cancels and logs. It works out what is heard from the records, and reads `Ring`
+ * only for whether the sound fades in. `Ring` and `Silence` keep the rules like those on iOS.
  */
 sealed interface AlarmEffect {
     data class Set(val slot: Slot, val at: Instant) : AlarmEffect
 
     data class Cancel(val slot: Slot) : AlarmEffect
 
-    /** Does nothing if this alarm sounds already. */
+    /** The alarm starts or goes on ringing. */
     data class Ring(val fadesIn: Boolean) : AlarmEffect
 
-    /** Does nothing if this alarm is quiet. */
+    /** The alarm goes quiet. */
     data object Silence : AlarmEffect
 
     /** Comes after an alarm's other effects, and cannot fail. */

@@ -9,6 +9,7 @@ import android.os.Build
 import android.provider.Settings
 import expo.modules.interfaces.permissions.Permissions
 import expo.modules.interfaces.permissions.PermissionsResponse
+import expo.modules.interfaces.permissions.PermissionsResponseListener
 import expo.modules.interfaces.permissions.PermissionsStatus
 
 /**
@@ -18,21 +19,9 @@ import expo.modules.interfaces.permissions.PermissionsStatus
 class ScreenAccess(private val context: Context, private val permissions: Permissions?) {
     private val manager = context.getSystemService(NotificationManager::class.java)
 
-    fun get(then: (String) -> Unit) {
-        if (!mustAsk || permissions == null) {
-            then(access(null))
-        } else {
-            permissions.getPermissions({ then(access(it[NOTIFICATIONS])) }, NOTIFICATIONS)
-        }
-    }
+    fun get(then: (String) -> Unit) = answer(then) { getPermissions(it, NOTIFICATIONS) }
 
-    fun request(then: (String) -> Unit) {
-        if (!mustAsk || permissions == null) {
-            then(access(null))
-        } else {
-            permissions.askForPermissions({ then(access(it[NOTIFICATIONS])) }, NOTIFICATIONS)
-        }
-    }
+    fun request(then: (String) -> Unit) = answer(then) { askForPermissions(it, NOTIFICATIONS) }
 
     fun openSettings() {
         val needsFullScreen = manager.areNotificationsEnabled() && !canUseFullScreen
@@ -42,6 +31,15 @@ class ScreenAccess(private val context: Context, private val permissions: Permis
             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
         }
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    /** @param ask - How to get the permission for notifications, where Android has one */
+    private fun answer(then: (String) -> Unit, ask: Permissions.(PermissionsResponseListener) -> Unit) {
+        if (!mustAsk || permissions == null) {
+            then(access(null))
+        } else {
+            permissions.ask(PermissionsResponseListener { then(access(it[NOTIFICATIONS])) })
+        }
     }
 
     private fun access(response: PermissionsResponse?) = when {

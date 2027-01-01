@@ -10,7 +10,7 @@ class ChallengeTest {
     private fun started(count: Int = 1, repeats: Set<Int> = emptySet(), check: Int = 0) =
         Alarm(plan(challenges = count, repeats = repeats, check = check)).rings().stop(0)
 
-    private fun sounding(count: Int = 1) = Alarm(plan(challenges = count).copy(soundInChallenge = true)).rings().stop(0)
+    private fun sounding(count: Int = 1) = Alarm(plan(challenges = count, soundInChallenge = true)).rings().stop(0)
 
     private fun Alarm.switchSound(isOn: Boolean, at: Long = 5) = at(at) { setChallengeSound(it, isOn) }
 
@@ -46,7 +46,7 @@ class ChallengeTest {
 
     @Test
     fun `the sound can only be switched while a challenge waits`() {
-        val ringing = Alarm(plan(challenges = 1).copy(soundInChallenge = true)).rings()
+        val ringing = Alarm(plan(challenges = 1, soundInChallenge = true)).rings()
         assertTrue(ringing.switchSound(false).record.soundsInChallenge)
         assertTrue(sounding().ringsAgain(60).switchSound(false, at = 61).record.soundsInChallenge)
     }

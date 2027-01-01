@@ -47,11 +47,8 @@ class AlarmRules(private val now: Instant, private val zone: ZoneId) {
 
     /** Android says that it is time. Does nothing if that is no longer so. */
     fun due(record: AlarmRecord, slot: Slot): Outcome = when (slot) {
-        Slot.MAIN -> if (record.mainAt.isDue()) ringMain(record, record.mainAt!!) else Outcome(record)
-
-        Slot.FOLLOW_UP ->
-            if (record.followUpAt.isDue()) ringAgain(record, record.followUpAt!!) else Outcome(record)
-
+        Slot.MAIN -> record.mainAt.ifDue()?.let { ringMain(record, it) } ?: Outcome(record)
+        Slot.FOLLOW_UP -> record.followUpAt.ifDue()?.let { ringAgain(record, it) } ?: Outcome(record)
         Slot.BACKUP -> if (record.isRinging) lookAfterRing(record) else Outcome(record)
     }
 
@@ -207,10 +204,11 @@ class AlarmRules(private val now: Instant, private val zone: ZoneId) {
             if (record?.plan == plan) restore(record) else set(plan, replacing = record)
         }
         val gone = known - plans.map { it.id }.toSet()
+        val synced = outcomes.map { it.record }
         return SyncResult(
-            records = outcomes.map { it.record },
+            records = synced,
             effects = gone.mapValues { remove(it.value) } + outcomes.associate { it.record.plan.id to it.effects },
-            finished = outcomes.map { it.record }.filter { it.phase == AlarmPhase.FINISHED }.map { it.plan.id }
+            finished = synced.filter { it.phase == AlarmPhase.FINISHED }.map { it.plan.id }
         )
     }
 
@@ -223,7 +221,7 @@ class AlarmRules(private val now: Instant, private val zone: ZoneId) {
         if (record.phase == AlarmPhase.FINISHED) return Outcome(record)
 
         val mainAt = record.mainAt
-        if (mainAt.isDue() && now < mainAt!! + UNANSWERED_AFTER) return ringMain(record, mainAt)
+        if (mainAt != null && mainAt <= now && now < mainAt + UNANSWERED_AFTER) return ringMain(record, mainAt)
 
         // The phone was off at its time, so it did not ring and nobody missed it
         val isPast = mainAt == null || (record.isOneTime && mainAt <= now)
@@ -251,7 +249,8 @@ class AlarmRules(private val now: Instant, private val zone: ZoneId) {
 
     // MARK: - Helpers
 
-    private fun Instant?.isDue() = this != null && this <= now
+    /** This time if it has come, otherwise null. */
+    private fun Instant?.ifDue() = this?.takeIf { it <= now }
 
     /** Quiet for now, and rings again later. */
     private fun comeBack(record: AlarmRecord, delay: Duration, then: List<AlarmEffect> = emptyList()): Outcome {

@@ -29,7 +29,7 @@ export interface ExpoAlarmPluginProps {
   soundAliases?: Record<string, string>;
 }
 
-const withExpoAlarm: ConfigPlugin<ExpoAlarmPluginProps | void> = (config, props = {}) => {
+const withExpoAlarm: ConfigPlugin<ExpoAlarmPluginProps | void> = (config, props) => {
   const pluginProps = props ?? {};
 
   config = withAlarmIOS(config, pluginProps);
