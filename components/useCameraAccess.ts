@@ -1,6 +1,8 @@
 import { Camera, useCameraPermissions } from 'expo-camera';
 import { useEffect } from 'react';
-import { Alert, AppState, Linking } from 'react-native';
+import { Alert, Linking } from 'react-native';
+
+import { useOnActive } from './useOnActive';
 
 /** Whether the camera may be used. Asks at once, as the screen is no use without it. */
 export function useCameraAccess() {
@@ -12,12 +14,7 @@ export function useCameraAccess() {
   }, [isUnasked, request]);
 
   // It can be allowed in Settings, and Android keeps the app open meanwhile
-  useEffect(() => {
-    const changed = AppState.addEventListener('change', (state) => {
-      if (state === 'active') refresh();
-    });
-    return () => changed.remove();
-  }, [refresh]);
+  useOnActive(refresh);
 
   const canAsk = permission?.canAskAgain ?? true;
   return {
