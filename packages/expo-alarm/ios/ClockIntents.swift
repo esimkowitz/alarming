@@ -3,6 +3,18 @@
 import AppIntents
 import Foundation
 
+extension Locale.Weekday {
+    /// The week from Sunday, as an alarm's `repeatDays` count it.
+    static let sundayFirst: [Locale.Weekday] = [
+        .sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday,
+    ]
+
+    /// The days that an alarm repeats on.
+    static func days(_ repeatDays: [Int]) -> [Locale.Weekday] {
+        repeatDays.filter(sundayFirst.indices.contains).map { sundayFirst[$0] }
+    }
+}
+
 @available(iOS 27.0, *)
 @AppEnum(schema: .clock.alarmTriggerState)
 public enum ClockAlarmState: String {
@@ -42,17 +54,13 @@ public struct ClockAlarmEntity {
         label = entry.title
         if !plan.repeatDays.isEmpty {
             var rule = Calendar.RecurrenceRule(calendar: .current, frequency: .weekly)
-            rule.weekdays = plan.repeatDays.filter(Self.weekdays.indices.contains).map { .every(Self.weekdays[$0]) }
+            rule.weekdays = Locale.Weekday.days(plan.repeatDays).map { .every($0) }
             recurrenceDays = rule
         }
         canSnooze = plan.maxSnoozes > 0
         let now = AlarmEngine.shared.trigger(plan.id)
         triggerState = now.ringing ? .firing : now.snoozed ? .snoozed : .none
     }
-
-    static let weekdays: [Locale.Weekday] = [
-        .sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday,
-    ]
 }
 
 @available(iOS 27.0, *)
@@ -86,7 +94,7 @@ extension RepeatRule {
             }
         let days = rule.weekdays.compactMap { weekday -> Int? in
             guard case .every(let day) = weekday else { return nil }
-            return ClockAlarmEntity.weekdays.firstIndex(of: day)
+            return Locale.Weekday.sundayFirst.firstIndex(of: day)
         }
         self.init(every: unit, interval: rule.interval, weekdays: days)
     }

@@ -125,11 +125,10 @@ final class StuckActivity {
             if !hasRung { end(id) }
             alarmID = nil
         }
-        // iOS may ignore an alarm that is set for too soon
         _ = try await manager.schedule(
             id: id,
             configuration: AlarmManager.AlarmConfiguration<AlarmDetails>.alarm(
-                schedule: .fixed(.now + 1), attributes: Self.attributes, sound: .named(sound)))
+                schedule: .fixed(.now + AlarmEngine.soonest), attributes: Self.attributes, sound: .named(sound)))
         // `alarmsChanged` is told first. Asking as well makes sure that it never goes on ringing.
         for _ in 0..<60 {
             try await Task.sleep(for: .milliseconds(100))

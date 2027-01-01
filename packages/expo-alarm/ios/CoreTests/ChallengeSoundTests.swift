@@ -9,14 +9,9 @@ private func plan(sound: Bool = true, challenges: Int = 1, repeats: [Int] = []) 
         snoozeMinutes: 5, maxSnoozes: 3, challengeCount: challenges, volume: 60, soundInChallenge: sound)
 }
 
-/// Stop was pressed at seven, so the alarm rings again a minute later.
-private func started(_ plan: AlarmPlan = plan()) -> AlarmRecord {
-    var record = made(plan)
-    _ = rules().stop(&record, ring: .main)
-    return record
-}
-
-private func switched(_ isOn: Bool, at now: Date = sevenAM + 5, _ record: AlarmRecord = started()) -> AlarmRecord {
+private func switched(_ isOn: Bool, at now: Date = sevenAM + 5, _ record: AlarmRecord = stoppedAtSeven(plan()))
+    -> AlarmRecord
+{
     var record = record
     _ = rules(now).setChallengeSound(&record, isOn: isOn)
     return record
@@ -24,18 +19,18 @@ private func switched(_ isOn: Bool, at now: Date = sevenAM + 5, _ record: AlarmR
 
 @Suite struct SwitchingTheChallengeSound {
     @Test func followsTheAlarmUntilSwitched() {
-        #expect(started(plan(sound: true)).soundsInChallenge)
-        #expect(!started(plan(sound: false)).soundsInChallenge)
+        #expect(stoppedAtSeven(plan(sound: true)).soundsInChallenge)
+        #expect(!stoppedAtSeven(plan(sound: false)).soundsInChallenge)
     }
 
     @Test func goesBothWays() {
         #expect(!switched(false).soundsInChallenge)
-        #expect(switched(true, started(plan(sound: false))).soundsInChallenge)
+        #expect(switched(true, stoppedAtSeven(plan(sound: false))).soundsInChallenge)
     }
 
     /// Or switching it now and then would hold the alarm off.
     @Test func doesNotCountAsProgress() {
-        var record = started()
+        var record = stoppedAtSeven(plan())
         let effects = rules(sevenAM + 50).setChallengeSound(&record, isOn: false)
 
         #expect(effects.isEmpty)
@@ -43,7 +38,7 @@ private func switched(_ isOn: Bool, at now: Date = sevenAM + 5, _ record: AlarmR
     }
 
     @Test func lastsThroughProgressAndTheNextChallenge() {
-        var record = switched(false, started(plan(challenges: 2)))
+        var record = switched(false, stoppedAtSeven(plan(challenges: 2)))
         _ = rules(sevenAM + 20).extendChallenge(&record)
         _ = rules(sevenAM + 30).finishChallenge(&record, number: 0)
 
@@ -82,7 +77,7 @@ private func switched(_ isOn: Bool, at now: Date = sevenAM + 5, _ record: AlarmR
     }
 
     @Test func isNotCarriedToTheNextMorning() {
-        var record = switched(false, started(plan(repeats: [0, 1, 2, 3, 4, 5, 6])))
+        var record = switched(false, stoppedAtSeven(plan(repeats: [0, 1, 2, 3, 4, 5, 6])))
         _ = rules(sevenAM + 20).finishChallenge(&record, number: 0)
         _ = rules(sevenAM + 86_400).stop(&record, ring: .main)
 

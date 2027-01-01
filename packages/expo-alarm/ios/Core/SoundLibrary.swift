@@ -18,32 +18,17 @@ struct SoundLibrary: Sendable {
     func prepare(_ sound: RingSound) throws {
         guard !sound.isOriginal, !exists(sound) else { return }
 
-        let files = FileManager.default
         // Alarms must be able to ring after a restart, before the phone is unlocked
         let unprotected: [FileAttributeKey: Any] = [.protectionKey: FileProtectionType.none]
-        try files.createDirectory(at: folder, withIntermediateDirectories: true, attributes: unprotected)
-
-        // Only a complete file may get the final name
-        let draft = files.temporaryDirectory.appending(path: "\(UUID().uuidString)-\(sound.fileName)")
-        defer { try? files.removeItem(at: draft) }
-        try write(sound, to: draft)
-        try files.setAttributes(unprotected, ofItemAtPath: draft.path)
-        try files.moveItem(at: draft, to: url(sound))
+        try add(sound.fileName, attributes: unprotected) { try write(sound, to: $0) }
     }
 
     /// The name of a sound that cannot be heard. Throws rather than return a file that is not there,
     /// as iOS would then play its own.
     func silence() throws -> String {
         let name = "silence.wav"
-        let target = folder.appending(path: name)
-        guard !FileManager.default.fileExists(atPath: target.path) else { return name }
-
-        let files = FileManager.default
-        try files.createDirectory(at: folder, withIntermediateDirectories: true)
-        let draft = files.temporaryDirectory.appending(path: "\(UUID().uuidString)-\(name)")
-        defer { try? files.removeItem(at: draft) }
-        try writeSilence(to: draft)
-        try files.moveItem(at: draft, to: target)
+        guard !FileManager.default.fileExists(atPath: folder.appending(path: name).path) else { return name }
+        try add(name, write: writeSilence)
         return name
     }
 
@@ -76,6 +61,21 @@ struct SoundLibrary: Sendable {
         [sound.source, Self.fallback].first {
             FileManager.default.fileExists(atPath: originals.appending(path: $0).path)
         }
+    }
+
+    /// Only a complete file may get the final name, so it is written somewhere else first.
+    ///
+    /// - Parameter attributes: For the file, and for the folder if this makes it.
+    private func add(
+        _ name: String, attributes: [FileAttributeKey: Any]? = nil, write: (URL) throws -> Void
+    ) throws {
+        let files = FileManager.default
+        try files.createDirectory(at: folder, withIntermediateDirectories: true, attributes: attributes)
+        let draft = files.temporaryDirectory.appending(path: "\(UUID().uuidString)-\(name)")
+        defer { try? files.removeItem(at: draft) }
+        try write(draft)
+        if let attributes { try files.setAttributes(attributes, ofItemAtPath: draft.path) }
+        try files.moveItem(at: draft, to: folder.appending(path: name))
     }
 
     private func url(_ sound: RingSound) -> URL { folder.appending(path: sound.fileName) }

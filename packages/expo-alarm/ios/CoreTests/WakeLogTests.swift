@@ -3,15 +3,11 @@ import Testing
 
 @testable import ExpoAlarmCore
 
-private let day: TimeInterval = 86_400
-
 private func plan(repeats: [Int] = [], challenges: Int = 0, check: Int = 0) -> AlarmPlan {
     AlarmPlan(
         id: "a", label: "Work", hour: 7, minute: 0, repeatDays: repeats, sound: "bell.wav",
         snoozeMinutes: 5, maxSnoozes: 3, challengeCount: challenges, wakeCheckMinutes: check)
 }
-
-private let everyDay = [0, 1, 2, 3, 4, 5, 6]
 
 extension [AlarmEffect] {
     fileprivate var log: [WakeEvent] {
@@ -110,10 +106,6 @@ extension [AlarmEffect] {
 }
 
 @Suite struct WritingDownGivingIn {
-    private func sync(_ record: AlarmRecord, live: Set<UUID>, at now: Date) -> AlarmRules.SyncResult {
-        rules(now).sync(plans: [record.plan], records: [record], live: live, ringing: [])
-    }
-
     @Test func aOneTimeAlarmNobodyAnswered() {
         let log = sync(made(plan()), live: [], at: sevenAM + 3600).effects.log
         #expect(log.map(\.kind) == [.rang, .missed])

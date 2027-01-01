@@ -29,7 +29,6 @@ extension [AlarmEffect] {
         }
         return nil
     }
-    func index(where match: (AlarmEffect) -> Bool) -> Int? { firstIndex(where: match) }
 }
 
 @Suite struct Stopping {
@@ -147,14 +146,8 @@ extension [AlarmEffect] {
 }
 
 @Suite struct DuringTheChallenge {
-    private func started(_ plan: AlarmPlan = plan(challenge: true)) -> AlarmRecord {
-        var record = made(plan)
-        _ = rules().stop(&record, ring: .main)
-        return record
-    }
-
     @Test func progressPushesTheReRingBack() {
-        var record = started()
+        var record = stoppedAtSeven(plan(challenge: true))
         let old = record.followUp!
         let effects = rules(sevenAM + 30).extendChallenge(&record)
 
@@ -165,14 +158,14 @@ extension [AlarmEffect] {
     }
 
     @Test func leavingTheAppBringsTheAlarmBackQuickly() {
-        var record = started()
+        var record = stoppedAtSeven(plan(challenge: true))
         _ = rules(sevenAM + 5).leaveApp(&record)
 
         #expect(record.followUp?.at == sevenAM + 15)
     }
 
     @Test func leavingTheAppNeverDelaysTheAlarm() {
-        var record = started()
+        var record = stoppedAtSeven(plan(challenge: true))
 
         #expect(rules(sevenAM + 55).leaveApp(&record).isEmpty)
         #expect(record.followUp?.at == sevenAM + 60)
@@ -199,7 +192,7 @@ extension [AlarmEffect] {
     }
 
     @Test func leavingTheAppDuringAReRingKeepsTheChallenge() {
-        var record = started()
+        var record = stoppedAtSeven(plan(challenge: true))
         let rung = record.followUp!
         let effects = rules(sevenAM + 65).leaveApp(&record, ringing: .followUp)
 
@@ -216,7 +209,7 @@ extension [AlarmEffect] {
     }
 
     @Test func finishingCancelsTheReRing() {
-        var record = started()
+        var record = stoppedAtSeven(plan(challenge: true))
         let pending = record.followUp!
         let effects = rules().finishChallenge(&record, number: 0)
 
@@ -226,7 +219,7 @@ extension [AlarmEffect] {
     }
 
     @Test func finishingARepeatingAlarmKeepsTomorrow() {
-        var record = started(plan(repeats: [2, 3], challenge: true))
+        var record = stoppedAtSeven(plan(repeats: [2, 3], challenge: true))
         let effects = rules().finishChallenge(&record, number: 0)
 
         #expect(record.phase == .idle)
@@ -238,9 +231,7 @@ extension [AlarmEffect] {
     private func started(_ count: Int = 3, repeats: [Int] = []) -> AlarmRecord {
         var plan = plan(repeats: repeats, challenge: true)
         plan.challengeCount = count
-        var record = made(plan)
-        _ = rules().stop(&record, ring: .main)
-        return record
+        return stoppedAtSeven(plan)
     }
 
     @Test func finishingOneStartsTheNextWithTheFullTime() {

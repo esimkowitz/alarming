@@ -20,6 +20,8 @@ extension AlarmPlan {
 
     /// The label of an alarm nobody named. The app calls it that too (`nameOf`).
     static let unnamed = "Alarm"
+    /// How often an alarm can be snoozed if nothing else says.
+    static let usualSnoozes = 3
 }
 
 /// How often an alarm is asked to repeat, in plain values: Apple's own type for it is not there on

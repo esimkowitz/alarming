@@ -3,9 +3,6 @@ import Testing
 
 @testable import ExpoAlarmCore
 
-private let day: TimeInterval = 86_400
-private let everyDay = [0, 1, 2, 3, 4, 5, 6]
-
 private func plan(_ id: String = "a", repeats: [Int] = [], check: Int = 0) -> AlarmPlan {
     AlarmPlan(
         id: id, label: "Work", hour: 7, minute: 0, repeatDays: repeats, sound: "bell.wav",
