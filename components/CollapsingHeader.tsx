@@ -174,7 +174,7 @@ type HeaderSizes = ReturnType<typeof useHeaderSizes>;
 interface HeaderOptions extends HeaderShape {
   /** The page shows no header now, such as while it is side by side. It then starts at its top. */
   isOff?: boolean;
-  /** Whether the clock is */
+  /** Whether the clock is awake. Asleep, he keeps still, and a tap only makes him peek. */
   isAwake?: boolean;
 }
 
