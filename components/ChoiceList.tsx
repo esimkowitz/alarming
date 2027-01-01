@@ -4,7 +4,7 @@ import Animated from 'react-native-reanimated';
 
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
-import { PAGE_MARGIN, belowSideStatus } from '@/constants/Layout';
+import { PAGE_MARGIN, sideRowsTop } from '@/constants/Layout';
 import type { Accessory } from './ClockGear';
 import { CollapsingHeader, type HeaderShape, useCollapsingHeader } from './CollapsingHeader';
 import { Arrow } from './SettingRow';
@@ -53,7 +53,7 @@ export function ChoiceList({
   const { header, scroll, space, endRoom } = useCollapsingHeader({ ...shape, isOff: !hasHeader });
 
   // The status icons of an iPhone Duo need the page behind them, not a dark row
-  const rowsTop = insets.right > 0 ? belowSideStatus(isWide) : 0;
+  const rowsTop = sideRowsTop(insets, isWide);
   const rowHeight = isLarge ? 104 : 88;
   const share = Math.min((window.height - rowsTop) / choices.length, 160);
 

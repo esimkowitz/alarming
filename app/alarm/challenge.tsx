@@ -14,7 +14,7 @@ import { useColorScheme } from '@/components/useColorScheme';
 import { usePageLayout } from '@/components/usePageLayout';
 import Colors from '@/constants/Colors';
 import { displayText, Fonts } from '@/constants/Fonts';
-import { PAGE_MARGIN, belowSideStatus } from '@/constants/Layout';
+import { PAGE_MARGIN, sideRowsTop } from '@/constants/Layout';
 import { PLACES, putChallenge, removeChallenge } from '@/lib/challenges/choose';
 import { CHALLENGE_INFO } from '@/lib/challenges/info';
 import { codesFor, lacksCode, withCode } from '@/lib/challenges/scan';
@@ -95,7 +95,7 @@ export default function ChallengeSettingsScreen() {
   );
 
   // The chosen level runs under the side column of an iPhone Duo, but not under its status icons
-  const rowsTop = insets.right > 0 ? belowSideStatus(isWide) : paddingTop;
+  const rowsTop = sideRowsTop(insets, isWide, paddingTop);
   const paddingBottom = insets.bottom + 12;
   const tile = colors.challenges[type];
 

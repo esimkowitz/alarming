@@ -23,6 +23,10 @@ export const belowTopEdge = (topInset: number) => Math.max(topInset + 10, 30);
  */
 export const belowSideStatus = (isOpen: boolean) => (isOpen ? 112 : 160);
 
+/** Where colored rows can start: below those icons on an iPhone Duo, and at `otherwise` elsewhere. */
+export const sideRowsTop = (insets: { right: number }, isOpen: boolean, otherwise = 0) =>
+  insets.right > 0 ? belowSideStatus(isOpen) : otherwise;
+
 /**
  * The middle of the button to save in the side column of an iPhone Duo, which is below the one to
  * cancel. Measured as well.
