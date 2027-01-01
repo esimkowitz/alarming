@@ -4,22 +4,25 @@ import { View } from 'react-native';
 
 import type { PopupMenuProps } from './PopupMenu';
 
-export function PopupMenu({ label, value, sections, onSelect, children, style }: PopupMenuProps) {
+export function PopupMenu({
+  label,
+  value,
+  options,
+  selected,
+  onSelect,
+  children,
+  style,
+}: PopupMenuProps) {
   // The menu shrinks to its content, so tell the content how wide it can be
   const [width, setWidth] = useState<number>();
 
   return (
     <View style={style} onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}>
       <MenuView
-        actions={sections.map((section, index) => ({
-          id: `section${index}`,
-          title: section.title ?? '',
-          displayInline: true,
-          subactions: section.options.map((option) => ({
-            id: option.value,
-            title: option.label,
-            state: option.value === section.selected ? 'on' : 'off',
-          })),
+        actions={options.map((option) => ({
+          id: option.value,
+          title: option.label,
+          state: option.value === selected ? 'on' : 'off',
         }))}
         onPressAction={({ nativeEvent }) => onSelect(nativeEvent.event)}
       >

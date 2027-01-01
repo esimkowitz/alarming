@@ -6,19 +6,13 @@ export type MenuOption = {
   value: string;
 };
 
-export type MenuSection = {
-  /** iOS only */
-  title?: string;
-  options: MenuOption[];
-  /** The value with the check mark */
-  selected?: string;
-};
-
 export type PopupMenuProps = {
   /** What screen readers say for what is pressed */
   label: string;
   value: string;
-  sections: MenuSection[];
+  options: MenuOption[];
+  /** The value with the check mark */
+  selected?: string;
   onSelect: (value: string) => void;
   /** What is pressed. It must not handle presses itself. */
   children: ReactNode;

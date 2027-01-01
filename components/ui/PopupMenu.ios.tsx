@@ -4,7 +4,15 @@ import { accessibilityLabel, accessibilityValue } from '@expo/ui/swift-ui/modifi
 import type { PopupMenuProps } from './PopupMenu';
 
 /** The same as MenuView from @expo/ui, which VoiceOver cannot read the name of. */
-export function PopupMenu({ label, value, sections, onSelect, children, style }: PopupMenuProps) {
+export function PopupMenu({
+  label,
+  value,
+  options,
+  selected,
+  onSelect,
+  children,
+  style,
+}: PopupMenuProps) {
   return (
     <Host style={style} ignoreSafeArea="all">
       <Menu
@@ -15,18 +23,16 @@ export function PopupMenu({ label, value, sections, onSelect, children, style }:
         }
         modifiers={[accessibilityLabel(label), accessibilityValue(value)]}
       >
-        {sections.map((section, index) => (
-          <Section key={index} title={section.title}>
-            {section.options.map((option) => (
-              <Toggle
-                key={option.value}
-                label={option.label}
-                isOn={option.value === section.selected}
-                onIsOnChange={() => onSelect(option.value)}
-              />
-            ))}
-          </Section>
-        ))}
+        <Section>
+          {options.map((option) => (
+            <Toggle
+              key={option.value}
+              label={option.label}
+              isOn={option.value === selected}
+              onIsOnChange={() => onSelect(option.value)}
+            />
+          ))}
+        </Section>
       </Menu>
     </Host>
   );
