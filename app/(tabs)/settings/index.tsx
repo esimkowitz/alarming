@@ -1,5 +1,4 @@
-import type { MotionStatus, ScreenAccess } from 'expo-alarm';
-import type { PermissionStatus } from 'expo-camera';
+import type { ScreenAccess } from 'expo-alarm';
 import { useRouter } from 'expo-router';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 
@@ -84,7 +83,7 @@ function SettingsScreen() {
             />
             <SettingRow
               label="Camera"
-              value={cameraValue(camera.status)}
+              value={accessValue(camera.status, 'granted', 'undetermined')}
               opens="screen"
               onPress={camera.change}
             />
@@ -100,7 +99,7 @@ function SettingsScreen() {
             {Platform.OS === 'ios' && motion.status !== 'unavailable' && (
               <SettingRow
                 label="Motion data"
-                value={motionValue(motion.status)}
+                value={accessValue(motion.status, 'authorized', 'notDetermined')}
                 opens="screen"
                 onPress={motion.status === 'notDetermined' ? motion.ask : motion.openSettings}
               />
@@ -115,29 +114,28 @@ function SettingsScreen() {
   );
 }
 
-/** Blank until the first check, so that the row never says "Not allowed" for a moment too early */
-function cameraValue(status: PermissionStatus | null): string {
+/**
+ * Blank until the first check, so that the row never says "Not allowed" for a moment too early.
+ * `notAsked` is the status that the row can still ask from, if it tells that apart.
+ */
+function accessValue<Status extends string>(
+  status: Status | null,
+  // As plain words, which also go with the camera's status, an enum
+  allowed: `${NoInfer<Status>}`,
+  notAsked?: `${NoInfer<Status>}`
+): string {
   if (status === null) return '';
-  if (status === 'granted') return 'Allowed';
-  return status === 'undetermined' ? 'Not asked yet' : 'Not allowed';
+  if (status === allowed) return 'Allowed';
+  return status === notAsked ? 'Not asked yet' : 'Not allowed';
 }
 
-/** Blank until the first check. Android may still ask after one no, so that is not told apart. */
+/** Android may still ask after one no, so that is not told apart */
 function screenValue(access: ScreenAccess | null): string {
-  if (access === null) return '';
-  if (access === 'authorized') return 'Allowed';
-  if (access === 'notDetermined' && Platform.OS === 'ios') return 'Not asked yet';
-  return access === 'notificationOnly' ? 'Only when unlocked' : 'Not allowed';
+  if (access === 'notificationOnly') return 'Only when unlocked';
+  return accessValue(access, 'authorized', Platform.OS === 'ios' ? 'notDetermined' : undefined);
 }
 
-/** Blank until the first check. Not asked yet means the mornings page has not asked either. */
-function motionValue(status: MotionStatus | null): string {
-  if (status === null) return '';
-  if (status === 'authorized') return 'Allowed';
-  return status === 'notDetermined' ? 'Not asked yet' : 'Not allowed';
-}
-
-/** Blank until the first check, as with the camera */
+/** Blank until the first check, as with the permissions */
 function nfcValue(state: NfcState | null): string {
   if (state === null) return '';
   if (state === 'missing') return `Not on this ${deviceName}`;
